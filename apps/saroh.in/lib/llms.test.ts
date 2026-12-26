@@ -5,6 +5,8 @@ import { summarise } from "@/content/help";
 import type { PublishContext } from "@/content/resources";
 import { galleryTemplates } from "@/content/templates";
 
+const OFFERED = ["complete", "ironworks", "ring", "flow", "pulse", "club"];
+
 import { docPages } from "./docs-pages";
 import { helpArticles } from "./help-docs";
 import { llmsText } from "./llms";
@@ -135,10 +137,11 @@ describe("llmsText", () => {
         const paths = linked(text);
         expect(paths).toContain("/templates");
         expect(text).toContain("## Templates");
-        // What a new site starts from, Complete only (DEC-295).
+        // What a new site starts from: Complete and the gym looks'
+        // (DEC-295, DEC-317).
         for (const t of galleryTemplates()) {
             const entry = `- [${t.name}](${BASE}/templates/${t.slug}): ${t.description}`;
-            if (t.id === "complete") expect(text).toContain(entry);
+            if (OFFERED.includes(t.id)) expect(text).toContain(entry);
             else expect(text).not.toContain(entry);
         }
         // Not built in this build: neither the page nor its templates.

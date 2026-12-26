@@ -1,4 +1,8 @@
-import type { BlockVariant, LookId, SectionType } from "@saroh/block-contract";
+import type {
+    BlockVariant,
+    SectionType,
+    SiteLookId,
+} from "@saroh/block-contract";
 import {
     BLOCK_META,
     defaultVariant,
@@ -31,7 +35,7 @@ export function layoutGroups(type: SectionType): {
  * where the look has one, else the block's default. Never `variants[0]`
  * on a site whose look draws the block another way.
  */
-export function browseVariant(type: SectionType, look?: LookId): string {
+export function browseVariant(type: SectionType, look?: SiteLookId): string {
     const own = look ? LOOKS[look].defaultVariants[type] : undefined;
     return own && isKnownVariant(type, own) ? own : defaultVariant(type);
 }

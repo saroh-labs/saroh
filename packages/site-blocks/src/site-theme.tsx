@@ -22,7 +22,8 @@ import {
 
 import { componentRules } from "./component-theme";
 import { googleFontRules } from "./google-font-theme";
-import { lookOf, lookScope } from "./look-context";
+import { fullLookOf, lookOf, lookScope } from "./look-context";
+import { BAND_TOKENS, dressRules } from "./look-dress";
 import { lookRules, lookViewOf } from "./look-theme";
 import { craftRules } from "./site-craft";
 import { SITE_FONT_STACK } from "./tailwind-preset";
@@ -164,14 +165,17 @@ export function SiteTheme({
 }) {
     const custom = cssVariables(variables, faces);
     const at = safeSelector(selector);
+    // The look's own tokens, faces, motion and (a gym look's) dress; the
+    // rules that follow the blocks' markup read its frame (DEC-317).
+    const full = fullLookOf(lookInput);
     const look = lookOf(lookInput);
     // What the rules below decide from: the merchant's variables, with the
     // look's type scale in place of the template's under a look.
-    const view = look ? lookViewOf(variables, look) : variables;
+    const view = full ? lookViewOf(variables, full) : variables;
     const labels = labelRule(at, view?.[LABEL_STYLE_VARIABLE]);
     const column = columnRule(at, view?.[CONTENT_WIDTH_VARIABLE]);
-    const lookTokens = look
-        ? lookRules(at, look, fontPairStacks(LOOKS[look].fontPair, faces))
+    const lookTokens = full
+        ? lookRules(at, full, fontPairStacks(LOOKS[full].fontPair, faces))
         : "";
     // The site's text and box (DEC-295), last: nothing for a site with none.
     const level = levelStylesOf(variables);
@@ -267,7 +271,7 @@ ${
         : custom === null
           ? ""
           : `            ${at} {\n${custom}\n            }`
-}${lookTokens}${googleFontRules(at, variables, fonts)}${labels}${column}${sectionRules(at)}${craftRules(at, view, look)}${componentRules(at, look, variables)}${text}
+}${lookTokens}${googleFontRules(at, variables, fonts)}${labels}${column}${sectionRules(at)}${craftRules(at, view, full)}${componentRules(at, full, variables)}${dressRules(at, full)}${text}
         `}</style>
     );
 }
@@ -383,21 +387,9 @@ function sectionRules(at: string): string {
                 background-color: hsl(var(--site-bg));
                 color: hsl(var(--site-body));
             }
-            ${at} [data-site-band="surface"] {
-                --site-bg: var(--site-band-card);
-                --site-surface: var(--site-band-paper);
+            ${at} [data-site-band="surface"] {${BAND_TOKENS.surface}
             }
-            ${at} [data-site-band="inverse"] {
-                --site-bg: var(--site-band-ink);
-                --site-surface: var(--site-band-ink);
-                --site-fg: var(--site-band-paper);
-                --site-body: var(--site-band-paper);
-                --site-muted: var(--site-band-paper);
-                --site-border: var(--site-band-paper);
-                --site-accent: var(--site-band-paper);
-                --site-accent-fg: var(--site-band-ink);
-                --site-status: var(--site-band-status-inverse);
-                --site-status-inverse: var(--site-band-status);
+            ${at} [data-site-band="inverse"] {${BAND_TOKENS.inverse}
             }
             ${at} [data-site-band="accent"] {
                 --site-bg: var(--site-band-accent);

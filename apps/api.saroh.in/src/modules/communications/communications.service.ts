@@ -3,6 +3,7 @@ import {
     ConflictException,
     Inject,
     Injectable,
+    Logger,
     NotFoundException,
     Optional,
 } from "@nestjs/common";
@@ -14,6 +15,7 @@ import type {
     Prisma,
 } from "@saroh/database";
 import { prisma } from "@saroh/database";
+import { isEmail } from "class-validator";
 
 import type { ProviderAttention } from "../../common/providers/provider-attention";
 import {
@@ -37,13 +39,31 @@ import { renderNotice } from "../site-accounts/notify-templates";
 import type { AccountUpdatesView } from "./account-updates";
 import { readAccountUpdates, writeAccountUpdates } from "./account-updates";
 import { contactNoticeAddress } from "./contact-address";
+import { invoiceDetails, isEditableMessage } from "./customer-emails/defaults";
+import { editedWords } from "./customer-emails/edited-words";
+import { noticeDetails } from "./customer-emails/notice-defaults";
+import {
+    emailReports,
+    isWebhookSecret,
+    storedWebhookSecret,
+} from "./email-events";
 import { emailRoute } from "./email-route";
+import type { EmailSender } from "./email-sender";
+import {
+    cleanFromName,
+    cleanReplyTo,
+    emailSender,
+    writeEmailSender,
+} from "./email-sender";
 import type { EmailSetup } from "./email-setup";
 import { readEmailSetup } from "./email-setup";
+import type { StopKind } from "./email-stop";
+import { stopKindOf, STOPPED, stopped } from "./email-stop";
 import type { MessageSendPayload } from "./message-send.handler";
 import {
     INVOICE_PDF_ATTACHMENT,
     MESSAGE_SEND_TYPE,
+    openCommsCredentials,
 } from "./message-send.handler";
 import { assertCommsKeysAccepted } from "./provider-keys";
 import type { CommsProviderFactory } from "./providers/provider.port";
@@ -119,6 +139,25 @@ export interface TransactionalSend {
      * body never carries an account number.
      */
     howToPay?: readonly string[] | null;
+    /**
+     * The details of an editable email sent with `rendered` words (a
+     * receipt's, `customer-emails/defaults.ts`), for the business's
+     * published words when it has them. An invoice's come from its `vars`,
+     * a notice's from its `notice`.
+     */
+    details?: Readonly<Record<string, string>>;
+    /**
+     * The switch this send sits behind when its template is also always on
+     * (a renewal invoice, an overdue reminder): then the customer can stop
+     * it (DEC-305). A template only ever behind a switch needs none here.
+     */
+    stopKind?: StopKind | null;
+    /**
+     * False: no stop link in the footer (the business turned "Stop
+     * reminder emails" off, DEC-314). A stop the customer made earlier
+     * still holds.
+     */
+    stopLink?: boolean;
     /** The invoice it is about, recorded on the Message. */
     invoiceId?: string;
     /**
@@ -184,6 +223,12 @@ export interface RedactedCommsProvider {
      * entered again.
      */
     attention: ProviderAttention | null;
+    /**
+     * A Resend email connection's delivery reports (`email-events.ts`):
+     * the URL to paste into Resend and whether its signing secret is
+     * saved. Listed only; null on any other connection.
+     */
+    reports?: { url: string | null; on: boolean } | null;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -193,6 +238,14 @@ export interface QueueMessageResult {
     id: string;
     status: string;
     channel: string;
+}
+
+function badWebhookSecret(): BadRequestException {
+    return new BadRequestException({
+        message:
+            "That isn't a Resend signing secret. Copy it from the webhook in Resend; it starts with whsec_.",
+        field: "webhookSecret",
+    });
 }
 
 /** Strip every secret/encrypted field — only the safe columns survive. */
@@ -226,8 +279,16 @@ function redact(row: CommunicationProvider): RedactedCommsProvider {
  *     a CONNECTED provider, then atomically creates the Message + Delivery +
  *     `message.send` outbox Job. Actual delivery happens in the job handler.
  */
+/** The sender read: plus the address the email service sends from. */
+export type EmailSenderView = EmailSender & {
+    fromAddress: string | null;
+    canChange: boolean;
+};
+
 @Injectable()
 export class CommunicationsService {
+    private readonly logger = new Logger(CommunicationsService.name);
+
     constructor(
         // The adapters, for the connect-time key check (UX-012). Absent
         // where a test builds the service by hand: nothing is checked then.
@@ -263,7 +324,40 @@ export class CommunicationsService {
             );
         }
 
+        // An email service with no address to send from refuses every send.
+        if (channel === "EMAIL" && !isEmail(input.fromAddress ?? "")) {
+            throw new BadRequestException({
+                message:
+                    "Add the address your emails go from, on the domain your email service has verified, like hello@yourbusiness.com.",
+                field: "fromAddress",
+            });
+        }
+
         const credentials = this.normalizeCredentials(input.credentials);
+        // Resend's delivery-report secret: checked when given, else the one
+        // saved with the Resend keys before is kept, so new keys don't
+        // quietly stop the reports.
+        if (channel === "EMAIL" && provider === "RESEND") {
+            if ("webhookSecret" in credentials) {
+                if (!isWebhookSecret(credentials.webhookSecret)) {
+                    throw badWebhookSecret();
+                }
+            } else {
+                const before = await prisma.communicationProvider.findUnique({
+                    where: {
+                        organizationId_channel: {
+                            organizationId: ctx.organizationId,
+                            channel,
+                        },
+                    },
+                });
+                const kept =
+                    before?.provider === "RESEND"
+                        ? storedWebhookSecret(before)
+                        : null;
+                if (kept) credentials.webhookSecret = kept;
+            }
+        }
         // A relay address would skip the key check below and save as
         // connected unchecked (04 S12); the screens never send one, so the
         // API takes none either. A row saved with one before keeps working.
@@ -371,7 +465,50 @@ export class CommunicationsService {
             where: { organizationId: ctx.organizationId },
             orderBy: { createdAt: "desc" },
         });
-        return rows.map(redact);
+        return rows.map((row) => ({
+            ...redact(row),
+            reports: row.channel === "EMAIL" ? emailReports(row, ctx) : null,
+        }));
+    }
+
+    /**
+     * Save (or, with null, remove) the signing secret of the business's
+     * Resend webhook (`email-events.ts`), sealed with its keys; the keys
+     * stay as they are. `comms:manage`. 409 with no Resend connection.
+     */
+    async setEmailWebhookSecret(
+        ctx: OrganizationContext,
+        secret: string | null,
+    ): Promise<RedactedCommsProvider> {
+        authorize(ctx, "comms:manage");
+        const value = secret?.trim() ? secret.trim() : null;
+        if (value !== null && !isWebhookSecret(value)) throw badWebhookSecret();
+        const row = await prisma.communicationProvider.findUnique({
+            where: {
+                organizationId_channel: {
+                    organizationId: ctx.organizationId,
+                    channel: "EMAIL",
+                },
+            },
+        });
+        if (row?.provider !== "RESEND" || !sendable(row)) {
+            throw new ConflictException(
+                "Connect Resend first, then add its webhook.",
+            );
+        }
+        const { webhookSecret: _old, ...keys } = openCommsCredentials(row);
+        const sealed = encryptSecret(
+            JSON.stringify(value ? { ...keys, webhookSecret: value } : keys),
+        );
+        const saved = await prisma.communicationProvider.update({
+            where: { id: row.id },
+            data: {
+                encryptedCredentials: sealed.ciphertext,
+                credentialsIv: sealed.iv,
+                credentialsAuthTag: sealed.authTag,
+            },
+        });
+        return { ...redact(saved), reports: emailReports(saved, ctx) };
     }
 
     /**
@@ -811,6 +948,39 @@ export class CommunicationsService {
     }
 
     /**
+     * The business's published words for an editable email (ADR-012, U7),
+     * or null: nothing published, not an editable email, or reading them
+     * failed (logged), and Saroh's words go. Never stops the send.
+     */
+    private async editedWords(
+        tx: Db,
+        organizationId: string,
+        input: TransactionalInput,
+    ): Promise<RenderedMessage | null> {
+        if (!isEditableMessage(input.template)) return null;
+        try {
+            const details =
+                "vars" in input
+                    ? invoiceDetails(input.template, input.vars)
+                    : "notice" in input
+                      ? noticeDetails(input.notice)
+                      : input.details;
+            if (!details) return null;
+            return await editedWords(
+                tx,
+                organizationId,
+                input.template,
+                details,
+            );
+        } catch (err) {
+            this.logger.warn(
+                `queueTransactional: edited words for ${input.template} failed (${err instanceof Error ? err.message : "unknown"}); Saroh's words go.`,
+            );
+            return null;
+        }
+    }
+
+    /**
      * THE transactional send path (D17). The caller has authorized and
      * holds the transaction, so the message commits or rolls back with what
      * it is about (an invoice's new pay link, say).
@@ -820,6 +990,8 @@ export class CommunicationsService {
      * - A REVOKED email consent still suppresses it: a SUPPRESSED Message is
      *   written for the record, with no delivery and no job, and the secret
      *   link is never made. No marketing opt-in is asked (default 10).
+     * - So does a stop: the customer stopped this switchable kind from this
+     *   business (DEC-305), `suppressReason` STOPPED.
      * - Otherwise Message + Delivery + `message.send` Job, as any send. A
      *   secret link is sealed into the job's payload (AES-256-GCM, the
      *   credentials' key) and put into the email only when the job hands it
@@ -853,11 +1025,12 @@ export class CommunicationsService {
         }
 
         const { subject, body } =
-            "notice" in input
+            (await this.editedWords(tx, organizationId, input)) ??
+            ("notice" in input
                 ? renderNotice(input.notice)
                 : "rendered" in input
                   ? input.rendered
-                  : renderTransactional(input.template, input.vars);
+                  : renderTransactional(input.template, input.vars));
         const base = {
             organizationId,
             channel: "EMAIL",
@@ -881,9 +1054,18 @@ export class CommunicationsService {
                   select: { status: true },
               })
             : null;
-        if (consent?.status === "REVOKED") {
+        // The customer stopped this kind from this business (DEC-305).
+        const stopKind = stopKindOf(input.template, input.stopKind);
+        const suppressReason =
+            consent?.status === "REVOKED"
+                ? "CONSENT_REVOKED"
+                : stopKind &&
+                    (await stopped(tx, organizationId, to.address, stopKind))
+                  ? STOPPED
+                  : null;
+        if (suppressReason) {
             const suppressed = await tx.message.create({
-                data: { ...base, status: "SUPPRESSED" },
+                data: { ...base, status: "SUPPRESSED", suppressReason },
             });
             return {
                 id: suppressed.id,
@@ -914,6 +1096,7 @@ export class CommunicationsService {
             ...(input.attachInvoicePdf && input.invoiceId
                 ? { attach: INVOICE_PDF_ATTACHMENT }
                 : {}),
+            ...(stopKind && input.stopLink !== false ? { stop: stopKind } : {}),
         };
         await tx.job.create({
             data: {
@@ -986,6 +1169,80 @@ export class CommunicationsService {
     ): Promise<AccountUpdatesView> {
         authorize(ctx, "comms:manage");
         return writeAccountUpdates(ctx.organizationId, on);
+    }
+
+    /**
+     * Who the business's customer emails say they are from, and where
+     * replies go (ADR-012): each value as sent, and whether it is the
+     * default. `message:read`.
+     */
+    async emailSender(ctx: OrganizationContext): Promise<EmailSenderView> {
+        authorize(ctx, "message:read");
+        const [sender, fromAddress] = await Promise.all([
+            emailSender(ctx.organizationId),
+            this.sendingAddress(ctx.organizationId),
+        ]);
+        return {
+            ...sender,
+            fromAddress,
+            canChange: allows(ctx, "comms:manage"),
+        };
+    }
+
+    /** The address the business's email service sends from; null with none that sends. */
+    private async sendingAddress(
+        organizationId: string,
+    ): Promise<string | null> {
+        const row = await prisma.communicationProvider.findUnique({
+            where: {
+                organizationId_channel: { organizationId, channel: "EMAIL" },
+            },
+            select: {
+                fromAddress: true,
+                status: true,
+                channel: true,
+                provider: true,
+            },
+        });
+        return row && sendable(row) ? row.fromAddress : null;
+    }
+
+    /**
+     * Change them; null or "" puts one back to its default. `comms:manage`.
+     * A name with nothing usable left after cleaning is refused (400).
+     */
+    async setEmailSender(
+        ctx: OrganizationContext,
+        change: { fromName?: string | null; replyTo?: string | null },
+    ): Promise<EmailSenderView> {
+        authorize(ctx, "comms:manage");
+        let fromName = change.fromName;
+        if (fromName) {
+            fromName = cleanFromName(fromName);
+            if (!fromName) {
+                throw new BadRequestException(
+                    "Enter a name with letters or numbers.",
+                );
+            }
+        }
+        let replyTo = change.replyTo;
+        if (replyTo) {
+            replyTo = cleanReplyTo(replyTo);
+            if (!replyTo) {
+                throw new BadRequestException(
+                    "Enter an email address for replies.",
+                );
+            }
+        }
+        const sender = await writeEmailSender(ctx.organizationId, ctx.userId, {
+            fromName,
+            replyTo,
+        });
+        return {
+            ...sender,
+            fromAddress: await this.sendingAddress(ctx.organizationId),
+            canChange: true,
+        };
     }
 
     // ---- Reads (auditable lifecycle) --------------------------------------

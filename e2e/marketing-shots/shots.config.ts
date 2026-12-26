@@ -1642,6 +1642,8 @@ const SHARE_SHOTS: Shot[] = [
             },
             // Out of the field, so no focus ring is in the picture.
             { click: "main h1" },
+            // The drawn card, never "The picture couldn't be made".
+            { waitFor: "[data-own-composer] img[data-preview]" },
         ],
         alt: "Create post at Rye & Co. (demo bakery): Text only, the headline We're hiring a morning baker, a link and the card drawn in the bakery's look",
         caption:
@@ -1673,6 +1675,8 @@ const SHARE_SHOTS: Shot[] = [
             { click: '[role="option"]:has-text("Shop")' },
             // Out of the field, so no focus ring is in the picture.
             { click: "main h1" },
+            // The drawn card, never "The picture couldn't be made".
+            { waitFor: "[data-own-composer] img[data-preview]" },
         ],
         clip: { selector: "[data-own-composer]", pad: 20 },
         alt: "A finished own post at Rye & Co. (demo bakery): the headline, a caption, the Shop link and its card in the bakery's look",
@@ -2165,13 +2169,13 @@ export const SHOTS: Shot[] = [
         steps: [
             HIDE_AI_MOMENT,
             {
-                click: `${HOME_DESK} [data-need-group]:has-text("unpaid on") button[aria-label="Show the rows"]`,
+                click: `${HOME_DESK} [data-kind="BILLS"]`,
             },
         ],
-        focus: `${HOME_DESK} [data-need-group]:has-text("unpaid on")`,
-        alt: "Money to chase on the Home of Rye & Co. (demo bakery): overdue bills with Remind all, cheques waiting to clear and a failed renewal",
+        focus: `${HOME_DESK} [data-ranked-needs="desk"]`,
+        alt: "Money to chase on the Home of Rye & Co. (demo bakery): the overdue bills, each with how late it is, and cheques waiting to clear",
         caption:
-            "Overdue bills with a reminder ready, cheques not yet in the bank, and a renewal to retry by pay link",
+            "Overdue bills, each with how late it is, and cheques not yet in the bank",
     },
 
     {
@@ -2601,13 +2605,13 @@ export const SHOTS: Shot[] = [
         steps: [
             HIDE_AI_MOMENT,
             {
-                click: `${HOME_DESK} [data-need-group]:has-text("unpaid on") button[aria-label="Show the rows"]`,
+                click: `${HOME_DESK} [data-kind="BILLS"]`,
             },
         ],
-        focus: `${HOME_DESK} [data-need-group]:has-text("unpaid on")`,
-        alt: "Unpaid bills on the Home of Kavi Dental (demo clinic): the overdue ones with Remind all",
+        focus: `${HOME_DESK} [data-ranked-needs="desk"]`,
+        alt: "Unpaid bills on the Home of Kavi Dental (demo clinic): the overdue ones, each with how late it is and a Call button",
         caption:
-            "Overdue bills at Kavi Dental, each with how late it is and a reminder ready to send",
+            "Overdue bills at Kavi Dental, each with how late it is and a tap to call",
     },
     {
         key: "k-calendar",

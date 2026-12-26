@@ -3,13 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { needsYou, openPhoneGroup } from "../fixtures/home";
-import {
-    issueOverdue,
-    makeContact,
-    northwind,
-    phone,
-    stamp,
-} from "../fixtures/own-data";
+import { ownOverdueBill } from "../fixtures/own-data";
 import { pressUntil } from "../fixtures/press";
 import { onPhone, openNorthwindAs } from "../fixtures/roles";
 import { NORTHWIND_ORG, urls } from "../playwright.config";
@@ -21,7 +15,7 @@ import { NORTHWIND_ORG, urls } from "../playwright.config";
  * get; Send holds them ten seconds with Undo, and Undo sends nothing.
  *
  * @serial: Remind all is business-wide, every overdue bill Northwind has.
- * Each journey first makes an overdue bill of its own (`issueOverdue`,
+ * Each journey first makes an overdue bill of its own (`ownOverdueBill`,
  * review #36), so the bills group is there on any stack, seeded or not.
  * It never lets a reminder go: every journey ends in Cancel or Undo, and
  * the API's list of who would get one is the same after.
@@ -70,29 +64,6 @@ async function whoWouldGetOne(page: Page): Promise<string[]> {
         .sort();
 }
 
-/**
- * An overdue Northwind bill of the test's own (review #36): a contact with
- * an email and a phone, a draft for them, issued and overdue a moment
- * later. So Home has a bills group whatever the stack was seeded with.
- */
-async function ownOverdueBill(page: Page): Promise<string> {
-    const nw = northwind(page.request);
-    const tag = `Remind all ${stamp(test.info())}`;
-    const contact = await makeContact(page.request, {
-        firstName: "Rohan",
-        lastName: tag,
-        email: `home-remind-${tag.replace(/\W+/g, "-").toLowerCase()}@example.com`,
-        phone: phone(),
-    });
-    const made = await nw.post<{ id: string }>("/invoices", {
-        contactId: contact.id,
-        currency: "INR",
-        lines: [{ description: "Shelving", quantity: 1, unitPrice: "1800" }],
-    });
-    await issueOverdue(page.request, made.id);
-    return made.id;
-}
-
 /** Where this layout draws the bills' Remind all, or null when it doesn't. */
 async function billsHost(page: Page): Promise<Locator | null> {
     // Home reads its data in the browser: the fixture waits for Needs you
@@ -101,7 +72,23 @@ async function billsHost(page: Page): Promise<Locator | null> {
     const needs = needsYou(page);
     await expect(needs).toBeVisible();
     const group = needs.locator('[data-need-group="BILLS"]');
-    return (await group.count()) > 0 ? group : null;
+    if ((await group.count()) > 0) return group;
+    // The ranked list (DEC-310): Remind all sits on Owed to you when that
+    // card is drawn, else with See bills once the Bills chip is chosen.
+    const owed = page
+        .locator('[data-home-card="owed"]')
+        .filter({ visible: true });
+    if (
+        (await owed
+            .getByRole("button", { name: "Remind all", exact: true })
+            .count()) > 0
+    ) {
+        return owed;
+    }
+    const kind = needs.locator('[data-kind-actions="BILLS"]');
+    const chip = needs.locator('[data-kind="BILLS"]');
+    if ((await chip.count()) > 0) await pressUntil(chip, kind);
+    return (await kind.count()) > 0 ? kind : null;
 }
 
 test.describe("Remind all on the unpaid bills (U8)", () => {
@@ -111,7 +98,7 @@ test.describe("Remind all on the unpaid bills (U8)", () => {
         async ({ page }) => {
             test.setTimeout(90_000);
             await openNorthwindAs(page, "owner");
-            await ownOverdueBill(page);
+            await ownOverdueBill(page.request, test.info());
             await page.goto("/");
             const host = await billsHost(page);
             expect(host, "Home draws the bills group").not.toBeNull();
@@ -119,13 +106,20 @@ test.describe("Remind all on the unpaid bills (U8)", () => {
             const before = await whoWouldGetOne(page);
 
             if (!onPhone(page)) {
-                // Before See bills, as the board draws it.
                 const labels = await host
                     .locator("a, button")
                     .allTextContents();
-                expect(labels.indexOf("Remind all")).toBeLessThan(
-                    labels.indexOf("See bills"),
-                );
+                if (labels.includes("See bills")) {
+                    // Before See bills, as the board draws it.
+                    expect(labels.indexOf("Remind all")).toBeLessThan(
+                        labels.indexOf("See bills"),
+                    );
+                } else {
+                    // On Owed to you (DEC-310): its figure opens the bills.
+                    await expect(
+                        host.locator('a[href^="/billing/invoices"]').first(),
+                    ).toBeVisible();
+                }
             }
 
             const sheet = page.getByRole("dialog", { name: "Remind all" });
@@ -176,7 +170,7 @@ test.describe("Remind all on the unpaid bills (U8)", () => {
             // The page's own clock, so the hold is run out, not slept (#24).
             await page.clock.install();
             await openNorthwindAs(page, "owner");
-            await ownOverdueBill(page);
+            await ownOverdueBill(page.request, test.info());
             await page.goto("/");
             const host = await billsHost(page);
             expect(host, "Home draws the bills group").not.toBeNull();

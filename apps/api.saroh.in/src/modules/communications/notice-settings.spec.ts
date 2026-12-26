@@ -10,6 +10,8 @@ jest.mock("@saroh/database", () => ({
             deleteMany: jest.fn(),
         },
         communicationProvider: { findUnique: jest.fn() },
+        // No reminder choices: the defaults (DEC-314).
+        bookingReminderSettings: { findUnique: jest.fn(async () => null) },
         overdueReminderTiming: {
             findUnique: jest.fn(),
             upsert: jest.fn(),
@@ -38,6 +40,7 @@ import {
     isNoticeKind,
     NOTICE_KINDS,
     NOTICE_MODULE,
+    NOTICE_OPT_IN,
     NOTICE_SENDS,
     NOTICE_WORDS,
     noticeOffer,
@@ -107,9 +110,13 @@ beforeEach(() => {
 });
 
 describe("the kinds (pure)", () => {
-    it("every kind starts on, except overdue reminders, which a business opts into (D3)", () => {
+    it("every kind starts on, except overdue reminders and the booking reminders, which a business opts into (D3, DEC-314)", () => {
         const off = NOTICE_KINDS.filter((k) => !defaultOn(k));
-        expect(off).toEqual(["OVERDUE_REMINDERS"]);
+        expect(off).toEqual([
+            "OVERDUE_REMINDERS",
+            "REMINDER_DAY_BEFORE",
+            "REMINDER_SOON",
+        ]);
     });
 
     it("every kind has words, and a module that exists or none", () => {
@@ -270,7 +277,7 @@ describe("reading the switches", () => {
         expect(view.notices.map((n) => n.kind)).toEqual([...NOTICE_KINDS]);
         for (const n of view.notices) {
             expect(n.on).toBe(n.default);
-            expect(n.default).toBe(n.kind !== "OVERDUE_REMINDERS");
+            expect(n.default).toBe(!NOTICE_OPT_IN.includes(n.kind));
             expect(n).toMatchObject({ offered: true, reason: null, why: null });
         }
         expect(view.notices[2]).toMatchObject({

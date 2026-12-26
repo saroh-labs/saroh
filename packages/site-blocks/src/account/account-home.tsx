@@ -23,6 +23,7 @@ import {
     Unavailable,
 } from "./parts";
 import { SinceLastHere } from "./since-last-here";
+import { daysLeftWords, visitsWords } from "./visits-words";
 import { WaitingOnYou } from "./waiting-on-you";
 import { WaitlistPlaces } from "./waitlist-places";
 
@@ -303,7 +304,13 @@ export function AccountHome({
                                     home.plan.value.status === "PAUSED" ? (
                                         <Tag tone="quiet">Paused</Tag>
                                     ) : (
-                                        <Tag tone="accent">Active</Tag>
+                                        // "18 days left" (DEC-316), else Active.
+                                        <Tag tone="accent">
+                                            {daysLeftWords(
+                                                home.plan.value,
+                                                drawnAt,
+                                            ) ?? "Active"}
+                                        </Tag>
                                     )
                                 }
                             />
@@ -324,6 +331,31 @@ export function AccountHome({
                         <Unavailable what="Your plan" />
                     </AccountCard>
                 );
+            case "visits": {
+                const visits = home.visits;
+                if (!visits) return null;
+                const words = visits.ok
+                    ? visitsWords(visits.value, drawnAt)
+                    : null;
+                return (
+                    <AccountCard
+                        labelledBy="account-visits"
+                        title="Visits"
+                        lead={words?.count}
+                        className={wide}
+                    >
+                        {visits.ok ? (
+                            words ? (
+                                <p className="text-site-body mt-1 text-[13.5px] tabular-nums leading-normal">
+                                    {words.last}
+                                </p>
+                            ) : null
+                        ) : (
+                            <Unavailable what="Your visits" />
+                        )}
+                    </AccountCard>
+                );
+            }
             case "courses":
                 return home.courses ? (
                     <CoursesCard courses={home.courses} className={wide} />

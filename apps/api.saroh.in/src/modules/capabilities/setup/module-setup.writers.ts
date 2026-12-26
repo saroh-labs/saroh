@@ -34,6 +34,7 @@ import {
 import type { EntitlementService } from "../../billing/entitlement.service";
 import { assertLegacyLocationRoom } from "../../billing/legacy-location-floor";
 import { planMeter } from "../../billing/metering.service";
+import { RECOMMENDED_FREE_CANCEL_HOURS } from "../../bookings/reminder-settings";
 import { businessTimezone } from "../../bookings/staff-availability";
 import { STOREFRONT_FULFILMENT_TYPES } from "../../orders/fulfilment";
 import { authorize } from "../../organizations/organization-policy";
@@ -325,6 +326,9 @@ async function writeAppointments(
     setup: AppointmentsSetupDto,
 ): Promise<SetupCreated> {
     const organizationId = ctx.organizationId;
+    // A gym gets both reminders on and a 12-hour free-cancel rule, the
+    // Recommended picks (DEC-311, DEC-314); its owner changes either later.
+    if (setup.trade === "GYM") await gymReminderDefaults(tx, organizationId);
     // Turned on again: its services and their hours are still there.
     const existing = await tx.service.findFirst({
         where: { organizationId, deletedAt: null },
@@ -402,6 +406,36 @@ async function writeAppointments(
         });
     }
     return { serviceId: firstId };
+}
+
+/**
+ * A gym's reminder defaults (DEC-314): both reminders on, and the
+ * free-cancel rule at 12 hours unless the business already has one.
+ * Idempotent, so turning Bookings on again changes nothing it chose.
+ */
+async function gymReminderDefaults(
+    tx: ModuleTransaction,
+    organizationId: string,
+): Promise<void> {
+    for (const kind of ["REMINDER_DAY_BEFORE", "REMINDER_SOON"]) {
+        await tx.customerNoticeSetting.upsert({
+            where: { organizationId_kind: { organizationId, kind } },
+            create: { organizationId, kind, enabled: true },
+            update: {},
+        });
+    }
+    const rules = await tx.bookingRules.findUnique({
+        where: { organizationId },
+        select: { freeCancelHours: true },
+    });
+    if (!rules) {
+        await tx.bookingRules.create({
+            data: {
+                organizationId,
+                freeCancelHours: RECOMMENDED_FREE_CANCEL_HOURS,
+            },
+        });
+    }
 }
 
 // --- Contacts --------------------------------------------------------------

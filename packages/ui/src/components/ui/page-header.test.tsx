@@ -208,10 +208,11 @@ describe("PageHeader", () => {
         );
     });
 
-    it("lets the actions wrap on a phone, and holds their width only from sm up", () => {
+    it("lets the actions wrap on a phone, and on a record page at any width", () => {
         const { container } = render(
             <PageHeader
                 title="Priya Raman"
+                lead={<div aria-hidden>PR</div>}
                 actions={<button type="button">Edit details</button>}
             />,
         );
@@ -220,9 +221,11 @@ describe("PageHeader", () => {
                 .querySelector('[data-slot="page-actions"]')
                 ?.className.split(" ") ?? [];
         expect(classes).toEqual(
-            expect.arrayContaining(["flex-wrap", "min-w-0", "sm:shrink-0"]),
+            expect.arrayContaining(["flex-wrap", "min-w-0"]),
         );
+        // Held to their width, they ran over a name with many badges.
         expect(classes).not.toContain("shrink-0");
+        expect(classes).not.toContain("sm:shrink-0");
     });
 });
 
@@ -317,7 +320,10 @@ describe("PageHeader: the actions are level with the title", () => {
                 const { container, unmount } = render(header);
                 const { row, side } = parts(container);
                 unmount();
-                return `${row.join(" ")} | ${side.join(" ")}`;
+                // How wide the buttons may be is a record page's own (its
+                // badges wrap first); where they line up is not.
+                const placed = side.filter((c) => !/max-w-|shrink-0/.test(c));
+                return `${row.join(" ")} | ${placed.join(" ")}`;
             }),
         );
         expect(seen.size).toBe(1);

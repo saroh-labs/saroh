@@ -41,6 +41,7 @@ import { PeopleTab } from "./people-tab";
 import { RemoveMember } from "./remove-member";
 import { roleBook } from "./role-book";
 import { StorefrontTeamNotice } from "./storefront-team-notice";
+import { usePreparedInvite } from "./use-prepared-invite";
 
 /** The Team screen's two tabs, as `?tab=` names them. */
 export const TEAM_TABS = ["roles", "people"] as const;
@@ -173,6 +174,9 @@ export function TeamScreen({
         }
         setInviteOpen(true);
     };
+
+    // An AI app's invite opened from its card: the sheet, filled in (owner, 22 Dec).
+    const [prepared, preparedDone] = usePreparedInvite(canManage, openInvite);
 
     const book = roleBook({ roles, organizationName, catalogue, myActions });
 
@@ -334,6 +338,8 @@ export function TeamScreen({
                     invitations={invitations}
                     seatReason={room.reason}
                     diaryPeople={invitableDiary}
+                    prepared={prepared}
+                    onPreparedDone={preparedDone}
                     // The new invite shows at the top of People.
                     onSent={() => setTab("people")}
                 />

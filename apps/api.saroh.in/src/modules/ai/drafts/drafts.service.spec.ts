@@ -221,9 +221,20 @@ describe("a draft lasts until the end of the business's day", () => {
 
 const EMPTY = { name: "", updatedAt: null, fields: {} };
 
+/** The board actions (DEC-308): drafted from their own preview, no spec here. */
+const PREVIEWED = [
+    "send_payment_reminders",
+    "cancel_booking",
+    "mark_attendance",
+    "make_pay_link",
+    "add_time_off",
+    "invite_team_member",
+    "add_to_membership_plan",
+];
+
 describe("each write tool's draft", () => {
     it("covers exactly Ask AI's draft tools", () => {
-        expect(Object.keys(DRAFT_SPECS).sort()).toEqual(
+        expect([...Object.keys(DRAFT_SPECS), ...PREVIEWED].sort()).toEqual(
             [...ASK_AI_DRAFT_TOOLS].sort(),
         );
     });
@@ -286,6 +297,20 @@ describe("each write tool's draft", () => {
         expect(DRAFT_SPECS.update_product.undo?.("p1", before, after)).toEqual({
             tool: "update_product",
             input: { product_id: "p1", price: 180, description: "" },
+        });
+        // Turning pre-orders on is undone by turning them off.
+        const off = state({ pre_order: null, pre_order_ships_from: null });
+        const on = state({
+            pre_order: true,
+            pre_order_ships_from: "2027-02-01",
+        });
+        expect(DRAFT_SPECS.update_product.undo?.("p1", off, on)).toEqual({
+            tool: "update_product",
+            input: {
+                product_id: "p1",
+                pre_order: false,
+                pre_order_ships_from: null,
+            },
         });
     });
 

@@ -234,6 +234,7 @@ describe("PublicBookingsService.book — capacity-one reservation", () => {
             serviceId: "svc_1",
             OR: [
                 { status: "CONFIRMED" },
+                { status: "REQUESTED" },
                 { status: "PENDING", holdExpiresAt: { gt: expect.any(Date) } },
             ],
         });
@@ -763,12 +764,14 @@ describe("PublicBookingsService.publicServices — the website's services list (
         // the price mode are read only to work out the GST words
         // (`service-price.ts`), and never leave: see the next test.
         expect(Object.keys(select).sort()).toEqual([
+            "category",
             "currency",
             "description",
             "durationMinutes",
             "gstPriceMode",
             "gstRate",
             "id",
+            "level",
             "name",
             "organizationId",
             "priceCents",

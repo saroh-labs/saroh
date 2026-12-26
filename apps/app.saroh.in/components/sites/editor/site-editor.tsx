@@ -52,7 +52,7 @@ import type { SiteStyle, SiteStyleOptions } from "@/lib/sites/style";
 import { resolveStyleVariables } from "@/lib/sites/style";
 import { styleChoiceRules } from "@/lib/sites/style-access";
 import { publishOverScheduleWarning } from "@/lib/sites/test-releases";
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 import type { ReactElement } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BlockToolbar } from "./block-toolbar";
@@ -163,8 +163,10 @@ export function SiteEditor({
      * saved look live, so it moves with a publish; the ref holds the
      * saved look for that moment, as the style hook comes after.
      */
-    const [liveLook, setLiveLook] = useState<LookId | null>(initialLiveLook);
-    const savedLookRef = useRef<LookId | null>(initialStyle.look ?? null);
+    const [liveLook, setLiveLook] = useState<SiteLookId | null>(
+        initialLiveLook,
+    );
+    const savedLookRef = useRef<SiteLookId | null>(initialStyle.look ?? null);
     const releaseState = useTestReleases({
         siteId,
         initialRead: initialTestReleases,

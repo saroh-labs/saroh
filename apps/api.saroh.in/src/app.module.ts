@@ -10,6 +10,7 @@ import { AnalyticsModule } from "./modules/analytics/analytics.module";
 import { ApiKeysModule } from "./modules/api-keys/api-keys.module";
 import { AuditModule } from "./modules/audit/audit.module";
 import { AutomationsModule } from "./modules/automations/automations.module";
+import { BatchesModule } from "./modules/batches/batches.module";
 import { BillingModule } from "./modules/billing/billing.module";
 import { BookingsModule } from "./modules/bookings/bookings.module";
 import { BusinessReportsModule } from "./modules/business-reports/business-reports.module";
@@ -18,6 +19,7 @@ import { CalendarModule } from "./modules/calendar/calendar.module";
 import { CapabilitiesModule } from "./modules/capabilities/capabilities.module";
 import { CatalogueModule } from "./modules/catalogue/catalogue.module";
 import { CategoriesModule } from "./modules/categories/categories.module";
+import { CheckInModule } from "./modules/check-in/check-in.module";
 import { ClassPacksModule } from "./modules/class-packs/class-packs.module";
 import { CollectionsModule } from "./modules/collections/collections.module";
 import { CommunicationsModule } from "./modules/communications/communications.module";
@@ -42,6 +44,7 @@ import { LeadsModule } from "./modules/leads/leads.module";
 import { LinkPreviewModule } from "./modules/link-preview/link-preview.module";
 import { McpModule } from "./modules/mcp/mcp.module";
 import { MediaModule } from "./modules/media/media.module";
+import { MemberAccountModule } from "./modules/member-account/member-account.module";
 import { MembersModule } from "./modules/members/members.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { OrdersModule } from "./modules/orders/orders.module";
@@ -68,6 +71,7 @@ import { StaffModule } from "./modules/staff/staff.module";
 import { StockModule } from "./modules/stock/stock.module";
 // "Tell me when it's back" (DEC-174 U23).
 import { AccountPhoneModule } from "./modules/account-phone/account-phone.module";
+import { MessagesModule } from "./modules/messages/messages.module";
 import { MessagingModule } from "./modules/messaging/messaging.module";
 import { StockWatchModule } from "./modules/stock/stock-watch.module";
 import { StoresModule } from "./modules/stores/stores.module";
@@ -132,6 +136,11 @@ import { WebhooksModule } from "./modules/webhooks/webhooks.module";
         StockModule,
         StockWatchModule,
         MessagingModule,
+        CheckInModule,
+        // Batches, and memberships that include classes (DEC-315).
+        BatchesModule,
+        MemberAccountModule,
+        MessagesModule,
         CategoriesModule,
         CollectionsModule,
         CatalogueModule,

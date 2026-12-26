@@ -85,6 +85,24 @@ export const VALUE_FIELDS = [
     "bookingPayment",
     "memberRuleChangesNeedApproval",
     "payInPersonPlace",
+    // Bookings › Reminders (DEC-314): choices about what a reminder shows
+    // and lets a member do, never a person.
+    "reminder.links",
+    "reminder.afterFreeCancel",
+    "reminder.showAddress",
+    "reminder.showCoach",
+    "reminder.showOwnLine",
+    "reminder.ownLine",
+    "reminder.stopLink",
+    "reminder.dayBeforeChannel",
+    "reminder.soonChannel",
+    "reminder.endingChannel",
+    "reminder.fromHour",
+    "reminder.untilHour",
+    "reminder.dayBeforeClasses",
+    "reminder.dayBeforeOneToOne",
+    "reminder.soonClasses",
+    "reminder.soonOneToOne",
 ] as const;
 
 /**

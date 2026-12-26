@@ -17,6 +17,7 @@ export const LIVE_QUERY_ROUTES: Readonly<Record<string, readonly string[]>> = {
     "/commerce/orders/[orderId]": ["orders"],
     "/commerce/orders/tickets": ["orders"],
     "/notifications": ["notifications"],
+    "/messages": ["messages"],
 };
 
 /** Whether `pathname` is the route `glob` names. */

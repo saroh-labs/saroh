@@ -28,12 +28,23 @@ export const NOTICE_TEMPLATES = [
     "BOOKING_CANCELLED",
     // An unpaid hold whose time ran out (#1137), with a way to book again.
     "BOOKING_LAPSED",
+    // A customer's booking of a service that approves each one (DEC-307):
+    // "we've got your request", until the team confirms or turns it down.
+    "BOOKING_REQUESTED",
+    // That request turned down by the team, or nobody confirmed it before
+    // its time (DEC-308), each with a way to book again.
+    "BOOKING_REQUEST_DECLINED",
+    "BOOKING_REQUEST_EXPIRED",
     // A website order the customer placed (UX-042): paid, or to pay on
     // handover.
     "ORDER_PLACED",
     "ORDER_READY",
     "ORDER_HANDED_OVER",
     "WAITLIST_OFFER",
+    // A freed place in a batch, held 12 hours for the next in line (DEC-315).
+    "BATCH_PLACE_OFFER",
+    // "You're checked in" after a scan, as the business chose (DEC-313).
+    "CHECK_IN",
     // "We got your message" to someone who sent an enquiry (DEC-174 U15,
     // #1146): email only, behind the ENQUIRY_REPLY switch.
     "ENQUIRY_RECEIVED",
@@ -81,6 +92,11 @@ export const NOTICE_TEMPLATES = [
     // one credit left, and credits expiring in 7 days.
     "PACK_LOW",
     "PACK_EXPIRING",
+    // Reminders before a booking (DEC-314): a day before and 2 hours
+    // before, behind REMINDER_DAY_BEFORE and REMINDER_SOON, with Move and
+    // Cancel on a signed link for that one booking.
+    "BOOKING_REMINDER",
+    "BOOKING_REMINDER_SOON",
 ] as const;
 export type NoticeTemplate = (typeof NOTICE_TEMPLATES)[number];
 
@@ -322,7 +338,7 @@ export function renderAutopayCancelled(
         `<p>${greeting}</p>`,
         `<p>${business} has turned off autopay for ${plan}. Nothing more will be taken automatically.</p>`,
         vars.invoiceSent
-            ? `<p>Your plan carries on. From your next renewal, ${business} emails you an invoice with a link to pay.</p>`
+            ? `<p>Your plan carries on. From your next renewal, ${business} will email you an invoice with a link to pay.</p>`
             : `<p>Your plan carries on. From your next renewal, ${business} will tell you how to pay.</p>`,
         `<p>${business}</p>`,
     ].join("\n");
@@ -351,7 +367,7 @@ export function renderReviewInvitation(
     const store = escapeHtml(vars.store);
     const body = [
         `<p>How was your order?</p>`,
-        `<p>${store} would like to hear what you thought of what you bought. It takes a minute, and you can review each item. The link works for ${vars.days} days.</p>`,
+        `<p>${store} would love to know what you thought of your order. It only takes a minute, and you can review each item. The link works for ${vars.days} days.</p>`,
         `<p>Leave a review here:<br><a href="${SECRET_LINK_SLOT}">${SECRET_LINK_SLOT}</a></p>`,
         `<p>${store}</p>`,
     ].join("\n");

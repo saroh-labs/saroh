@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { destructiveAlertClasses } from "../alert";
 import { cn } from "../lib/utils";
-import type { NameResult, SignedInCustomer, SignInApi } from "./api";
+import type { FoundAs, NameResult, SignedInCustomer, SignInApi } from "./api";
 
 /** Whether a first sign-in is asked their name: none yet, and a way to save it. */
 export function needsName(
@@ -38,6 +38,34 @@ export function useNameAsk(): SignedInCustomer | null {
         () => waiting,
         () => null,
     );
+}
+
+/*
+ * What a sign-in found (DEC-319), kept the same way: the sign-in that
+ * linked them goes as the page redraws, so the frame says the one line.
+ */
+let found: FoundAs | null = null;
+
+/** Say, once, that the business already had them (`null`: said). */
+export function tellFound(as: FoundAs | null): void {
+    found = as;
+    listeners.forEach((listener) => listener());
+}
+
+export function useFound(): FoundAs | null {
+    return useSyncExternalStore(
+        (listener) => {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+        },
+        () => found,
+        () => null,
+    );
+}
+
+/** "We found your membership at Ironworks." */
+export function foundLine(as: FoundAs, businessName: string): string {
+    return `We found your ${as} at ${businessName}.`;
 }
 
 export const NAME_TITLE = "What's your name?";

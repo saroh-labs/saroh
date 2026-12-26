@@ -11,7 +11,7 @@ import {
     textAction,
 } from "../booking-flow/styles";
 import { cn } from "../lib/utils";
-import { LOOK_EASE, LOOK_RING } from "../look-header-parts";
+import { LOOK_EASE, LOOK_RING } from "../look-ring";
 
 /**
  * The shapes the shop draws with under a look (DEC-172, plan U11, #1102),

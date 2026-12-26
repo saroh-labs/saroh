@@ -61,6 +61,7 @@ const TITLES: Record<
     [string, string]
 > = {
     ORDERS: ["order to send or hand over", "orders to send or hand over"],
+    REQUESTS: ["booking request to confirm", "booking requests to confirm"],
     AWAITING_PAYMENT: ["booking awaiting payment", "bookings awaiting payment"],
     ENQUIRIES: ["enquiry to answer", "enquiries to answer"],
     REVIEWS: ["review to reply to", "reviews to reply to"],
@@ -336,6 +337,8 @@ export function phoneGroupName(
             return group.count === 1 ? "order" : "orders";
         case "BILLS":
             return group.count === 1 ? "bill" : "bills";
+        case "REQUESTS":
+            return group.count === 1 ? "request" : "requests";
         case "AWAITING_PAYMENT":
             return "awaiting payment";
         case "ENQUIRIES":

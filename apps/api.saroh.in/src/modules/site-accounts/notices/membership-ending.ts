@@ -41,7 +41,7 @@ export function membershipEndingNoticeKey(
     return `membership-ending:${subscriptionId}:${endsAt.toISOString()}`;
 }
 
-function endsOn(m: MembershipEndingVars): string {
+export function endsOn(m: MembershipEndingVars): string {
     // The stored zone; an unreadable one reads UTC, never another country's.
     const zone = isTimeZone(m.timeZone) ? m.timeZone : "UTC";
     return dayWords(m.endsAt, zone, { weekday: true, year: true });
@@ -49,7 +49,7 @@ function endsOn(m: MembershipEndingVars): string {
 
 /** The sentence: the thread's message and the email's lead. Plain text. */
 export function membershipEndingSentence(m: MembershipEndingVars): string {
-    return `Your ${m.plan} membership ends on ${endsOn(m)}. Nothing more will be charged. To keep it, let us know before then.`;
+    return `Your membership ends on ${endsOn(m)}. Nothing more will be charged. To keep it, let us know before then.`;
 }
 
 export const membershipEndingNotice = defineNotice<MembershipEndingNotice>({
@@ -102,7 +102,7 @@ export const membershipEndingNotice = defineNotice<MembershipEndingNotice>({
     },
     sentence: ({ ending }) => membershipEndingSentence(ending),
     subject: ({ ending }) =>
-        `Your membership at ${ending.business} ends on ${endsOn(ending)}`,
+        `Your ${ending.plan} at ${ending.business} ends on ${endsOn(ending)}`,
     names: ({ ending }) => ({
         business: ending.business,
         firstName: ending.firstName,

@@ -45,6 +45,8 @@ const EXEMPT = [
     "POST public/payments/return",
     "POST public/webhooks/:provider/:organizationId",
     "POST public/webhooks/msg91",
+    // A business's own Resend: delivery reports, signed.
+    "POST public/webhooks/email/resend/:organizationId",
     "POST public/webhooks/meta",
     // Saroh Social: Meta's deauthorize and data deletion, per login.
     "POST public/webhooks/meta/deauthorize/:kind",
@@ -53,6 +55,10 @@ const EXEMPT = [
 
 /** Refused from a test host with 409 TEST_RELEASE. */
 const REFUSED = [
+    // A customer stopping, or restarting, one kind of a business's email
+    // (DEC-305): a test release sends no email, so it has no stop link.
+    "DELETE public/email-stops/:token",
+    "POST public/email-stops/:token",
     // Signing in and out (KTD-9: sign-in is off on a test host).
     "DELETE public/site-accounts/session",
     "DELETE public/site-accounts/sessions",
@@ -63,6 +69,14 @@ const REFUSED = [
     // A verification code costs the business a message (DEC-191).
     "POST public/site-accounts/verifications",
     "POST public/site-accounts/verifications/:id/check",
+    // A member's check-in (DEC-313): a test release saves no visit.
+    "POST public/site-accounts/check-in",
+    // Joining, waiting for and leaving a batch (DEC-315): a test release
+    // books nothing.
+    "POST public/site-accounts/batches/:id/join",
+    "POST public/site-accounts/batches/:id/waitlist",
+    "POST public/site-accounts/batches/:id/leave",
+    "POST public/site-accounts/batches/:id/take",
     // The customer's account.
     "PATCH public/site-accounts/me",
     "PATCH public/site-accounts/me/name",
@@ -88,6 +102,9 @@ const REFUSED = [
     // stopping one changes it.
     "POST public/sites/:siteId/products/:productId/watch",
     "POST public/sites/:siteId/stock-watch/:token/stop",
+    // Website chat (U12): a chat stores a visitor's words for the team.
+    "POST public/sites/:siteId/chat",
+    "POST public/sites/:siteId/chat/messages",
     "POST public/invoices/:token/payment-intent",
     "POST public/invoices/:token/autopay",
     // A Saroh bill's pay link (billing map U8): an order, and its capture.
@@ -99,6 +116,9 @@ const REFUSED = [
     "POST public/services/holds/:token/release",
     "POST public/site-accounts/me/bookings/:ref/cancel",
     "POST public/site-accounts/me/bookings/:ref/move",
+    // A reminder's Move and Cancel link (DEC-314): the same changes.
+    "POST public/sites/:siteId/booking-link/:token/cancel",
+    "POST public/sites/:siteId/booking-link/:token/move",
     // "Pay ₹X" on a booking's due: a pay link, like an invoice's Pay now.
     "POST public/site-accounts/me/bookings/:ref/pay",
     "POST public/site-accounts/me/treatments/:orderRef/visits",
@@ -133,6 +153,7 @@ const REFUSED = [
     "POST public/site-accounts/me/plan/:ref/cancel",
     "POST public/site-accounts/me/plan/:ref/pause",
     "POST public/site-accounts/me/plan/:ref/pay",
+    "POST public/site-accounts/me/plan/:ref/renew",
     "POST public/site-accounts/me/plan/:ref/resume",
     "POST public/site-accounts/me/packs/:ref/buy",
     "POST public/site-accounts/me/autopay/plans/:ref",

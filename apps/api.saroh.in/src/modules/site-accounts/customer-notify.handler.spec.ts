@@ -50,6 +50,8 @@ function makeTx() {
         organization: {
             findUnique: jest.fn().mockResolvedValue({ name: "Rye & Co." }),
         },
+        // No row turned on for WhatsApp (U7): the email path alone.
+        whatsAppNotice: { findUnique: jest.fn().mockResolvedValue(null) },
         booking: { findFirst: jest.fn() },
         bookingEvent: { findFirst: jest.fn() },
         order: {

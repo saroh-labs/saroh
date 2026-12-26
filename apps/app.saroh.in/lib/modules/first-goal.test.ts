@@ -298,3 +298,216 @@ describe("startWithGoal: when the goal can't be turned on", () => {
         expect(outcome.said).toContain("Saroh couldn't be reached.");
     });
 });
+
+describe("startWithGoal: a gym turns on what a gym needs (DEC-311)", () => {
+    const GYM_MODULES = [
+        ...ALL,
+        mod("PAYMENTS"),
+        mod("CLASS_PACKS", { dependencies: ["APPOINTMENTS"] }),
+        mod("EMAILS"),
+        mod("COMMUNICATIONS", { dependencies: ["CRM"] }),
+        mod("COURSES", { dependencies: ["APPOINTMENTS"] }),
+        mod("MESSAGES"),
+    ];
+    // Class packs is offered again (DEC-320), so a gym's setup turns it
+    // on with the rest, after the Bookings it needs.
+    const BUNDLE_ON = [
+        "CRM",
+        "WEBSITE",
+        "APPOINTMENTS",
+        "PAYMENTS",
+        "CLASS_PACKS",
+        "COMMERCE",
+        "EMAILS",
+    ];
+    const gym = <T extends Partial<FirstGoalDeps>>(over?: T) =>
+        deps({
+            listModules: vi.fn(() => Promise.resolve(GYM_MODULES)),
+            ...over,
+        });
+
+    it.each([
+        ["APPOINTMENTS", "/services"],
+        ["COMMERCE", "/commerce/products/new"],
+        ["WEBSITE", "/sites/site_9"],
+        ["CRM", "/contacts?new=1"],
+        ["INVOICE", "/billing/invoices/new"],
+        [GOAL_LATER, "/"],
+    ])(
+        "goal %s: the bundle turns on, and it lands on %s",
+        async (goal, href) => {
+            const d = gym();
+            expect(await startWithGoal(d, goal, "BUSINESS", "GYM")).toEqual({
+                href,
+                turnedOn: BUNDLE_ON,
+            });
+            const calls = vi.mocked(d.enableModule).mock.calls;
+            // Contacts before Bookings; the site before Bookings (DEC-175).
+            expect(calls.map(([k]) => k)).toEqual(BUNDLE_ON);
+            expect(calls).toContainEqual(["APPOINTMENTS", { trade: "GYM" }]);
+            expect(calls).toContainEqual([
+                "COMMERCE",
+                { storefrontName: "Rye & Co.", fulfilment: ["PICKUP"] },
+            ]);
+            expect(calls).toContainEqual([
+                "WEBSITE",
+                { siteName: "Rye & Co.", address: "rye-co" },
+            ]);
+            // Messages, Courses and the rest stay off.
+            for (const off of ["COMMUNICATIONS", "COURSES", "MESSAGES"]) {
+                expect(calls.map(([k]) => k)).not.toContain(off);
+            }
+        },
+    );
+
+    it("skips without a word what the plan, the rollout or the person doesn't allow, or is on", async () => {
+        const d = gym({
+            listModules: vi.fn(() =>
+                Promise.resolve(
+                    GYM_MODULES.map((m) => {
+                        if (m.key === "EMAILS")
+                            return {
+                                ...m,
+                                blockers: [{ code: "ROLLOUT_DISABLED" }],
+                            };
+                        if (m.key === "COMMERCE")
+                            return {
+                                ...m,
+                                blockers: [
+                                    { code: "ORG_MODULE_DISABLED" },
+                                    { code: "ENTITLEMENT_REQUIRED" },
+                                ],
+                            };
+                        if (m.key === "PAYMENTS")
+                            return { ...m, canManage: false };
+                        if (m.key === "CRM")
+                            return { ...m, lifecycle: "ENABLED" as const };
+                        return m;
+                    }),
+                ),
+            ),
+        });
+        expect(await startWithGoal(d, GOAL_LATER, "BUSINESS", "GYM")).toEqual({
+            href: "/",
+            turnedOn: ["WEBSITE", "APPOINTMENTS", "CLASS_PACKS"],
+        });
+    });
+
+    it("one that fails doesn't stop the rest, and is named once", async () => {
+        const d = gym({
+            enableModule: vi.fn((key: string) =>
+                Promise.resolve(
+                    key === "PAYMENTS" || key === "WEBSITE"
+                        ? {
+                              ok: false as const,
+                              error: "No.",
+                              fields: {},
+                          }
+                        : {
+                              ok: true as const,
+                              module: null,
+                              alreadyEnabled: false,
+                          },
+                ),
+            ),
+        });
+        expect(await startWithGoal(d, "COMMERCE", "BUSINESS", "GYM")).toEqual({
+            href: "/commerce/products/new",
+            said: "Website and Payments didn't turn on. You can turn them on from Settings › Modules.",
+            turnedOn: [
+                "CRM",
+                "APPOINTMENTS",
+                "CLASS_PACKS",
+                "COMMERCE",
+                "EMAILS",
+            ],
+        });
+    });
+
+    it("the goal itself failing lands on Home, with the same one line", async () => {
+        const d = gym({
+            enableModule: vi.fn((key: string) =>
+                key === "WEBSITE"
+                    ? Promise.reject(new Error("offline"))
+                    : Promise.resolve({
+                          ok: true as const,
+                          module: null,
+                          alreadyEnabled: false,
+                      }),
+            ),
+        });
+        const outcome = await startWithGoal(d, "WEBSITE", "BUSINESS", "GYM");
+        expect(outcome.href).toBe("/");
+        expect(outcome.said).toBe(
+            "Website didn't turn on. You can turn it on from Settings › Modules.",
+        );
+    });
+
+    it("a default with a problem skips that module and names it", async () => {
+        const d = gym({
+            getSetupDefaults: vi.fn((key: string) =>
+                Promise.resolve(
+                    decodeSetupDefaults(
+                        key,
+                        key === "COMMERCE" ? null : (DEFAULTS[key] ?? {}),
+                    ),
+                ),
+            ),
+            listModules: vi.fn(() =>
+                Promise.resolve(
+                    GYM_MODULES.map((m) =>
+                        m.key === "CRM"
+                            ? {
+                                  ...m,
+                                  blockers: [{ code: "ROLLOUT_DISABLED" }],
+                              }
+                            : m,
+                    ),
+                ),
+            ),
+            enableModule: vi.fn((key: string) =>
+                Promise.resolve(
+                    key === "CRM"
+                        ? { ok: false as const, error: "No.", fields: {} }
+                        : {
+                              ok: true as const,
+                              module: null,
+                              alreadyEnabled: false,
+                          },
+                ),
+            ),
+        });
+        const outcome = await startWithGoal(d, "CRM", "BUSINESS", "GYM");
+        // Contacts isn't rolled out, so Bookings and Class packs aren't on
+        // offer either: skipped without a word. Sell's unnamed location is
+        // a problem in its defaults: skipped and named.
+        expect(outcome.turnedOn).toEqual(["PAYMENTS", "WEBSITE", "EMAILS"]);
+        expect(vi.mocked(d.enableModule).mock.calls.map(([k]) => k)).toEqual([
+            "PAYMENTS",
+            "WEBSITE",
+            "EMAILS",
+        ]);
+        expect(outcome.href).toBe("/");
+        expect(outcome.said).toBe(
+            "Sell didn't turn on. You can turn it on from Settings › Modules.",
+        );
+    });
+
+    it("a salon and no trade are as before", async () => {
+        const salon = gym();
+        expect(
+            await startWithGoal(salon, "APPOINTMENTS", "BUSINESS", "SALON"),
+        ).toEqual({ href: "/services", turnedOn: ["CRM", "APPOINTMENTS"] });
+        const none = gym();
+        expect(await startWithGoal(none, "COMMERCE", "BUSINESS")).toEqual({
+            href: "/commerce/products/new",
+            turnedOn: ["COMMERCE"],
+        });
+        const later = gym();
+        expect(await startWithGoal(later, GOAL_LATER, "BUSINESS")).toEqual({
+            href: "/",
+            turnedOn: [],
+        });
+        expect(later.enableModule).not.toHaveBeenCalled();
+    });
+});

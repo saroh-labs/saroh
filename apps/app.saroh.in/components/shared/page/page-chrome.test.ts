@@ -35,6 +35,29 @@ const rel = (file: string) => path.relative(SHELL, file) || ".";
  * above them, so the page file names no width. Each says where it is drawn.
  */
 const DRAWN_ELSEWHERE: Record<string, string> = {
+    // `MessagesFrame` draws the Messages pages' `PageContainer`, full width.
+    messages: "full",
+    "messages/automatic": "full",
+    "messages/broadcasts": "full",
+    "messages/broadcasts/[id]": "full",
+    "messages/channels": "full",
+    "messages/channels/chat": "full",
+    "messages/channels/whatsapp": "full",
+    "messages/channels/whatsapp/health": "full",
+    "messages/costs": "full",
+    "messages/settings/api": "full",
+    "messages/settings/opt-in": "full",
+    "messages/settings/quick-replies": "full",
+    "messages/settings/team": "full",
+    "messages/templates": "full",
+    "messages/templates/[id]": "full",
+    "messages/templates/new": "full",
+    // `EmailsFrame` draws the Emails pages' `PageContainer`, full width.
+    emails: "full",
+    "emails/[key]": "full",
+    "emails/look": "full",
+    "emails/overview": "full",
+    "emails/sender": "full",
     // `EditorShell` draws the page's one <main>, edge to edge.
     "billing/plans/[planId]/edit": "full",
     "class-packs/[packId]/edit": "full",
@@ -65,6 +88,10 @@ const DRAWN_ELSEWHERE: Record<string, string> = {
     "sites/[siteId]/(tabs)/writing": "full",
     "sites/[siteId]/(tabs)/reach/links": "full",
     "sites/[siteId]/(tabs)/look": "full",
+    "sites/[siteId]/(tabs)/member-account": "full", // DEC-316
+    // The check-in poster is a sheet of paper (A4 or A3), sized to it for
+    // print, not a screen of the workspace (DEC-313).
+    "bookings/check-in/poster": "full",
     // API and AI apps' layout draws the panel, the header and its tabs.
     "settings/(sections)/developers": "full",
     "settings/(sections)/developers/ai": "full",

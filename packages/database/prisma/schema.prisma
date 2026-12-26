@@ -13,9 +13,9 @@ generator client {
   previewFeatures = ["partialIndexes"]
 }
 
-// ============================================================================
+// =====================================================================}
 // USERS & AUTHENTICATION
-// ============================================================================
+// =====================================================================}
 
 // Global users (can own multiple stores)
 
@@ -76,6 +76,9 @@ model User {
   // Project-level access (S1-010): team memberships and direct project grants
   teamMemberships TeamMember[] // Teams they belong to
   projectAccess   ProjectAccess[] // Direct project-role grants
+  // Home rows they snoozed, and Home actions they finished (DEC-307).
+  homeSnoozes     HomeSnooze[]
+  homeDone        HomeDone[]
 
   // Saroh-staff grants (S1-012 admin). Two sides: the grant held BY this user,
   // and the grants they have issued to others.
@@ -100,6 +103,7 @@ model User {
 
   // Bookings they moved or cancelled on a customer's behalf (#121).
   bookingEvents BookingEvent[] @relation("BookingEventActor")
+  visitsMarked  Visit[]        @relation("VisitMarkedBy")
 
   // What this person chose to hear about, per business (round-2 F14).
   notificationPreferences NotificationPreference[]
@@ -580,7 +584,15 @@ model Organization {
   // Which automatic customer notices it has turned off or on, where that
   // differs from the default in code (DEC-174, U1 #1132).
   customerNoticeSettings        CustomerNoticeSetting[]
+  emailTemplates                EmailTemplate[]
+  emailLook                     EmailLook?
+  emailStops                    EmailStop[]
+  // Home's Snooze and done today (DEC-307).
+  homeSnoozes                   HomeSnooze[]
+  homeDone                      HomeDone[]
   overdueReminderTiming         OverdueReminderTiming?
+  bookingReminderSettings       BookingReminderSettings?
+  customerEmailSender           CustomerEmailSender?
   // "Tell me when it's back" (DEC-174 U23).
   stockWatches                  StockWatch[]
   // Saroh-sent verification codes and the prepaid balance that pays for them (DEC-191, #1235).
@@ -594,6 +606,27 @@ model Organization {
   classWaitlistEntries          ClassWaitlistEntry[]
   // Customers' "Ask to remove my data" requests (DEC-172, #1106).
   customerDataRequests          CustomerDataRequest[]
+  // Messages (DEC-306): the business's own WhatsApp and other channels.
+  messageChannels               MessageChannel[]
+  conversations                 Conversation[]
+  conversationMessages          ConversationMessage[]
+  whatsAppTemplates             WhatsAppTemplate[]
+  broadcasts                    Broadcast[]
+  broadcastRecipients           BroadcastRecipient[]
+  quickReplies                  QuickReply[]
+  messagesSettings              MessagesSettings?
+  // QR check-in and visits (DEC-313).
+  checkInSettings               CheckInSettings?
+  // What members see in their account on the business's site (DEC-316).
+  memberAccountSettings         MemberAccountSettings?
+  visits                        Visit[]
+  // Batches (DEC-315).
+  batchSettings                 BatchSettings?
+  classBatches                  ClassBatch[]
+  batchEnrollments              BatchEnrollment[]
+  planClassAccess               PlanClassAccess[]
+  whatsAppNotices               WhatsAppNotice[]
+  messagingWebhookInbox         MessagingWebhookInbox[]
   // Bulk kitchen moves held on the server, then committed (round-2 B6).
   orderStageBatches             OrderStageBatch[]
   // Each person's alert choices here (round-2 F14).
@@ -991,7 +1024,7 @@ model OrganizationInvitation {
   @@index([staffId])
 }
 
-// ============================================================================
+// =====================================================================}
 /// Which media bucket a stored file is in (owner, 22 Nov 2026).
 enum MediaBucket {
   /// The environment's main bucket (`R2_BUCKET`).
@@ -1095,9 +1128,9 @@ model DataExport {
   @@index([organizationId, createdAt])
 }
 
-// ============================================================================
+// =====================================================================}
 // STORE (Multi-Tenant Root)
-// ============================================================================
+// =====================================================================}
 
 model Store {
   id String @id @default(cuid())
@@ -1240,9 +1273,9 @@ model StoreInvitation {
   @@index([token])
 }
 
-// ============================================================================
+// =====================================================================}
 // E-COMMERCE: PRODUCTS
-// ============================================================================
+// =====================================================================}
 
 // A product in the business's catalogue (#510, ADR-010). Storefronts sell it
 // through a ProductListing and count it in StockLevel.
@@ -1959,9 +1992,9 @@ model StockWatch {
   @@index([variantId])
 }
 
-// ============================================================================
+// =====================================================================}
 // E-COMMERCE: CUSTOMERS & CARTS
-// ============================================================================
+// =====================================================================}
 
 // Customers are store-specific
 // Email is unique PER STORE, not globally
@@ -2023,9 +2056,9 @@ model Cart {
   @@index([organizationId])
 }
 
-// ============================================================================
+// =====================================================================}
 // E-COMMERCE: ORDERS
-// ============================================================================
+// =====================================================================}
 
 // A stock check someone has looked at and resolved (#514). The checks
 // themselves are computed when read (GET organizations/:org/stock/checks):
@@ -2402,9 +2435,9 @@ model OrderEvent {
   @@index([organizationId])
 }
 
-// ============================================================================
+// =====================================================================}
 // PAYMENTS & TRANSACTIONS
-// ============================================================================
+// =====================================================================}
 
 enum PaymentProvider {
   STRIPE
@@ -2481,9 +2514,9 @@ model Refund {
   createdAt DateTime @default(now())
 }
 
-// ============================================================================
+// =====================================================================}
 // BLOGS
-// ============================================================================
+// =====================================================================}
 
 // A post belongs to the SITE it is published on (ADR-004, #209).
 //
@@ -2640,9 +2673,9 @@ model Comment {
   @@index([postId])
 }
 
-// ============================================================================
+// =====================================================================}
 // INTEGRATIONS & SECRETS
-// ============================================================================
+// =====================================================================}
 
 model IntegrationSecret {
   id      String @id @default(cuid())
@@ -2659,9 +2692,9 @@ model IntegrationSecret {
   @@index([storeId])
 }
 
-// ============================================================================
+// =====================================================================}
 // STORE SETTINGS & FEATURES
-// ============================================================================
+// =====================================================================}
 
 model StoreSettings {
   id      String @id @default(cuid())
@@ -2805,9 +2838,9 @@ model StoreApiKey {
   @@map("ApiKey")
 }
 
-// ============================================================================
+// =====================================================================}
 // AUDIT & LOGGING
-// ============================================================================
+// =====================================================================}
 
 model AuditLog {
   id      String @id @default(cuid())
@@ -2928,7 +2961,7 @@ model Verification {
   @@index([identifier])
 }
 
-// ============================================================================
+// =====================================================================}
 // SIGN-IN FOR AI APPS (plan 2026-11-10-001, U9). Better Auth's jwt() and
 // mcp() (oauth-provider) tables, fields copied from the plugins' own schema.
 // Auth-owned like Session and Account: no organization RLS; the business is
@@ -2936,7 +2969,7 @@ model Verification {
 // Plain id columns, no Prisma relations: Better Auth does its own joins.
 // Optional arrays are Json: Prisma has no nullable String[] and Better Auth
 // writes null.
-// ============================================================================
+// =====================================================================}
 
 model Jwks {
   id         String    @id
@@ -3096,9 +3129,9 @@ model OauthClientAssertion {
   expiresAt DateTime
 }
 
-// ============================================================================
+// =====================================================================}
 // FEATURE FLAGS (S1-012)
-// ============================================================================
+// =====================================================================}
 
 // Server-side feature flags. Evaluation is server-only (never trust the
 // client for flag state). A flag has a global default (FeatureFlag) which can
@@ -3796,9 +3829,9 @@ model AdminOperationItem {
   @@index([operationId, status])
 }
 
-// ============================================================================
+// =====================================================================}
 // PROJECTS, TEAMS & PROJECT-LEVEL ACCESS (S1-010)
-// ============================================================================
+// =====================================================================}
 
 // Project: an OPTIONAL grouping beneath an Organization (ADR-001). NEVER a
 // tenant/ownership/billing root — always org-scoped. OWNER/ADMIN implicitly see
@@ -3888,12 +3921,15 @@ model ProjectModule {
   @@index([organizationId, projectId])
 }
 
-// CustomerIdentityLink: a user-confirmed link between a CRM Contact and a
-// commerce Customer (#120). Saroh NEVER merges people automatically on weak
-// evidence (e.g. similar names); an exact normalized email/phone only *suggests*
-// a link — a person confirms it. The record is Organization-scoped, carries the
-// actor for audit, and is reversible (deletable) without touching either
-// underlying record. It links, it does not merge: Contact and Customer keep
+// CustomerIdentityLink: a link between a CRM Contact and a commerce Customer
+// (#120). Saroh NEVER merges people automatically, and never links on a name.
+// Since DEC-316 (21 Dec 2026) a store customer is linked on their own to the
+// contact holding their email, else the one contact with their phone, else a
+// new contact (`customer-workspace/link-store-customer.ts`); `matchedOn` says
+// which. Several contacts with the phone, or a site account that hasn't
+// proved it, leaves the pair for a person to confirm. The record is
+// Organization-scoped, carries the actor for audit, and is reversible
+// (deletable) without touching either underlying record. It links, it does not merge: Contact and Customer keep
 // their own identity and domain ownership.
 model CustomerIdentityLink {
   id             String       @id @default(cuid())
@@ -3912,6 +3948,11 @@ model CustomerIdentityLink {
 
   // Why the link exists (C2, DEC-041). Links from before C2 read MANUAL.
   reason CustomerLinkReason @default(MANUAL)
+  // What a link Saroh made matched on (DEC-316): EMAIL, the contact held
+  // their email; PHONE, exactly one contact had their phone. Null when a new
+  // contact was made for them, or staff picked who it is. The timeline says
+  // "matched by her phone number" from it.
+  matchedOn CustomerLinkMatch?
 
   @@unique([contactId, customerId])
   @@index([organizationId])
@@ -3932,6 +3973,12 @@ enum CustomerLinkReason {
   SITE_ACCOUNT
   // They booked a treatment, which is sold as an order (E9, DEC-050).
   BOOKING
+}
+
+/// What a link Saroh made matched on (DEC-316).
+enum CustomerLinkMatch {
+  EMAIL
+  PHONE
 }
 
 // ContactNote: what the team has written down about a person (U8, ADR-008).
@@ -4133,9 +4180,9 @@ model ProjectAccess {
   @@index([teamId])
 }
 
-// ============================================================================
+// =====================================================================}
 // CMS: SITES, PAGES, VERSIONS, SECTIONS & PUBLICATIONS (Stage 2 — S2-001)
-// ============================================================================
+// =====================================================================}
 //
 // The publishing data model. Two clearly separated halves (see ADR-002):
 //
@@ -4923,9 +4970,9 @@ model SiteTestReleaseLink {
   @@index([organizationId])
 }
 
-// ============================================================================
+// =====================================================================}
 // SITE VERIFICATION AND OWN TRACKERS (DEC-108)
-// ============================================================================
+// =====================================================================}
 //
 // What a merchant connects to their live site: a search engine's verification
 // code, and their own analytics or ad tracker. Only public ids are stored,
@@ -5194,10 +5241,10 @@ model QrScanDay {
   @@index([organizationId])
 }
 
-// ============================================================================
+// =====================================================================}
 // SAROH SOCIAL (plan saroh-social 2026-11-18-001): Saroh posts for the
 // business to its Instagram, Facebook Page and Threads.
-// ============================================================================
+// =====================================================================}
 
 enum SocialChannelKind {
   INSTAGRAM
@@ -5466,9 +5513,9 @@ model SharePost {
   @@index([organizationId, createdAt])
 }
 
-// ============================================================================
+// =====================================================================}
 // DOMAINS: SUBDOMAIN / CUSTOM-DOMAIN CLAIM + VERIFICATION (Stage 2 — S2-007)
-// ============================================================================
+// =====================================================================}
 //
 // A Domain is an Organization's CLAIM on a single hostname (a platform
 // subdomain like "acme.saroh.in" or a custom domain like "shop.acme.com").
@@ -5536,9 +5583,9 @@ model Domain {
   @@index([siteId])
 }
 
-// ============================================================================
+// =====================================================================}
 // ENQUIRY / CRM: FORMS → SUBMISSIONS → CONTACTS → LEADS → PIPELINES (Stage 3)
-// ============================================================================
+// =====================================================================}
 //
 // The public enquiry funnel and its CRM. Every entity is org-owned (ADR-001)
 // and carries `organizationId` for tenant scoping / RLS. A public visitor
@@ -5563,6 +5610,11 @@ model Contact {
   firstName String?
   lastName  String?
   phone     String?
+  // Whether `phone` may link a site sign-in that proves the same number
+  // (DEC-319): true when the team set it or a code proved it; false when a
+  // visitor only typed it (a guest booking, a checkout, a form, their own
+  // account's details). New writes are false unless they say otherwise.
+  phoneTrusted Boolean @default(false)
   company   String?
   // Their GSTIN, saved by them in their site account's details (R16). Copied
   // onto an invoice when it is made; an issued one keeps what it had.
@@ -5618,6 +5670,10 @@ model Contact {
   // Needs attention: one shared list of what the team must know (DEC-040, C1).
   attention ContactAttention[]
 
+  // Their conversations and broadcast places in Messages (DEC-306).
+  conversations       Conversation[]
+  broadcastRecipients BroadcastRecipient[]
+
   // A merge's tombstone (DEC-042, C9). The merged-away contact is never
   // deleted: it keeps its id, holds only ids (a reserved placeholder email,
   // no name, phone, company or address) and points at the survivor, so a
@@ -5667,6 +5723,11 @@ model Contact {
   @@index([organizationId])
   // A survivor's tombstones (a merge re-points them), and "not a tombstone".
   @@index([organizationId, mergedIntoId])
+
+  // Check-ins at the business (DEC-313).
+  visits Visit[]
+  // The weekly batches they joined (DEC-315).
+  batchEnrollments BatchEnrollment[]
 }
 
 // Form — an org-owned enquiry form definition. Optionally bound to a Site so a
@@ -5848,9 +5909,9 @@ model Activity {
   @@index([leadId, createdAt])
 }
 
-// ============================================================================
+// =====================================================================}
 // DURABLE JOBS / TRANSACTIONAL OUTBOX (Stage 3 — S3-003)
-// ============================================================================
+// =====================================================================}
 //
 // A persistent, at-least-once job queue behind the `JobQueue` port. Producers
 // enqueue a Job in the SAME transaction as the domain change it follows (e.g.
@@ -5915,9 +5976,9 @@ model Job {
   @@index([organizationId])
 }
 
-// ============================================================================
+// =====================================================================}
 // NOTIFICATIONS (Stage 3 — S3-006)
-// ============================================================================
+// =====================================================================}
 //
 // A durable in-app inbox record. The enquiry.notify job handler (S3-006)
 // creates one Notification per new enquiry and, as a delivery channel, sends an
@@ -6008,9 +6069,9 @@ model NotificationPreference {
   @@index([userId])
 }
 
-// ============================================================================
+// =====================================================================}
 // SCHEDULING / BOOKINGS (Stage 4 — S4-001)
-// ============================================================================
+// =====================================================================}
 //
 // Org-owned bookable Services with weekly AvailabilityRules and immutable
 // Bookings. Timezone-aware: availability windows are authored in the Service's
@@ -6081,6 +6142,9 @@ model Service {
   classPackServices ClassPackService[]
   // Who takes it (U3). None: the service's own weekly rules, as before.
   staffServices     StaffService[]
+  // Its weekly batches (DEC-315).
+  batches           ClassBatch[]
+  planClassAccess   PlanClassAccess[]
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -6106,6 +6170,18 @@ model Service {
   // `showOnBookingPage` off, and never shown publicly until the owner keeps
   // or edits it, which clears this and shows it.
   isSample          Boolean @default(false)
+  // "I approve each booking" (DEC-307): a customer's own booking of it
+  // waits as a REQUESTED booking, holding its place, until the team
+  // confirms it or turns it down. Never with a deposit (refused on save).
+  approveEachBooking Boolean @default(false)
+
+  // What a class is, for a site's timetable (DEC-318). Its level: BEGINNER |
+  // INTERMEDIATE | ADVANCED | ALL_LEVELS, CHECKed; null: not said. Its
+  // discipline in the business's own words ("Strength", "Powerlifting"),
+  // at most 40 characters, held in the API; the timetable's chips filter
+  // by it.
+  level    String?
+  category String?
 
   // The order lines that bill it: a treatment sold as an order (E9).
   orderItems OrderItem[]
@@ -6128,11 +6204,17 @@ model AvailabilityRule {
   startMinute Int // minutes from local midnight (0–1439), in the Service tz
   endMinute   Int // exclusive; > startMinute
 
+  // The weekly batch this time belongs to (DEC-315). Null: a single-class
+  // time, as every rule before batches.
+  batchId String?
+  batch   ClassBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([organizationId])
   @@index([serviceId, dayOfWeek])
+  @@index([batchId])
 }
 
 // Booking — an IMMUTABLE reserved slot. `startAt`/`endAt` are absolute UTC;
@@ -6155,7 +6237,10 @@ model Booking {
   endAt    DateTime // absolute UTC slot end
   timezone String // IANA tz the booker saw the slot in
 
-  status String @default("CONFIRMED") // PENDING → CONFIRMED → CANCELLED
+  // PENDING → CONFIRMED → CANCELLED; REQUESTED (DEC-307) is a customer's
+  // booking of a service that approves each one: it holds its place but is
+  // not confirmed until the team says so.
+  status String @default("CONFIRMED")
 
   // A PENDING booking made to pay now on the booking page (U19, ADR-008)
   // holds its place until this instant; after it the place is free again —
@@ -6197,7 +6282,12 @@ model Booking {
   // paid with a class pack has one redemption.
   courseEnrollmentId String?
   courseEnrollment   CourseEnrollment? @relation(fields: [courseEnrollmentId], references: [id], onDelete: SetNull)
+  // A class booked for a batch's member a rolling few weeks ahead (DEC-315).
+  batchEnrollmentId  String?
+  batchEnrollment    BatchEnrollment?  @relation(fields: [batchEnrollmentId], references: [id], onDelete: SetNull)
   packRedemption     PackRedemption?
+  // The check-in that marked this class Came (DEC-313).
+  visit              Visit?
 
   // Who takes it (U3). Null on every booking made before staff existed —
   // there is no backfill; the calendar shows them as Unassigned. SetNull so
@@ -6215,6 +6305,10 @@ model Booking {
   // Cancelled inside the business's free-cancellation window: a class paid
   // with a pack or a membership keeps the class used (U3).
   cancelledLate Boolean @default(false)
+
+  // "I'm coming", from the reminder's WhatsApp quick reply (DEC-314): when
+  // the member said so. A mark on the seat for the desk, never an outcome.
+  comingAt DateTime?
 
   // A paid online booking's own invoice (ADR-008).
   invoices Invoice[]
@@ -6292,6 +6386,7 @@ model Booking {
   // `migrate dev` as drift, and the migration it generates DROPS it.
   @@index([organizationId, outcome, endAt])
   @@index([courseEnrollmentId])
+  @@index([batchEnrollmentId])
   // One person's diary across services — the clash check and the calendar.
   @@index([staffId, startAt])
   @@index([subscriptionId])
@@ -6339,6 +6434,8 @@ model StaffMember {
   timeOff           StaffTimeOff[]
   extraHours        StaffExtraHours[]
   bookings          Booking[]
+  // The batches they coach (DEC-315).
+  batches           ClassBatch[]
   // The history lines that handed a booking from or to them (#1157).
   bookingEventsFrom BookingEvent[]           @relation("BookingEventFromStaff")
   bookingEventsTo   BookingEvent[]           @relation("BookingEventToStaff")
@@ -6603,9 +6700,9 @@ model BookingEvent {
   @@index([toStaffId])
 }
 
-// ============================================================================
+// =====================================================================}
 // PAYMENTS (Stage 5 — S5-002 / S5-003)
-// ============================================================================
+// =====================================================================}
 //
 // Organization-owned payment flow, isolated from Saroh's own billing (Stage 7).
 // An org connects a merchant provider (Razorpay/Cashfree) whose API credentials
@@ -6859,9 +6956,9 @@ model WebhookEvent {
   @@index([status])
 }
 
-// ============================================================================
+// =====================================================================}
 // COMMUNICATIONS (Stage 6 — S6-001/002/003)
-// ============================================================================
+// =====================================================================}
 //
 // Durable business messaging over the Organization's OWN connected provider
 // (email or WhatsApp), kept separate from Saroh's transactional email. A
@@ -6933,6 +7030,9 @@ model Message {
   invoiceId String?
   invoice   Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
   template  String?
+  // Why a SUPPRESSED message wasn't sent: STOPPED (the customer stopped
+  // this kind, DEC-305) or CONSENT_REVOKED. Null on any other.
+  suppressReason String?
 
   // The review invitation this message carried (REVIEW_INVITATION, D11).
   // Its deliveries say whether the invitation went: only one the provider
@@ -6945,6 +7045,8 @@ model Message {
   @@index([contactId])
   @@index([invoiceId, createdAt])
   @@index([reviewInvitationId, createdAt])
+  // An email's recent sends and when it last went (Emails › Recent sends).
+  @@index([organizationId, template, createdAt])
 }
 
 // Delivery — one provider send attempt for a Message, with its final state.
@@ -6958,7 +7060,7 @@ model Delivery {
 
   provider          String
   providerMessageId String?
-  status            String  @default("QUEUED") // QUEUED | SENT | DELIVERED | FAILED | BOUNCED | CANCELLED (a review invitation resent before it went); a SAROH one (DEC-086) also STOPPED | UNKNOWN
+  status            String  @default("QUEUED") // QUEUED | SENT | DELIVERED | FAILED | BOUNCED | CANCELLED (a review invitation resent before it went); a business's Resend reports also DELAYED | COMPLAINED (email-events.ts); a SAROH one (DEC-086) also STOPPED | UNKNOWN
   error             String?
   attempts          Int     @default(0)
 
@@ -6970,6 +7072,8 @@ model Delivery {
   // A business's deliveries by route and time: the monthly count of the
   // emails Saroh sends for it (DEC-086, `COUNTED_SAROH_DELIVERIES`).
   @@index([organizationId, provider, createdAt])
+  // A provider's delivery report finds its send (email-events.ts).
+  @@index([organizationId, providerMessageId])
   // Every business's Saroh sends in the last day: the platform's ceiling.
   @@index([createdAt], map: "Delivery_saroh_createdAt_idx", where: raw("provider = 'SAROH'"))
 }
@@ -7707,9 +7811,9 @@ model ProductReview {
   @@index([organizationId, createdAt])
 }
 
-// ============================================================================
+// =====================================================================}
 // SUBSCRIPTIONS, INVOICES, COURSES AND CLASS PACKS (ADR-007)
-// ============================================================================
+// =====================================================================}
 //
 // What a service business sells beyond products and single bookings. The
 // Organization owns every row, and the person is a CRM Contact — a gym or a
@@ -7736,6 +7840,20 @@ model SubscriptionPlan {
 
   // A membership's classes a month (U3). Null: as many as they like.
   classesPerMonth Int?
+
+  // What the plan's card says on the business's site (DEC-318): up to 8
+  // short lines ("Everything in Open gym"), and the one plan of the
+  // business marked "Most members pick this". Saved straight onto the
+  // plan, not through its draft; the API keeps at most one highlighted.
+  features    String[] @default([])
+  highlighted Boolean  @default(false)
+
+  // Which classes the plan includes (DEC-315): NONE | ALL | CHOSEN (the
+  // classes and batches in `classAccess`), CHECKed. Null: a plan from before
+  // the setting, read as before (classes a month decide; no limit is no
+  // classes). Never backfilled without the owner's go.
+  classAccess String?
+  classAccessItems PlanClassAccess[]
 
   // GST (12 Oct 2026, as a service's): the rate the price carries and the
   // SAC code. A null rate is "not set": a registered business's plan is
@@ -9055,6 +9173,65 @@ model CustomerNotice {
 // kinds and their defaults are code (`communications/notice-settings.ts`);
 // a row is kept only while the business's choice differs from the default,
 // as NotificationPreference does, so a switch put back removes it.
+// One customer email a business changed (ADR-012, DEC-303): its draft and
+// what goes out, as an @saroh/email-blocks document. No row: Saroh's default
+// words. Sends read `published` only; publishing changes the next sends.
+model EmailTemplate {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // An email kind: INVOICE_SENT, BOOKING_CONFIRMED, ... (api customer-emails/kinds.ts).
+  kind        String
+  draft       Json
+  // Null: never published, Saroh's words still go.
+  published   Json?
+  // Bumped on every draft save; a save naming an older one is a conflict.
+  revision    Int       @default(0)
+  publishedAt DateTime?
+  // Who changed it last. Informational, no FK: the email outlives them.
+  updatedByUserId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([organizationId, kind])
+}
+
+// How every customer email of a business looks (ADR-012): an EmailLook from
+// @saroh/email-blocks, draft and published. No row: the website's look.
+model EmailLook {
+  id             String       @id @default(cuid())
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  draft           Json
+  published       Json?
+  revision        Int       @default(0)
+  publishedAt     DateTime?
+  updatedByUserId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// A customer stopped one kind of switchable email from this business
+// (DEC-305, RFC 8058): its "Stop these emails" link or one-click header.
+// `address` is lower-cased; `kind` a NoticeKind. Undo deletes the row.
+model EmailStop {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  address String
+  kind    String
+
+  createdAt DateTime @default(now())
+
+  @@unique([organizationId, address, kind])
+  @@index([organizationId, kind])
+}
+
 model CustomerNoticeSetting {
   id             String       @id @default(cuid())
   organizationId String
@@ -9099,9 +9276,73 @@ model OverdueReminderTiming {
   updatedAt DateTime @updatedAt
 }
 
-// ============================================================================
+// What a business's booking reminders let members do and show (DEC-312,
+// DEC-314): one row per business, written only once it changes something;
+// no row reads as the defaults, which are the Recommended picks on the
+// boards (`bookings/reminder-settings.ts`). The free-cancel time itself is
+// `BookingRules.freeCancelHours`, and each reminder's on/off is its
+// `CustomerNoticeSetting` (REMINDER_DAY_BEFORE, REMINDER_SOON).
+model BookingReminderSettings {
+  id             String       @id @default(cuid())
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Move and Cancel from a reminder: LINK (a signed link for that one
+  // booking) | CODE (sign in with a code first), CHECKed.
+  links           String  @default("LINK")
+  // After the free-cancel time: FREE_UP ("Free up my place anyway") |
+  // HIDE (Cancel is hidden), CHECKed.
+  afterFreeCancel String  @default("FREE_UP")
+  showAddress     Boolean @default(true)
+  showCoach       Boolean @default(true)
+  showOwnLine     Boolean @default(true)
+  // "A line you write": the same for every class, one short line.
+  ownLine         String?
+  stopLink        Boolean @default(true)
+  // How each message goes: EMAIL | WHATSAPP | BOTH, CHECKed.
+  dayBeforeChannel String @default("BOTH")
+  soonChannel      String @default("BOTH")
+  endingChannel    String @default("EMAIL")
+  // Sending hours in the business's zone: from 0..23, until 1..24, after from.
+  fromHour  Int @default(7)
+  untilHour Int @default(21)
+  // What each reminder goes for.
+  dayBeforeClasses   Boolean @default(true)
+  dayBeforeOneToOne  Boolean @default(true)
+  soonClasses        Boolean @default(true)
+  soonOneToOne       Boolean @default(true)
+
+  // Who made the choice. Informational, no FK: the choice outlives them.
+  updatedByUserId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Who a business's customer emails say they are from (ADR-012, DEC-303):
+// the display name before its email service's address, and where replies
+// go. One row per business, only once it chooses; null fields fall back to
+// code defaults (`communications/email-sender.ts`: the business's name and
+// its contact email). Kept apart from the provider row so it can be set
+// before a service is connected and survives changing the service.
+model CustomerEmailSender {
+  id             String       @id @default(cuid())
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  fromName String? // cleaned display name, at most 40 characters
+  replyTo  String? // an email address
+
+  // Who made the choice. Informational, no FK: the choice outlives them.
+  updatedByUserId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// =====================================================================}
 // BULK KITCHEN MOVES (round-2 B6)
-// ============================================================================
+// =====================================================================}
 
 enum OrderStageBatchStatus {
   HELD
@@ -9229,6 +9470,9 @@ model ClassWaitlistEntry {
   closedAt     DateTime?
   // The booking that took the place (ACCEPTED). Informational, no FK.
   bookingId    String?
+  // The batch whose member waits for this date (DEC-315): a batch date that
+  // was full. Informational, no FK.
+  batchId      String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -10236,6 +10480,9 @@ model PhoneVerification {
   expiresAt  DateTime
   verifiedAt DateTime?
   // Hashed caller address, for the per-address limit (as Waitlist's).
+  // When the sign-in proof made from this verification was used to join
+  // the phone to an email's account (`phone-proof.ts`): a proof works once.
+  proofUsedAt DateTime?
   ipHash     String?
 
   createdAt DateTime @default(now())
@@ -10569,9 +10816,9 @@ model SearchPageEvent {
   @@index([path, at])
 }
 
-// ============================================================================
+// =====================================================================}
 // PUBLIC API AND MCP (plan 2026-11-10-001, U3)
-// ============================================================================
+// =====================================================================}
 
 enum ApiKeyKind {
   // Safe in a browser: storefront reads, bound to allowedOrigins.
@@ -11084,7 +11331,10 @@ model AiPersonSetting {
 }
 
 /// Where an Ask AI draft is (U5). DRAFTED until the person confirms it;
-/// REFUSED when Saroh wouldn't save it (the card says why).
+/// SAVING once one Confirm took it and its write is running; CONFIRMED
+/// when the write went through, FAILED when it threw (`canRetry` says
+/// whether nothing was written); REFUSED when Saroh wouldn't save it (the
+/// card says why).
 enum AskAiDraftStatus {
   DRAFTED
   CONFIRMED
@@ -11093,6 +11343,8 @@ enum AskAiDraftStatus {
   REFUSED
   // A blog post opened in the editor unsaved (owner, 14 Nov): saved there, not here.
   HANDED_OFF
+  SAVING
+  FAILED
 }
 
 // A change Ask AI drafted for the person to confirm (DEC-220, plan
@@ -11106,8 +11358,11 @@ model AskAiDraft {
   organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   // Its owner: the only person who may confirm or undo it.
   userId         String
-  conversationId String
-  conversation   AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  // Ask AI's conversation; null for an AI app's draft (DEC-308), which
+  // names the MCP connection it came through instead.
+  conversationId String?
+  conversation   AiConversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  connectionId   String?
   turnId         String
 
   // The write tool it saves through ("update_product").
@@ -11115,6 +11370,8 @@ model AskAiDraft {
   status  AskAiDraftStatus @default(DRAFTED)
   // Why it was refused: plan-limit, duplicate, missing, changed or other.
   refusal String?
+  // FAILED only: nothing was written, so Confirm may take it again.
+  canRetry Boolean @default(false)
 
   // The record an edit touches (null for a create until it is confirmed,
   // then what it made), and its updatedAt when drafted, then after the save.
@@ -11139,11 +11396,12 @@ model AskAiDraft {
 
   @@index([organizationId, userId, createdAt])
   @@index([conversationId])
+  @@index([organizationId, connectionId, createdAt])
 }
 
-// ============================================================================
+// =====================================================================}
 // GOOGLE CALENDAR (#1047, #1048)
-// ============================================================================
+// =====================================================================}
 //
 // One person, in one business, connects their Google account through
 // Saroh's own consent (the API's, not sign-in's). Their bookings are copied
@@ -11297,4 +11555,690 @@ model GoogleCalendarBusy {
   @@index([organizationId])
   @@index([connectionId])
   @@index([staffId, startAt])
+}
+
+// A Needs-you row one person hid till the next morning (DEC-307). Only
+// theirs: nobody else's Home changes. Late money is never snoozed (the API
+// refuses it). `needId` is the row's stable id (`HomeNeed.id`).
+model HomeSnooze {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  needId String
+  until  DateTime
+
+  createdAt DateTime @default(now())
+
+  @@unique([organizationId, userId, needId])
+  @@index([organizationId, userId, until])
+}
+
+// A Home inline action someone finished (DEC-307's "N of M done today"):
+// who, what, on which row and record, and when. `day` is the business's
+// local date it was done on, so a second press the same day is the same row.
+model HomeDone {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // The inline action's kind, e.g. SEND_REMINDER, CONFIRM, OUTCOME.
+  action   String
+  needId   String
+  recordId String
+  // What the row said once done: "Reminder sent to Farah".
+  label    String
+  day      String
+
+  doneAt DateTime @default(now())
+  // Undone (Undo until midnight): off the list, still counted in the
+  // day's cap, so undoing never frees room.
+  undoneAt DateTime?
+
+  @@unique([organizationId, userId, needId, action, day])
+  @@index([organizationId, userId, day])
+}
+
+// ── Messages (DEC-306): a business's own WhatsApp, and later Instagram,
+// Messenger, Threads replies and website chat, in one shared inbox. Saroh's
+// own sender (MessagingMessage, MessagingContactWindow above) is separate and
+// untouched. The table is MessageChannel, not MessagingChannel: that name is
+// already the enum Saroh's own codes are sent on, and a Postgres table makes
+// a type of its own name.
+
+enum MessageChannelKind {
+  WHATSAPP
+  INSTAGRAM
+  MESSENGER
+  THREADS
+  WEBCHAT
+}
+
+enum MessageChannelStatus {
+  CONNECTED
+  DISCONNECTED
+  ATTENTION
+}
+
+// One connected account a business talks to its customers through: one per
+// kind. Disconnecting keeps the row (and every conversation) as history.
+model MessageChannel {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  kind        MessageChannelKind
+  // WhatsApp's phone_number_id, the Instagram account, the Page, the Threads
+  // profile; null for website chat. What a webhook is routed by.
+  externalId  String?
+  // The WhatsApp Business Account: account and template webhooks name it.
+  accountId   String?
+  name        String?
+  // The number or handle as people see it.
+  address     String?
+  status      MessageChannelStatus @default(CONNECTED)
+  // The number is also in the WhatsApp Business app (coexistence).
+  coexistence Boolean              @default(false)
+  // What Meta bills the account in (ISO 4217).
+  currency    String?
+  // Quality, messaging limit, review and alerts as Meta last reported them.
+  health      Json?
+  // A channel's own settings: website chat's greeting and what it asks.
+  settings    Json?
+
+  // The business's own access token, sealed (crypto.ts, keys-reseal).
+  tokenCiphertext String?
+  tokenIv         String?
+  tokenAuthTag    String?
+
+  connectedByUserId String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  conversations Conversation[]
+  templates     WhatsAppTemplate[]
+  broadcasts    Broadcast[]
+  webhookInbox  MessagingWebhookInbox[]
+
+  @@unique([organizationId, kind])
+  @@unique([kind, externalId])
+  // The target of (channelId, organizationId) foreign keys.
+  @@unique([id, organizationId])
+  @@index([accountId])
+}
+
+enum ConversationStatus {
+  OPEN
+  DONE
+}
+
+// One person on one channel. Linked to a customer only on an exact phone or
+// verified email (DEC-306); otherwise "Who is this?".
+model Conversation {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  channelId String
+  channel   MessageChannel @relation(fields: [channelId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  // Meta's business-scoped user id when it sends one, else wa_id, IGSID,
+  // PSID or the website visitor's id.
+  externalUserId String
+  // E.164, when the channel gives one.
+  phone          String?
+  profileName    String?
+  // What a website chat visitor typed to be answered on; never verified.
+  email          String?
+
+  // Single-column, like Message.contactId: a composite SET NULL would also
+  // null "organizationId". RLS keeps it in the business.
+  contactId String?
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  assigneeUserId    String?
+  status            ConversationStatus @default(OPEN)
+  lastMessageAt     DateTime           @default(now())
+  // The customer's last message: the 24-hour reply window runs from it.
+  lastInboundAt     DateTime?
+  staffReadAt       DateTime?
+  // The oldest customer message nobody has answered, for team alerts.
+  firstUnansweredAt DateTime?
+
+  messages ConversationMessage[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([channelId, externalUserId])
+  // The target of (conversationId, organizationId) foreign keys.
+  @@unique([id, organizationId])
+  @@index([organizationId, status, lastMessageAt])
+  @@index([organizationId, contactId])
+}
+
+enum ConversationMessageDirection {
+  IN
+  OUT
+  // A team note: never sent.
+  NOTE
+}
+
+enum ConversationMessageKind {
+  TEXT
+  TEMPLATE
+  IMAGE
+  DOCUMENT
+  AUDIO
+  VIDEO
+  STICKER
+  LOCATION
+  INTERACTIVE
+  REACTION
+  SYSTEM
+  UNSUPPORTED
+}
+
+// Forward only: a late webhook never moves it back.
+enum ConversationMessageStatus {
+  RECEIVED
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum ConversationMessageSource {
+  INBOX
+  NOTICE
+  BROADCAST
+  API
+  APP_ECHO
+  HISTORY
+  AWAY
+}
+
+model ConversationMessage {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  direction ConversationMessageDirection
+  kind      ConversationMessageKind
+  // Plain text, never rendered as HTML.
+  body      String?
+  // Meta's media id and type; the file is fetched through the API, never stored.
+  media     Json?
+
+  templateId String?
+  template   WhatsAppTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  variables  Json?
+
+  // Meta's message id (wamid).
+  externalId      String?
+  status          ConversationMessageStatus
+  // Meta's numeric error code only, never its words.
+  errorCode       Int?
+  pricingCategory String?
+  source          ConversationMessageSource @default(INBOX)
+  authorUserId    String?
+  // An automatic notice's key, so it is sent once.
+  noticeKey       String?
+
+  broadcastRecipient BroadcastRecipient?
+
+  createdAt DateTime @default(now())
+
+  @@unique([organizationId, externalId])
+  @@unique([organizationId, noticeKey])
+  @@index([conversationId, createdAt])
+}
+
+// A WhatsApp message template as Meta holds it. `category`, `status` and
+// `quality` are Meta's words (APPROVED, PAUSED, …), kept as Meta sends them.
+model WhatsAppTemplate {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  channelId String
+  channel   MessageChannel @relation(fields: [channelId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  metaId         String?
+  name           String
+  language       String
+  category       String
+  status         String
+  quality        String?
+  rejectedReason String?
+  components     Json
+  // The Meta library template it was made from.
+  libraryName    String?
+  pausedUntil    DateTime?
+  // What it was before Meta moved it (template_category_update): a utility
+  // template Meta now counts as marketing says so.
+  previousCategory String?
+
+  messages   ConversationMessage[]
+  broadcasts Broadcast[]
+  notices    WhatsAppNotice[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([channelId, name, language])
+  // The target of (templateId, organizationId) foreign keys.
+  @@unique([id, organizationId])
+}
+
+enum BroadcastStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  DONE
+  CANCELLED
+}
+
+// One template sent to many customers who said yes to WhatsApp.
+model Broadcast {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  channelId String
+  channel   MessageChannel @relation(fields: [channelId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  // NoAction, not Restrict: a template a broadcast used can't be deleted on
+  // its own, but deleting the business, which takes both, still works.
+  templateId String
+  template   WhatsAppTemplate @relation(fields: [templateId, organizationId], references: [id, organizationId], onDelete: NoAction)
+
+  name            String
+  variables       Json
+  audience        Json
+  scheduledAt     DateTime?
+  status          BroadcastStatus @default(DRAFT)
+  estimate        Json?
+  createdByUserId String
+
+  recipients BroadcastRecipient[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([id, organizationId])
+  @@index([organizationId, createdAt])
+}
+
+// One customer in a broadcast; results are read from its message's status.
+model BroadcastRecipient {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  broadcastId String
+  broadcast   Broadcast @relation(fields: [broadcastId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  contactId String
+  contact   Contact @relation(fields: [contactId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  messageId  String?              @unique
+  message    ConversationMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  // Why it wasn't sent (no consent, stopped offers, Meta's limit, …).
+  skipReason String?
+
+  createdAt DateTime @default(now())
+
+  @@unique([broadcastId, contactId])
+  @@index([organizationId, contactId])
+}
+
+// A saved answer the team types with "/shortcut".
+model QuickReply {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  shortcut String
+  body     String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([organizationId, shortcut])
+}
+
+enum MessagesAssignMode {
+  NONE
+  ROTATION
+  STICKY
+}
+
+// How a business's inbox runs: who gets a new conversation, when the team is
+// told about one nobody answered, and the away message.
+model MessagesSettings {
+  organizationId String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  assignMode        MessagesAssignMode @default(NONE)
+  alertAfterMinutes Int?               @default(10)
+  awayOn            Boolean            @default(false)
+  awayMessage       String?
+  // People who answer messages but get no new chats (WA16); everyone else
+  // with message:write is in turn.
+  notInRotation     String[]           @default([])
+  // Whose turn it was last: the next new chat goes to the one after.
+  lastAssignedUserId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// An automatic customer email's row (Emails' row key) also sent on WhatsApp
+// with an approved template.
+model WhatsAppNotice {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  rowKey     String
+  templateId String
+  template   WhatsAppTemplate @relation(fields: [templateId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  enabled    Boolean          @default(true)
+  // What fills each of the template's blanks: "body.1" -> "first_name".
+  variables  Json             @default("{}")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([organizationId, rowKey])
+}
+
+// A business's webhook change from Meta, stored before the 200 and applied by
+// a job. Swept after seven days.
+model MessagingWebhookInbox {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  channelId String
+  channel   MessageChannel @relation(fields: [channelId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  // "whatsapp_business_account", "instagram", "page", "threads".
+  source  String
+  // The change's field: "messages", "message_template_status_update", …
+  field   String
+  payload Json
+  // PENDING | DONE | FAILED
+  status  String  @default("PENDING")
+  error   String?
+
+  createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
+// Meta's per-message rate, platform-wide (no business), imported from Meta's
+// rate card by a CLI. No rates live in the repository.
+model WhatsAppRate {
+  id            String   @id @default(cuid())
+  currency      String
+  market        String
+  category      String
+  rateMicros    BigInt
+  effectiveFrom DateTime
+
+  createdAt DateTime @default(now())
+
+  @@unique([currency, market, category, effectiveFrom])
+}
+
+
+/// How a business's members check in (DEC-312, DEC-313). No row is the
+/// Recommended setup: every default here is the boards' Recommended pick.
+/// The words and switches of the poster and the page after a scan are
+/// `look`, parsed by `check-in/check-in-look.ts`.
+model CheckInSettings {
+  organizationId String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Ways to check in; at least one stays on (the API refuses the last off).
+  poster  Boolean @default(true)
+  ownCode Boolean @default(false)
+  byHand  Boolean @default(true)
+  kiosk   Boolean @default(false)
+
+  // HOUR | VISITS | ASK, CHECKed: what a scan does with a booked class.
+  marks        String @default("HOUR")
+  // The class window: starts within `windowBefore` minutes (15 to 120) or
+  // started up to `windowAfter` minutes ago (0 to 30), CHECKed.
+  windowBefore Int    @default(60)
+  windowAfter  Int    @default(15)
+  // STAFF | ADMINS | SCAN, CHECKed: who may mark people present by hand.
+  whoMarks     String @default("STAFF")
+  // JOIN | NEVER, CHECKed: whether joining a class at the door uses a credit.
+  credits      String @default("JOIN")
+  // NONE | WRONG | EVERY, CHECKed: email to the member after a check-in.
+  memberEmail  String @default("NONE")
+  // APP | DAILY | EACH, CHECKed: how the owner hears of an ended membership.
+  ownerNotice  String @default("APP")
+  // FLAG | REFUSE, CHECKed: a member whose membership ended.
+  ended        String @default("FLAG")
+
+  // The secret in the poster's link (`/in?k=…`); a new key retires old posters.
+  posterKey String
+  look      Json   @default("{}")
+
+  // The evening email (ownerNotice DAILY) has told of every flagged visit
+  // up to this instant; null before the first. Moved under the row's lock,
+  // so a summary never lists a visit twice.
+  summaryThrough DateTime?
+
+  updatedAt DateTime @updatedAt
+}
+
+/// One check-in (DEC-313): a member scanned the poster or was checked in by
+/// hand. A visit that marked a class names the booking; a gym visit has
+/// none. A visit never uses a credit.
+model Visit {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contactId      String
+  contact        Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  at  DateTime @default(now())
+  // QR | MEMBER_CODE | STAFF | KIOSK, CHECKed.
+  how String
+
+  // The class this check-in marked Came. SetNull keeps the visit.
+  bookingId String?  @unique
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  // Who marked it by hand; null for a member's own scan.
+  markedByUserId String?
+  markedBy       User?   @relation("VisitMarkedBy", fields: [markedByUserId], references: [id], onDelete: SetNull)
+
+  // ENDED_MEMBERSHIP, or null, CHECKed.
+  flag String?
+
+  // When the owner was emailed about this flagged visit (ownerNotice EACH):
+  // set before the email goes, so it goes once.
+  ownerToldAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([organizationId, at])
+  @@index([contactId, at])
+}
+// Batches (DEC-315) ────────────────────────────────────────────────────────
+
+// A business's batch settings (DEC-312, DEC-315). No row is the Recommended
+// setup; the row is made on the first change.
+model BatchSettings {
+  organizationId String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // ALWAYS | FEW (5 or fewer) | NEVER, CHECKed. A full batch always says Full.
+  placesLeft  String  @default("ALWAYS")
+  // Visitors who are not signed in see the single-class price.
+  dropInPrice Boolean @default(true)
+  // Members can join some of a batch's days.
+  pickDays    Boolean @default(true)
+  // Joins wait for the business's yes.
+  approval    Boolean @default(false)
+  // NEXT (a pack books the next classes while credits last) | SINGLES, CHECKed.
+  packs       String  @default("NEXT")
+  // Single classes fill places members leave free.
+  singlesFill Boolean @default(true)
+  // Free to skip a day until this many hours before: 2, 6, 12 or 24, CHECKed.
+  skipHours   Int     @default(12)
+  // Places booked ahead, in weeks: 2 or 4, CHECKed.
+  aheadWeeks  Int     @default(2)
+  // When a place frees up: OFFER (email the next person and hold it for
+  // 12 hours) | AUTO (add them straight away), CHECKed.
+  freedPlace  String  @default("OFFER")
+
+  updatedAt DateTime @updatedAt
+}
+
+// A named weekly class: one class at one time on set days (DEC-315). Its
+// times are its `AvailabilityRule`s; members join it once and the batch job
+// books their classes a rolling few weeks ahead.
+model ClassBatch {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  name        String
+  // Its own short line on the site's batch cards, 140 characters at most,
+  // CHECKed; null: none said.
+  description String?
+  // The coach; null: the class's own.
+  staffId     String?
+  staff       StaffMember? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  // In the class's time zone, like its rules.
+  startMinute Int
+  endMinute   Int
+  // Standing places: at most the class's.
+  places      Int
+  // Drop-ins and pack holders book a date when a place is free.
+  openForSingles Boolean @default(true)
+
+  // ACTIVE | STOPPED, CHECKed. A stopped batch makes no new dates.
+  status    String    @default("ACTIVE")
+  stoppedAt DateTime?
+
+  // Its own settings (DEC-312); null: the business's.
+  placesLeft String?
+  pickDays   Boolean?
+  approval   Boolean?
+  freedPlace String?
+
+  rules       AvailabilityRule[]
+  enrollments BatchEnrollment[]
+  planAccess  PlanClassAccess[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizationId, status])
+  @@index([serviceId])
+}
+
+// Someone who joined a batch (DEC-315): their days and start week, and what
+// pays. The batch job turns it into real bookings.
+model BatchEnrollment {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  batchId String
+  batch   ClassBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  contactId String
+  contact   Contact @relation(fields: [contactId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  // The site account that joined. Informational, no FK.
+  customerAccountId String?
+
+  // 0 = Sunday … 6 = Saturday, a subset of the batch's.
+  days     Int[]
+  // The first day they come, in the class's time zone.
+  startsOn DateTime @db.Date
+
+  // PENDING (waits for the business's yes) | ACTIVE | WAITING (the batch was
+  // full) | OFFERED (a freed place is held for them until `offeredUntil`)
+  // | ENDED, CHECKed.
+  status   String    @default("ACTIVE")
+  offeredUntil DateTime?
+  // Their place in the batch's line while WAITING.
+  position Int?
+  // Left or stopped: classes up to this instant stay booked.
+  endedAt  DateTime?
+  keepUntil DateTime?
+
+  // What pays: MEMBERSHIP | PACK, CHECKed, and which. Informational, no FK.
+  payWith        String
+  subscriptionId String?
+  packPurchaseId String?
+
+  bookings Booking[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // One live place per person per batch.
+  @@unique([batchId, contactId], map: "BatchEnrollment_one_live", where: raw("status <> 'ENDED'"))
+  @@index([organizationId, status])
+  @@index([batchId, status])
+  @@index([contactId])
+}
+
+// The classes and batches a CHOSEN plan includes (DEC-315): one of the two.
+model PlanClassAccess {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  planId    String
+  plan      SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  serviceId String?
+  service   Service?    @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  batchId   String?
+  batch     ClassBatch? @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
+  @@index([organizationId])
+}
+
+/// What members see in their account on the business's site (DEC-312,
+/// DEC-316): one switch per part of the record. No row is the Recommended
+/// setup (everything on); the row is made on the first change. Bookings are
+/// always shown and staff notes and marks never, so neither is a switch.
+model MemberAccountSettings {
+  organizationId String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  membership Boolean @default(true)
+  visits     Boolean @default(true)
+  packs      Boolean @default(true)
+  invoices   Boolean @default(true)
+  // The Pay button on a due invoice; never shown while `invoices` is off.
+  payOnline  Boolean @default(true)
+
+  updatedByUserId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }

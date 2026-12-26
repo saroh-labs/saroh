@@ -8,7 +8,12 @@ import {
     moneyFell,
 } from "@/lib/insights/compare-words";
 
-import type { HomeGoing, HomeGoingOwed, HomeMoneyTotal } from "./service";
+import type {
+    HomeGoing,
+    HomeGoingMore,
+    HomeGoingOwed,
+    HomeMoneyTotal,
+} from "./service";
 
 /**
  * Home's "How it's going" (DEC-171, Home plan U6), in words, as the Home A
@@ -74,7 +79,10 @@ function owedValue(owed: HomeGoingOwed): string {
  * one card per currency that moved; a role without `payment:read` gets no
  * sales and an owed card in bills, never an amount (DEC-098).
  */
-export function goingCards(going: HomeGoing | null): GoingCard[] {
+export function goingCards(
+    going: (HomeGoing & HomeGoingMore) | null,
+    failed: readonly string[] = [],
+): GoingCard[] {
     if (!going) return [];
     const cards: GoingCard[] = [];
     for (const s of going.sales ?? []) {
@@ -136,6 +144,128 @@ export function goingCards(going: HomeGoing | null): GoingCard[] {
             href: owed.href,
         });
     }
+    return [...cards, ...goingMoreCards(going, failed)];
+}
+
+/** The `unavailable` labels the API gives each DEC-310 figure (`home-cards.ts`). */
+const FAILED = {
+    fourWeeks: "The last 4 weeks",
+    bookingsWeek: "Bookings this week",
+    cameBack: "Customers who came back",
+} as const;
+
+/** A DEC-310 figure whose read failed: said, never zero. */
+function notAvailable(key: string, label: string, href: string): GoingCard {
+    return {
+        key,
+        label,
+        value: "Not available",
+        sub: "Couldn't load this one",
+        tone: "plain",
+        href,
+    };
+}
+
+/**
+ * How it's going's DEC-310 additions, after DEC-171's cards: the last 4
+ * weeks against the 4 before (money, so `payment:read` only), bookings
+ * this calendar week against last week's same days and the share booked
+ * online, and customers who came back. Each only when the API sent it; one
+ * whose read failed is left out by the API and named in `unavailable`
+ * (`failed`, its labels), and says so here, never zero.
+ */
+export function goingMoreCards(
+    going: HomeGoingMore,
+    failed: readonly string[] = [],
+): GoingCard[] {
+    const cards: GoingCard[] = [];
+    const { fourWeeks, bookingsWeek, cameBack } = going;
+    if (!fourWeeks && failed.includes(FAILED.fourWeeks)) {
+        cards.push(notAvailable("fourWeeks", "4 weeks in", MONTH_HREF));
+    }
+    for (const s of fourWeeks?.sales ?? []) {
+        const m = {
+            nowMinor: s.amountMinor,
+            beforeMinor: s.beforeMinor,
+            currency: s.currency,
+            change: s.change,
+            period: "4w" as const,
+        };
+        const d = s.amountMinor - s.beforeMinor;
+        const moved = s.beforeMinor > 0 && s.amountMinor > 0 && d !== 0;
+        const pct =
+            s.change.kind === "UP" || s.change.kind === "DOWN"
+                ? ` (${s.change.percent}%)`
+                : "";
+        cards.push({
+            key: `fourWeeks:${s.currency}`,
+            label: "4 weeks in",
+            value:
+                s.amountMinor > 0
+                    ? formatMoney(s.amountMinor, s.currency)
+                    : "Nothing",
+            sub: moved
+                ? `${d > 0 ? "Up" : "Down"} ${formatMoney(Math.abs(d), s.currency)}${pct} on the 4 weeks before`
+                : moneyChangeLine(m),
+            tone: moneyFell(m) ? "bad" : moved && d > 0 ? "up" : "plain",
+            href: s.href,
+        });
+    }
+    if (!bookingsWeek && failed.includes(FAILED.bookingsWeek)) {
+        cards.push(
+            notAvailable("bookingsWeek", "Bookings this week", "/bookings"),
+        );
+    } else if (bookingsWeek) {
+        const { count: n, lastWeek, online } = bookingsWeek;
+        const d = n - lastWeek;
+        cards.push({
+            key: "bookingsWeek",
+            label: "Bookings this week",
+            value: n > 0 ? String(n) : "None",
+            sub:
+                lastWeek === 0
+                    ? "None by now last week"
+                    : d === 0
+                      ? "Same as by now last week"
+                      : `${d > 0 ? "Up" : "Down"} ${Math.abs(d)} on last week`,
+            tone: lastWeek > 0 && d > 0 ? "up" : "plain",
+            href: bookingsWeek.href,
+        });
+        if (n > 0) {
+            cards.push({
+                key: "bookedOnline",
+                label: "Booked online",
+                value: `${Math.round((online / n) * 100)}%`,
+                sub: `${online} of ${count(n, "booking")}, ${bookingsWeek.onlineLastWeek} by now last week`,
+                tone: "plain",
+                href: bookingsWeek.href,
+            });
+        }
+    }
+    if (!cameBack && failed.includes(FAILED.cameBack)) {
+        cards.push(notAvailable("cameBack", "Came back", MONTH_HREF));
+    } else if (cameBack && cameBack.total > 0) {
+        const now = Math.round((cameBack.cameBack / cameBack.total) * 100);
+        const was =
+            cameBack.before.total > 0
+                ? Math.round(
+                      (cameBack.before.cameBack / cameBack.before.total) * 100,
+                  )
+                : null;
+        cards.push({
+            key: "cameBack",
+            label: "Came back",
+            value: `${cameBack.cameBack} of ${cameBack.total}`,
+            sub:
+                was === null
+                    ? `${now}% in the last 4 weeks`
+                    : was === now
+                      ? `${now}%, same as before`
+                      : `${now}%, ${now > was ? "up" : "down"} from ${was}% before`,
+            tone: was !== null && now > was ? "up" : "plain",
+            href: MONTH_HREF,
+        });
+    }
     return cards;
 }
 
@@ -150,3 +280,32 @@ export function showsGoing(going: HomeGoing | null, fresh: boolean): boolean {
 
 /** Where "See how the month went" goes: Insights on its 4 weeks (A10). */
 export const MONTH_HREF = "/analytics?period=4w";
+
+/**
+ * The phone's line for How it's going's DEC-310 figures: "₹1,92,400 in 4
+ * weeks, up 12% · 46 bookings this week · 64 of 92 came back". Only what
+ * was sent and read; null when none of it was.
+ */
+export function goingMoreLine(going: HomeGoingMore): string | null {
+    const parts: string[] = [];
+    const s = going.fourWeeks?.sales[0];
+    if (s && s.amountMinor > 0) {
+        const pct =
+            s.beforeMinor > 0 &&
+            (s.change.kind === "UP" || s.change.kind === "DOWN")
+                ? `, ${s.change.kind === "UP" ? "up" : "down"} ${s.change.percent}%`
+                : "";
+        parts.push(
+            `${formatMoney(s.amountMinor, s.currency)} in 4 weeks${pct}`,
+        );
+    }
+    if (going.bookingsWeek) {
+        parts.push(`${count(going.bookingsWeek.count, "booking")} this week`);
+    }
+    if (going.cameBack && going.cameBack.total > 0) {
+        parts.push(
+            `${going.cameBack.cameBack} of ${going.cameBack.total} came back`,
+        );
+    }
+    return parts.length > 0 ? parts.join(" · ") : null;
+}

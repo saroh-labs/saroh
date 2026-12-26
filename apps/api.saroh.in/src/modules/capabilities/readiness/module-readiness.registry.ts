@@ -111,6 +111,8 @@ export class ModuleReadinessRegistry {
             this.communications(),
             this.automations(),
             this.insights(),
+            this.emails(),
+            this.messages(),
         ];
         this.adapters = new Map(list.map((a) => [a.key, a]));
     }
@@ -545,6 +547,28 @@ export class ModuleReadinessRegistry {
                     "/analytics",
                 );
             },
+            deactivationBlockers: () => Promise.resolve([]),
+        };
+    }
+
+    private emails(): ModuleReadinessAdapter {
+        // Ready as soon as it is on: every email has Saroh's words until the
+        // business changes them. No email service is said once in the area
+        // itself (DEC-303), not as a blocker.
+        return {
+            key: "EMAILS",
+            evaluate: () => Promise.resolve(active()),
+            deactivationBlockers: () => Promise.resolve([]),
+        };
+    }
+
+    private messages(): ModuleReadinessAdapter {
+        // Ready as soon as it is on: the inbox says itself when no channel
+        // is connected (DEC-306), not as a blocker. Off keeps every
+        // conversation.
+        return {
+            key: "MESSAGES",
+            evaluate: () => Promise.resolve(active()),
             deactivationBlockers: () => Promise.resolve([]),
         };
     }

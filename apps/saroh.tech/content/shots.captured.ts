@@ -21,7 +21,7 @@ export const CAPTURED: Record<
         src: "/shots/v2/s-home.webp",
         alt: "Home at Thistlewick Bakery (demo bakery): what needs doing today, most urgent first, beside today's pick-ups",
         width: 2316,
-        height: 1670,
+        height: 2712,
     },
     "s-orders": {
         src: "/shots/v2/s-orders.webp",
@@ -93,11 +93,11 @@ export const CAPTURED: Record<
         src: "/shots/v2/t-invoice.webp",
         alt: "An invoice made from an order at Thistlewick Bakery (demo bakery), in dollars, paid in full by card",
         width: 1424,
-        height: 888,
+        height: 854,
     },
     "r-money": {
         src: "/shots/v2/r-money.webp",
-        alt: "Unpaid invoices on the Home of Thistlewick Bakery (demo bakery): the overdue ones with Remind all",
+        alt: "Unpaid invoices on the Home of Thistlewick Bakery (demo bakery): the overdue ones, each with how late it is",
         width: 2560,
         height: 1600,
     },
@@ -135,7 +135,7 @@ export const CAPTURED: Record<
         src: "/shots/v2/l-home.webp",
         alt: "Home at Larkspur & Vane (demo salon): today's appointments and overdue invoices, in pounds",
         width: 2316,
-        height: 1496,
+        height: 1380,
     },
     "l-book": {
         src: "/shots/v2/l-book.webp",
@@ -183,7 +183,7 @@ export const CAPTURED: Record<
         src: "/shots/v2/g-home.webp",
         alt: "Home at Ironvale Fitness (demo gym): today's sessions and overdue invoices",
         width: 2316,
-        height: 806,
+        height: 2258,
     },
     "g-bookings": {
         src: "/shots/v2/g-bookings.webp",
@@ -247,7 +247,7 @@ export const CAPTURED: Record<
     },
     "k-money": {
         src: "/shots/v2/k-money.webp",
-        alt: "Unpaid invoices on the Home of Wrenfield Dental (demo clinic): the overdue ones with Remind all",
+        alt: "Unpaid invoices on the Home of Wrenfield Dental (demo clinic): the overdue ones, each with how late it is",
         width: 2560,
         height: 1600,
     },
@@ -297,7 +297,7 @@ export const CAPTURED: Record<
         src: "/shots/v2/d-home.webp",
         alt: "Home at Wrenfield Dental (demo clinic): today's patients, overdue invoices and a patient's note from the booking page",
         width: 2316,
-        height: 1556,
+        height: 1532,
     },
     "d-order": {
         src: "/shots/v2/d-order.webp",

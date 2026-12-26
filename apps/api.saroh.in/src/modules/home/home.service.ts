@@ -11,14 +11,18 @@ import {
     overdueBillsWhere,
     REMIND_ALL_QUIET_DAYS,
 } from "../invoices/overdue-bills";
+import { unreadConversationCount } from "../messages/inbox/window";
 import { accountAreaOn } from "../site-accounts/account-area";
 import { ThreadsService } from "../site-accounts/threads.service";
 import type { StockCheck } from "../stock/stock-checks.service";
 import { StockChecksService } from "../stock/stock-checks.service";
 import { businessTracksStock } from "../stock/tracking";
+import { readBookingRequests } from "./home-booking-requests";
 import { businessDetailsGap } from "./home-business-details";
+import { CARD_SOURCES, readHomeCards } from "./home-cards";
 import { readHomeCheques } from "./home-cheques";
 import { overdueFollowUpCount, overdueFollowUps } from "./home-crm-sources";
+import { readDoneToday, stillDueToday } from "./home-done";
 import { noEmailProvider } from "./home-email-setup";
 import { groupNeeds } from "./home-groups";
 import { HomeInlineService } from "./home-inline";
@@ -37,7 +41,7 @@ import type {
     HomeSeverity,
     HomeUnavailable,
 } from "./home-model";
-import { EVIDENCE_LIMIT, holds } from "./home-model";
+import { EVIDENCE_LIMIT, holds, mayRecordStock } from "./home-model";
 import type { RefundReason } from "./home-money-sources";
 import {
     failedRenewals,
@@ -58,16 +62,19 @@ import {
     unansweredMessages,
     viewerOf,
 } from "./home-people-sources";
+import { rankNeeds, readPhones } from "./home-ranked";
 import { failedOrderRefunds } from "./home-refunds-failed";
 import { readReviews } from "./home-reviewer";
 import type { HomeSchedule } from "./home-schedule";
 import { NO_SCHEDULE, readSchedule } from "./home-schedule";
+import { sendPricesOn } from "./home-send-prices";
 import type { LowShelfRow } from "./home-site-stock-sources";
 import {
     readLowShelves,
     sitesNotLive,
     stockShort,
 } from "./home-site-stock-sources";
+import { snoozedNeeds, withoutSnoozed } from "./home-snooze";
 import { socialNeeds } from "./home-social";
 import {
     inStores,
@@ -237,11 +244,12 @@ export class HomeService {
      * The shell's badges (owner, 25 Nov 2026): the counts the rail draws,
      * keyed by the rail row they badge, without the rest of the rail. The
      * same rule as the shell reading {@link rail}: an OVERDUE action with a
-     * count whose `href` is a rail row. Only four ever are: overdue
+     * count whose `href` is a rail row. Only these ever are: overdue
      * follow-ups on Leads, orders due by tomorrow on Orders, and on
      * Customers the booking-page notes or, over them as the rail's
      * `Object.fromEntries` had it, the customers waiting on a reply, each
-     * only when there are two or more (one names the person's own page).
+     * only when there are two or more (one names the person's own page);
+     * and on Messages the WhatsApp conversations nobody has opened (DEC-306).
      * Each source behind the same gates as {@link compose}, by count alone.
      */
     async badges(input: HomeInput): Promise<Record<string, number>> {
@@ -266,7 +274,7 @@ export class HomeService {
             label: string,
             read: () => Promise<number>,
         ) => this.attempt({ moduleKey, label }, read, 0, none);
-        const [leads, orders, notes, messages] = await Promise.all([
+        const [leads, orders, notes, messages, inbox] = await Promise.all([
             active.has("CRM") && holds(input, "lead:read")
                 ? count("CRM", "Overdue follow-ups", () =>
                       overdueFollowUpCount(this.db, org, now),
@@ -297,12 +305,19 @@ export class HomeService {
                       return waiting.count;
                   })
                 : 0,
+            // Messages (DEC-306): WhatsApp conversations the team hasn't opened.
+            active.has("MESSAGES") && holds(input, "message:read")
+                ? count("MESSAGES", "Messages inbox", () =>
+                      unreadConversationCount(this.db, org),
+                  )
+                : 0,
         ]);
         const customers = messages > 1 ? messages : notes > 1 ? notes : 0;
         const rows: [string, number][] = [
             ["/leads", leads],
             ["/commerce/orders", orders],
             ["/commerce/customers", customers],
+            ["/messages", inbox],
         ];
         return Object.fromEntries(rows.filter(([, n]) => n > 0));
     }
@@ -633,6 +648,7 @@ export class HomeService {
                               stockChecks,
                               input.organizationId,
                               stores,
+                              mayRecordStock(input),
                           ),
                       null,
                   )
@@ -793,6 +809,37 @@ export class HomeService {
                       null,
                   )
                 : skip(null);
+        // DEC-310's cards: Money in this week, and How it's going's 4
+        // weeks, bookings this week and came back, each its own part.
+        const cards = full
+            ? readHomeCards(this.db, guard, {
+                  input,
+                  available,
+                  now,
+                  zone,
+                  week,
+                  staff: !!staffView,
+              })
+            : skip([null, null, null, null] as const);
+        // Booking requests (DEC-307): on the diary, so whoever reads today's
+        // bookings, narrowed to a staff member's own.
+        const requestsRead =
+            full && scope?.bookings
+                ? guard(
+                      {
+                          moduleKey: "APPOINTMENTS",
+                          label: "Booking requests",
+                      },
+                      () =>
+                          readBookingRequests(
+                              this.db,
+                              input,
+                              { now, zone },
+                              narrow,
+                          ),
+                      null,
+                  )
+                : skip(null);
         const [
             overdue,
             open,
@@ -817,6 +864,8 @@ export class HomeService {
         ] = await reads;
         const [awaiting, low, moneyIn, going] = await todayFirst;
         const cheques = await chequesRead;
+        const requests = await requestsRead;
+        const [moneyWeek, fourWeeks, bookingsWeek, cameBack] = await cards;
         const unavailable = slots.flat();
 
         if (overdue.count > 0) {
@@ -926,6 +975,13 @@ export class HomeService {
         if (!full) return { rail: { actions, unavailable }, model: null };
         // What each row offers in place (F4), for whoever may do it.
         await this.inline?.decorate(actions, input, now);
+        // Send prices beside an enquiry's Reply (DEC-307); a failed read
+        // leaves the row with Reply alone.
+        await sendPricesOn(this.db, actions, input).catch((error: unknown) =>
+            this.logger.warn(
+                `Send prices couldn't be read: ${(error as Error).message}`,
+            ),
+        );
 
         // Home A (DEC-171): Needs you grouped, with the two sources only
         // the groups carry, and the tiles. Amounts only with `payment:read`.
@@ -934,6 +990,7 @@ export class HomeService {
             [
                 ...actions,
                 ...(awaiting ? [awaiting] : []),
+                ...(requests ? [requests] : []),
                 ...(low ? [low] : []),
             ],
             zone,
@@ -971,6 +1028,68 @@ export class HomeService {
                 );
             }
         }
+        // Needs you ranked across kinds (DEC-310), beside the groups: the
+        // same rows, and the advice, with the customer's phone for Call
+        // only for someone who reads contacts.
+        const ranked = rankNeeds(
+            [
+                ...actions,
+                ...(awaiting ? [awaiting] : []),
+                ...(requests ? [requests] : []),
+                ...(low ? [low] : []),
+            ],
+            { now, zone },
+            { money },
+        );
+        // Snooze and done today (DEC-307): this person's own. A failed read
+        // hides nothing and lists nothing, and says so.
+        const userId = input.userId;
+        const [snoozed, doneItems] = userId
+            ? await Promise.all([
+                  this.attempt(
+                      { moduleKey: "HOME", label: "Snoozed" },
+                      () =>
+                          snoozedNeeds(
+                              this.db,
+                              input.organizationId,
+                              userId,
+                              now,
+                          ),
+                      new Set<string>(),
+                      unavailable,
+                  ),
+                  this.attempt(
+                      { moduleKey: "HOME", label: "Done today" },
+                      () =>
+                          readDoneToday(this.db, input.organizationId, userId, {
+                              now,
+                              zone,
+                          }),
+                      [],
+                      unavailable,
+                  ),
+              ])
+            : [new Set<string>(), []];
+        const needsRanked = withoutSnoozed(ranked, snoozed);
+        const stillOpen = stillDueToday(needsRanked);
+        // shortcut: count is of the listed (at most 100), a day past that is unlikely.
+        const doneToday = {
+            count: doneItems.length,
+            total: doneItems.length + stillOpen,
+            items: doneItems,
+        };
+        if (holds(input, "contact:read") && needsRanked.length > 0) {
+            const phones = await this.attempt(
+                CARD_SOURCES.PHONES,
+                () => readPhones(this.db, input.organizationId, needsRanked),
+                new Map<string, string>(),
+                unavailable,
+            );
+            for (const row of needsRanked) {
+                const phone = phones.get(row.id);
+                if (phone) row.phone = phone;
+            }
+        }
         const openRead =
             available.has("COMMERCE") &&
             (holds(input, "order:read") || holds(input, "order:stage")) &&
@@ -1006,7 +1125,20 @@ export class HomeService {
                 : thisWeek,
             tiles,
             ...grouped,
-            going,
+            going: going
+                ? {
+                      ...going,
+                      ...(fourWeeks ? { fourWeeks } : {}),
+                      ...(bookingsWeek ? { bookingsWeek } : {}),
+                      ...(cameBack ? { cameBack } : {}),
+                  }
+                : going,
+            // Only for someone the card is read for; null when it failed.
+            ...(!staffView && available.has("PAYMENTS") && money
+                ? { money: moneyWeek }
+                : {}),
+            needsRanked,
+            doneToday,
         };
         return { rail: { actions, unavailable }, model };
     }

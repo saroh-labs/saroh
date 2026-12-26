@@ -168,7 +168,7 @@ export function BookingDetail({
 }) {
     const place = usePayInPerson();
     const tag = bookingTag(row, over);
-    const live = !over && row.state === "booked";
+    const live = !over && (row.state === "booked" || row.state === "requested");
     const facts = (
         [
             [bookingSpan(row), "when"],

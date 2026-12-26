@@ -112,6 +112,18 @@ describe("ModuleReadinessRegistry", () => {
         }
     });
 
+    it("Emails: ready as soon as it is on (DEC-303)", async () => {
+        const r = await registry({}).evaluate("EMAILS", input);
+        expect(r.readiness).toBe("ACTIVE");
+        expect(r.blockers).toEqual([]);
+    });
+
+    it("Messages: ready as soon as it is on (DEC-306)", async () => {
+        const r = await registry({}).evaluate("MESSAGES", input);
+        expect(r.readiness).toBe("ACTIVE");
+        expect(r.blockers).toEqual([]);
+    });
+
     it("Website: no site → setup; publication → active", async () => {
         expect(
             (await registry({}).evaluate("WEBSITE", input)).blockers[0].code,
@@ -645,6 +657,7 @@ describe("deactivationImpact (F13)", () => {
         expect(where.startAt.gt).toBeInstanceOf(Date);
         expect(where.OR).toEqual([
             { status: "CONFIRMED" },
+            { status: "REQUESTED" },
             { status: "PENDING", holdExpiresAt: { gt: expect.any(Date) } },
         ]);
     });
@@ -947,6 +960,8 @@ describe("deactivationImpact (F13)", () => {
             "COMMUNICATIONS",
             "AUTOMATIONS",
             "INSIGHTS",
+            "EMAILS",
+            "MESSAGES",
         ] as const) {
             expect(await impact(impactDb(), key)).toEqual([]);
         }

@@ -5,6 +5,7 @@ import { DevelopersLocked } from "@/components/settings/developers/locked";
 import { readApiUsage } from "@/lib/api-keys/service";
 import { upgradeHref } from "@/lib/billing/access";
 import { DOCS_URL } from "@/lib/help/links";
+import { withoutOffModules } from "@/lib/messages/off-module-actions";
 import {
     activeBusinessZone,
     resolveActiveOrganization,
@@ -52,7 +53,7 @@ export default async function KeysPage() {
         <KeysContainer
             selfId={session.user.id}
             business={business}
-            actions={org?.actions ?? []}
+            actions={await withoutOffModules(org?.actions ?? [])}
             open={usage.keys.open}
             cap={usage.keys.cap}
             docs={DOCS_URL}

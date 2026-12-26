@@ -7,6 +7,7 @@ import { timeWords } from "../lib/clock";
 import type { GstOnPrice } from "../lib/gst-price";
 import { gstUnderWords, payPriceWords } from "../lib/gst-price";
 import { moneyLocaleOf, siteMoney } from "../lib/money";
+import type { JoinablePlan } from "../lib/plans-read";
 import type {
     AccountChange,
     AccountCourse,
@@ -199,6 +200,8 @@ export interface AccountSubscription extends AccountPlan {
     canPause: boolean;
     canResume: boolean;
     canCancel: boolean;
+    /** Set to end: "Renew now" pays the next period by its link. Absent: no. */
+    canRenew?: boolean;
     /** How its autopay stands (D12); null or absent: none. */
     autopay?: AutopayState | null;
     /**
@@ -229,9 +232,40 @@ export interface AccountPack {
     live: boolean;
 }
 
+/** A membership that ended, which the member may start again (Renew now). */
+export interface AccountEndedPlan {
+    ref: string;
+    name: string;
+    endedOn: string;
+    timezone: string;
+    /** False: no Renew now here, they renew at the desk. */
+    renew?: boolean;
+    /**
+     * The plan as sold today: Renew now joins it, paid first. Null or absent
+     * (older API): they renew at the desk.
+     */
+    plan?: JoinablePlan | null;
+}
+
+/** What "Renew now" would do, for the member's confirm. */
+export interface AccountRenewQuote {
+    kind: "RESTART" | "NEXT";
+    planName: string;
+    periodStart: string;
+    periodEnd: string;
+    nextRenewal: string;
+    amount: string;
+    currency: string;
+    timezone: string;
+}
+
 /** The Plan tab (A8): each part read on its own. */
 export interface AccountPlanTab {
     subscriptions: Block<AccountSubscription[]>;
+    /** False: the business hides memberships; no membership card at all. Absent (older API): shown. */
+    membership?: boolean;
+    /** Ended memberships they may renew; absent or empty: none. */
+    ended?: AccountEndedPlan[];
     packs: Block<AccountPack[]>;
     /** The weeks a pause may last; empty when the business has pausing off. */
     pauseWeeks: number[];
@@ -281,6 +315,20 @@ export interface AccountHome {
      * waiting for that.
      */
     linkPending?: boolean;
+    /**
+     * Their check-ins (DEC-316): null when the business doesn't show
+     * visits; absent from an API before it.
+     */
+    visits?: Block<AccountVisits> | null;
+}
+
+/** A member's own visits (DEC-313, DEC-316), as the API sends them. */
+export interface AccountVisits {
+    /** Check-ins in the last 30 days. */
+    last30: number;
+    /** Every check-in from the last 3 months, newest first (ISO). */
+    visits: string[];
+    timezone: string;
 }
 
 export interface AccountReceipt {

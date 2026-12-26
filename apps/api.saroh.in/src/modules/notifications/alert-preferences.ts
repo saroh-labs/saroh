@@ -38,6 +38,13 @@ export const ALERT_EVENTS = [
     "message",
     // Saroh Social: a channel to reconnect, a post that didn't go out.
     "social",
+    // An AI app (Claude, ChatGPT) made a change (DEC-308): the first of
+    // the day by each connection, to the owners and whoever connected it.
+    "ai",
+    // Messages (WA15, DEC-306): WhatsApp paused a template, lowered the
+    // number's quality or limit, wants a payment method, or the Business
+    // app wasn't opened for 14 days.
+    "whatsapp",
 ] as const;
 export type AlertEvent = (typeof ALERT_EVENTS)[number];
 
@@ -81,7 +88,11 @@ export function defaultOn(event: AlertEvent, channel: AlertChannel): boolean {
             event === "enquiry" ||
             event === "message" ||
             // Posts are waiting on someone: told once, by email too.
-            event === "social"
+            event === "social" ||
+            // A change made through an AI app: told by email too (DEC-308).
+            event === "ai" ||
+            // Templates and broadcasts stop until someone acts.
+            event === "whatsapp"
         );
     }
     return false;
@@ -111,6 +122,11 @@ export const ALERT_READS: Record<AlertEvent, readonly OrgAction[]> = {
     enquiry: ["lead:read"],
     message: ["message:read"],
     social: ["social:read"],
+    // Owners and admins see every app's changes (Top 8); whoever connected
+    // the app hears of its changes on the row whatever their role.
+    ai: ["member:invite"],
+    // Who can fix it: templates, the number and Meta's billing.
+    whatsapp: ["comms:manage"],
 };
 
 /**
@@ -135,6 +151,8 @@ export const ALERT_MODULE: Record<AlertEvent, string | null> = {
     // Not a registry module: the row follows MODULE_SOCIAL
     // (`notification-preferences.service.ts`).
     social: null,
+    ai: null,
+    whatsapp: "MESSAGES",
 };
 
 /** The inbox notice types each row covers. */
@@ -142,7 +160,13 @@ export const ALERT_NOTIFICATION_TYPES: Record<AlertEvent, readonly string[]> = {
     // R34: an order to pay on handover nobody came for in three days.
     // #1139: a team-made order paid online by the customer (good news).
     order: ["order.new", "order.uncollected", "order.paid_by_link"],
-    booking: ["booking.new", "booking.moved", "booking.cancelled"],
+    // DEC-307: a booking request, heard as a new booking is.
+    booking: [
+        "booking.new",
+        "booking.request",
+        "booking.moved",
+        "booking.cancelled",
+    ],
     // UX-012: a provider that refused the business's keys, and (#555) one
     // that works again.
     // #1139: an order's payment that didn't go through, and money captured
@@ -192,8 +216,10 @@ export const ALERT_NOTIFICATION_TYPES: Record<AlertEvent, readonly string[]> = {
     // their bank. Nothing the team did themselves.
     member: ["member.cancelled", "member.paused", "member.autopay_off"],
     enquiry: ["enquiry.new"],
-    message: ["message.new"],
+    message: ["message.new", "message.waiting"],
     social: ["social.attention", "social.failed"],
+    ai: ["ai.change"],
+    whatsapp: ["whatsapp.attention"],
 };
 
 /**
@@ -203,6 +229,9 @@ export const ALERT_NOTIFICATION_TYPES: Record<AlertEvent, readonly string[]> = {
 export const NOTICE_TYPE_READS: Readonly<Record<string, readonly OrgAction[]>> =
     {
         "hours.rule-request": ["service:write"],
+        // A sign-in that matched several customers (DEC-319): whoever
+        // may merge them.
+        "customer.same-person": ["customer:merge"],
     };
 
 /** Which row an inbox notice type belongs to, or null (reviews). */

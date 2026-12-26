@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useSiteFaces } from "@/components/sites/looks/site-faces";
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 import { lookScope, SiteTheme } from "@saroh/site-blocks";
 
 /**
@@ -47,7 +47,7 @@ export function BlockThumbnail({
      * The draft's look (DEC-172, U16), so a block is pictured as it will
      * be drawn. Pass it to the block inside too. Absent is Classic.
      */
-    look?: LookId;
+    look?: SiteLookId;
     /** The card's visible height in px; the top of the block shows. */
     height?: number;
     children: React.ReactNode;

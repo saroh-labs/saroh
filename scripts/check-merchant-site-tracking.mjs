@@ -174,9 +174,20 @@ const AD_RULES = [
         new Set(),
     ],
     [
-        /googletagmanager\.com|googleadservices\.com|doubleclick\.net|connect\.facebook\.net|facebook\.com\/tr\b/iu,
+        /googletagmanager\.com|googleadservices\.com|doubleclick\.net|facebook\.com\/tr\b/iu,
         "holds an ad tag's address",
         MERCHANT_OWN_AD_TAGS,
+    ],
+    // Facebook's JS SDK is also Embedded Signup's (DEC-306): only the
+    // WhatsApp connect loads it in the workspace, never as a tracker.
+    [
+        /connect\.facebook\.net/iu,
+        "holds an ad tag's address",
+        new Set([
+            ...MERCHANT_OWN_AD_TAGS,
+            "apps/app.saroh.in/lib/messages/embedded-signup.ts",
+            "apps/app.saroh.in/lib/page-policies.test.ts",
+        ]),
     ],
     [
         /\b(?:gtag|fbq)\s*(?:\?\.)?\(|\bfbevents\b|\bgtag\/js\b/u,

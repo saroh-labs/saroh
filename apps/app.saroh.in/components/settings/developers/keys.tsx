@@ -769,7 +769,10 @@ function NewKeyFields({
                                 <span data-ph-unmask="" className="label">
                                     Change
                                 </span>
-                                {SCOPE_AREAS.map((row) => {
+                                {SCOPE_AREAS.filter(
+                                    // A module's row only while it is on: the page drops its actions when off.
+                                    (row) => !row.module || row.see.some(may),
+                                ).map((row) => {
                                     const level = d.levels[row.area];
                                     const always = row.area === "catalogue";
                                     return (

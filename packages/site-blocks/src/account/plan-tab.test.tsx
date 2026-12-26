@@ -115,6 +115,72 @@ function api(over: Partial<PlanApi> = {}): PlanApi {
     };
 }
 
+describe("an ended membership", () => {
+    const ENDED = {
+        ref: "sub_0",
+        name: "Monthly 8",
+        endedOn: "2026-10-01T00:00:00.000Z",
+        timezone: "Asia/Kolkata",
+        renew: true,
+        plan: {
+            id: "plan_1",
+            name: "Monthly 8",
+            description: null,
+            price: "2500.00",
+            currency: "INR",
+            interval: "MONTH",
+        },
+    };
+
+    it("Renew now opens the join sheet, which pays first, and never renews it unpaid", async () => {
+        const renew = vi.fn();
+        const join = vi.fn().mockResolvedValue({
+            ok: false,
+            reason: "error",
+            message: "Not now",
+        });
+        render(
+            <PlanTab
+                account={ACCOUNT}
+                tab={tabOf([], { ended: [ENDED] })}
+                api={api({
+                    renew,
+                    renewQuote: vi.fn(),
+                    join: { join, standing: vi.fn(), startAutopay: vi.fn() },
+                })}
+            />,
+        );
+        await press(screen.getByRole("button", { name: "Renew now" }));
+        const sheet = screen.getByRole("dialog");
+        await press(
+            within(sheet).getByRole("button", { name: /^Pay .+ and start$/ }),
+        );
+        expect(join).toHaveBeenCalledWith(
+            "plan_1",
+            expect.any(String),
+            undefined,
+            expect.anything(),
+        );
+        expect(renew).not.toHaveBeenCalled();
+    });
+
+    it("without the plan (an older API) they renew at the desk", () => {
+        render(
+            <PlanTab
+                account={ACCOUNT}
+                tab={tabOf([], { ended: [{ ...ENDED, plan: null }] })}
+                api={api({
+                    renew: vi.fn(),
+                    renewQuote: vi.fn(),
+                    join: { join: vi.fn(), standing: vi.fn() },
+                })}
+            />,
+        );
+        expect(screen.queryByRole("button", { name: "Renew now" })).toBeNull();
+        expect(screen.getByText(/Ended 1 Oct 2026\. Renew/)).toBeVisible();
+    });
+});
+
 describe("the Plan tab's words", () => {
     it("reads a plan's days in its own zone", () => {
         expect(planLine(SUB)).toBe("Next payment 18 Oct 2026");

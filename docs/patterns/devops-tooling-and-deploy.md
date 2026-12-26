@@ -96,9 +96,9 @@ seconds). Shared setup is `.github/actions/setup`.
 | Lint, typecheck and repo checks          | code changed                    | 2–3 min                  |
 | Unit tests                               | code changed                    | 2–2.5 min                |
 | Build (+ critical-only dependency audit) | code changed                    | 1.5 min warm, 4 min cold |
-| Integration (plain, rls) × 4 shards      | api or `packages/` changed      | 3–4 min, one up to 5     |
+| Integration (plain, rls) × 3 jobs        | api or `packages/` changed      | about 13 min             |
 | Migration replay from empty              | `packages/database` changed     | 1 min                    |
-| Browser E2E × 4 shards                   | `apps/ packages/ e2e/ scripts/` | 5–7 min (the long pole)  |
+| Browser E2E × 8 shards                   | `apps/ packages/ e2e/ scripts/` | 10–14 min (longest)      |
 | Permission states (production build)     | as E2E                          | 3 min                    |
 | Cloudflare runtime (accounts sign-in)    | lockfile, app deps or config    | about 2 min              |
 
@@ -111,6 +111,14 @@ seconds). Shared setup is `.github/actions/setup`.
   secret scan and the two aggregates, which report green. A change to CI, the
   root manifests, the lockfile or `tooling/` runs everything, and so do the
   weekly run and a manual run.
+- **Current** (2026-12-24) — **A merge its PR already proved is not tested
+  twice.** When a push's tree is exactly its PR head's tree and that head has
+  a green pull-request run of `ci.yml`, `What changed` sets `proven`: the
+  integration, migration, permission and browser tests are skipped, and the
+  aggregates report green. Lint, unit tests, the build and one browser
+  shard's builds still run, because only a push writes the caches PRs restore
+  (next point). Merge before the PR is green, or merge a branch that
+  `development` has moved past, and everything runs.
 - **Current** — **Only non-PR runs write the build caches.** Turbo and Next
   caches are saved by pushes to main and development, the weekly run and
   manual runs. A PR restores the newest of its base branch's caches and writes
@@ -135,20 +143,17 @@ seconds). Shared setup is `.github/actions/setup`.
   A hit runs `pg_restore` inside the Postgres service container (its version
   is the server's) and then `turbo run build`; a miss migrates, seeds and
   builds in one turbo run as before, dumps the database before the stack
-  starts, and saves it (`continue-on-error`, since four shards race to save
+  starts, and saves it (`continue-on-error`, since the shards race to save
   one key). Saves ~40s per shard on a hit.
 - **Current** (2026-09-29) — **Specs sign in once per person.** The
   Playwright `setup` project runs in every shard and signs the four seeded
   people in; the specs reuse the sessions (browser-tests skill).
 - **Current** (2026-09-29) — **Browser shards run the suite in parallel.**
-  Each shard runs `pnpm --filter @saroh/e2e test:e2e --shard=N/4`
+  Each shard runs `pnpm --filter @saroh/e2e test:e2e --shard=N/8`
   (`e2e/run.mjs`): `setup` once, then `desk` and `phone` `fullyParallel` on
   `PW_WORKERS=2` (the stack shares the runner's two vCPUs), then that
   shard's `@serial` tests on one worker. With `fullyParallel` Playwright
-  shards by test, not by file: 88–89 parallel and 8–9 serial tests a shard,
-  and the local timings put the four within ~20% of each other (was 135s
-  on shards 1 and 3 against 195s on 2 and 4, where desk and phone split
-  by file). Each phase keeps its traces under `e2e/test-results/<phase>/`,
+  shards by test, not by file, so the shards come out nearly even. Each phase keeps its traces under `e2e/test-results/<phase>/`,
   all uploaded on failure. Every spec owns its data
   (browser-tests skill), which is what makes this safe.
 - **Current** (2026-11-06) — **The browser stack runs the Global edition
@@ -198,9 +203,13 @@ seconds). Shared setup is `.github/actions/setup`.
   it to the shards.** The shards build with their own env
   (`NEXT_PUBLIC_ROOT_DOMAIN=localhost`), so the Build job's output does not
   fit. A build job in front of the shards puts ~3 min in series with the
-  tests. **More browser shards** were also rejected: a run already starts 19
-  jobs, and overlapping runs queued for up to 6 min on the account's
-  concurrent-job limit.
+  tests.
+- **Current** (2026-12-24) — **Eight browser shards, six integration jobs.**
+  The account runs 20 jobs at once and a full run starts 19 together, so a
+  new shard has to take its place from another job, or overlapping runs
+  queue. Each integration job runs two sixths of the suite one after the
+  other, paired by their timings, never one third: a jest process that runs
+  too many of the database specs can crash.
 - **Adopted** — Check the cache before tuning jobs when CI slows down:
   `gh api repos/saroh-labs/saroh/actions/cache/usage`. Close to 10 GB means
   entries are being evicted.

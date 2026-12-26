@@ -12,6 +12,7 @@ import { holdsOnPayment, payOnHandoverWords } from "../orders/online-checkout";
 import { orderPartyName } from "../orders/walk-in";
 import { teamPowers } from "../organizations/team-powers";
 import { cleanBusinessName } from "../site-accounts/sender-name";
+import { wordAiChange } from "./ai-change-alerts";
 import type { AlertEvent } from "./alert-preferences";
 import { alertOn, mayHearAbout } from "./alert-preferences";
 import { wordAsk } from "./ask-alerts";
@@ -32,8 +33,10 @@ import { wordReview } from "./review-alerts";
 import { wordSocial } from "./social-alerts";
 import type { TeamAlertPayload, WordedAlert } from "./team-alerts";
 import { TEAM_ALERT_TYPE } from "./team-alerts";
+import { wordUnanswered } from "./unanswered-alerts";
 import { putOffUntilDue, wordUncollected } from "./uncollected-alert";
 import { wordWebhook } from "./webhook-alerts";
+import { WHATSAPP_ABOUT, wordWhatsApp } from "./whatsapp-alerts";
 
 export { DATA_REQUEST_NOTIFICATION_TYPE } from "./data-request-alerts";
 export {
@@ -90,6 +93,8 @@ const ROW_LABEL: Record<AlertEvent, string> = {
     enquiry: "New enquiry",
     message: "Customer messages",
     social: "Saroh Social",
+    ai: "Changes by AI apps",
+    whatsapp: "WhatsApp",
 };
 
 const BUILT_IN_LABEL: Partial<Record<string, string>> = {
@@ -286,7 +291,16 @@ async function whoToEmail(
         // A personal alert (#1138) is emailed to its one person alone.
         if (alert.forUserId && m.userId !== alert.forUserId) return false;
         if (m.userId === alert.alwaysUserId) return true;
-        if (!mayHearAbout(event, (a) => m.actions.has(a), m.role)) {
+        // An AI app's change: the owners, and whoever connected it (DEC-308).
+        const connector =
+            alert.ownersAnd !== undefined && m.userId === alert.ownersAnd;
+        if (alert.ownersAnd !== undefined && m.role !== "OWNER" && !connector) {
+            return false;
+        }
+        if (
+            !connector &&
+            !mayHearAbout(event, (a) => m.actions.has(a), m.role)
+        ) {
             return false;
         }
         const own = choices.filter((c) => c.userId === m.userId);
@@ -474,6 +488,10 @@ export async function wordAlert(
             return wordProvider(tx, organizationId, payload);
         case "social":
             return wordSocial(tx, organizationId, payload);
+        case "whatsapp":
+            return wordWhatsApp(tx, organizationId, payload, now);
+        case "unanswered":
+            return wordUnanswered(tx, organizationId, payload, now);
         case "review":
             return wordReview(tx, organizationId, payload);
         case "domain":
@@ -488,6 +506,8 @@ export async function wordAlert(
             return wordBookingMine(tx, organizationId, payload);
         case "member":
             return wordMember(tx, organizationId, payload);
+        case "ai":
+            return wordAiChange(tx, organizationId, payload);
     }
 }
 
@@ -676,7 +696,13 @@ async function wordBooking(
         body: notice.body ?? "",
         // The notice names the customer, who typed it: the email doesn't.
         mail: BOOKING_MAIL[notice.type] ?? NEW_BOOKING_MAIL,
-        path: bookingId?.bookingId ? `/bookings/${bookingId.bookingId}` : null,
+        // A request is confirmed or turned down on Home (DEC-307).
+        path:
+            notice.type === "booking.request"
+                ? "/"
+                : bookingId?.bookingId
+                  ? `/bookings/${bookingId.bookingId}`
+                  : null,
         skipUserId: null,
     };
 }
@@ -746,6 +772,10 @@ const NEW_BOOKING_MAIL: WordedAlert["mail"] = {
 };
 const BOOKING_MAIL: Partial<Record<string, WordedAlert["mail"]>> = {
     "booking.new": NEW_BOOKING_MAIL,
+    "booking.request": {
+        heading: "A booking request",
+        body: "A customer asked for a booking. Confirm or turn it down on Home in Saroh.",
+    },
     "booking.moved": {
         heading: "A booking was moved",
         body: "A customer moved their booking. Open it in Saroh to see the new time.",
@@ -793,6 +823,8 @@ function payloadOf(value: unknown): TeamAlertPayload | null {
                 : null;
         case "request":
             return str("requestId") ? (p as TeamAlertPayload) : null;
+        case "ai":
+            return str("activityId") ? (p as TeamAlertPayload) : null;
         case "social":
             return (p.about === "channel" &&
                 str("channelId") &&
@@ -802,6 +834,18 @@ function payloadOf(value: unknown): TeamAlertPayload | null {
                 : null;
         case "webhook":
             return str("webhookEventId") ? (p as TeamAlertPayload) : null;
+        case "unanswered":
+            return str("conversationId") && str("since")
+                ? (p as TeamAlertPayload)
+                : null;
+        case "whatsapp":
+            return str("channelId") &&
+                str("value") &&
+                str("since") &&
+                typeof p.about === "string" &&
+                WHATSAPP_ABOUT.has(p.about)
+                ? (p as TeamAlertPayload)
+                : null;
         case "member":
             return str("subscriptionId") &&
                 (((p.change === "cancelled" || p.change === "paused") &&

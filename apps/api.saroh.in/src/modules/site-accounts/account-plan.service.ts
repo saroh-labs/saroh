@@ -1,4 +1,5 @@
 import {
+    ConflictException,
     ForbiddenException,
     Inject,
     Injectable,
@@ -8,8 +9,12 @@ import {
 import { prisma } from "@saroh/database";
 
 import { toMinor, toMoneyString } from "../../common/money";
+import { planStartsSubscriptions } from "../billing/online-payments-plan";
+import { takesOnlinePayment } from "../bookings/public-booking-page";
 import { payLinkUrlFor } from "../invoices/pay-link-url";
+import type { RatedSale } from "../invoices/sale-price";
 import { RATED_SALE_SELECT, saleChargeInTx } from "../invoices/sale-price";
+import { toCents } from "../invoices/totals";
 import { AutopayService } from "../payments/autopay.service";
 import { subscriptionChargesUnderWay } from "../payments/charge-under-way";
 import { MandateChargesService } from "../payments/mandate-charges.service";
@@ -24,11 +29,16 @@ import {
 import { nextAutopayCharge } from "../subscriptions/next-autopay-charge";
 import { paymentsOffered } from "../subscriptions/public-plans.service";
 import { membersCanPause } from "../subscriptions/subscription-settings";
-import type { CustomerScope } from "../subscriptions/subscriptions.service";
+import type {
+    CustomerScope,
+    RenewQuote,
+} from "../subscriptions/subscriptions.service";
 import { SubscriptionsService } from "../subscriptions/subscriptions.service";
 import { membershipMonth } from "./account-home-reads";
 import { block } from "./account-home.service";
+import { PAY_DIRECT } from "./account-invoices.controller";
 import type {
+    AccountEndedPlan,
     AccountPack,
     AccountPlanChange,
     AccountPlanTab,
@@ -39,6 +49,7 @@ import {
     planMessages,
     subscriptionView,
 } from "./customer-view";
+import { memberShows } from "./member-account-settings";
 
 /**
  * The account's Plan tab (round-2 plan A, A8; ADR-011): the member's plans
@@ -96,14 +107,34 @@ export class AccountPlanService {
         member: CustomerScope,
         now: Date = new Date(),
     ): Promise<AccountPlanTab> {
-        const pausing = await membersCanPause(member.organizationId);
-        const [subscriptions, packs] = await Promise.all([
-            block("plan-subscriptions", () => this.plans(member, pausing, now)),
-            block("plan-packs", () => this.packs(member, now)),
+        const [pausing, shows] = await Promise.all([
+            membersCanPause(member.organizationId),
+            // What the business shows its members (DEC-316).
+            memberShows(prisma, member.organizationId),
         ]);
-        const autopayMethods = await this.autopayMethods(member, subscriptions);
+        const none = Promise.resolve({ ok: true as const, value: [] });
+        const [subscriptions, packs] = await Promise.all([
+            shows.membership
+                ? block("plan-subscriptions", () =>
+                      this.plans(member, pausing, now, shows.payOnline),
+                  )
+                : none,
+            shows.packs
+                ? block("plan-packs", () => this.packs(member, now))
+                : none,
+        ]);
+        const ended = shows.membership
+            ? await this.ended(member, subscriptions, shows.payOnline)
+            : [];
+        const autopayMethods = await this.autopayMethods(
+            member,
+            (subscriptions.ok && subscriptions.value.length > 0) ||
+                ended.some((e) => e.plan),
+        );
         return {
             subscriptions,
+            membership: shows.membership,
+            ended,
             packs,
             pauseWeeks: pausing ? [...PAUSE_WEEKS] : [],
             autopayMethods,
@@ -136,15 +167,14 @@ export class AccountPlanService {
 
     /**
      * What the business's provider can take autopay with (D12), asked only
-     * when the member has a plan to put it on. A provider that can't say
-     * offers none.
+     * when the member has a plan to put it on, or one to join again. A
+     * provider that can't say offers none.
      */
     private async autopayMethods(
         member: CustomerScope,
-        subscriptions: AccountPlanTab["subscriptions"],
+        hasPlan: boolean,
     ): Promise<MandateMethod[]> {
-        if (!this.autopay) return [];
-        if (!subscriptions.ok || subscriptions.value.length === 0) return [];
+        if (!this.autopay || !hasPlan) return [];
         // Autopay is a way to pay: only while Payments is on (DEC-057).
         if (!(await paymentsOffered(member.organizationId))) return [];
         return this.autopay.offer(member.organizationId).catch(() => []);
@@ -155,6 +185,7 @@ export class AccountPlanService {
         member: CustomerScope,
         pausing: boolean,
         now: Date,
+        payShown: boolean,
     ): Promise<AccountSubscription[]> {
         const { organizationId, contactId } = member;
         const [rows, online] = await Promise.all([
@@ -189,7 +220,9 @@ export class AccountPlanService {
                     },
                 },
             }),
-            takesPaymentOnline(prisma, organizationId),
+            payShown
+                ? takesPaymentOnline(prisma, organizationId)
+                : Promise.resolve(false),
         ]);
         const charging = await subscriptionChargesUnderWay(
             prisma,
@@ -248,6 +281,11 @@ export class AccountPlanService {
                         payNow,
                         membersCanPause: pausing,
                     }),
+                    // Ending: Renew now pays the next period by its link.
+                    canRenew:
+                        online &&
+                        row.status === "ACTIVE" &&
+                        row.cancelAtPeriodEnd,
                     autopay: line
                         ? {
                               state: line.state,
@@ -271,6 +309,112 @@ export class AccountPlanService {
                 };
             }),
         );
+    }
+
+    /**
+     * Ended memberships the member may start again: the plan still on sale,
+     * and not one they are on now. Renew now only while payment is taken
+     * online, and then with the plan as sold today: they pay first, through
+     * the same join as anyone new. Otherwise the card still says it ended
+     * (the scan page sends an ended member here), and they renew at the desk.
+     */
+    private async ended(
+        member: CustomerScope,
+        live: Awaited<ReturnType<AccountPlanService["tab"]>>["subscriptions"],
+        payOnline: boolean,
+    ): Promise<AccountEndedPlan[]> {
+        if (!live.ok) return [];
+        // The join's own conditions, so it is never offered then refused.
+        const renew =
+            payOnline &&
+            (await takesOnlinePayment(member.organizationId)) &&
+            (await planStartsSubscriptions(member.organizationId));
+        const rows = await prisma.customerSubscription.findMany({
+            where: {
+                organizationId: member.organizationId,
+                contactId: member.contactId,
+                status: "CANCELLED",
+                plan: { status: "ACTIVE" },
+            },
+            orderBy: { updatedAt: "desc" },
+            take: PLAN_ROWS,
+            select: {
+                id: true,
+                planId: true,
+                timezone: true,
+                cancelledAt: true,
+                updatedAt: true,
+                plan: {
+                    select: {
+                        id: true,
+                        name: true,
+                        description: true,
+                        price: true,
+                        currency: true,
+                        interval: true,
+                        ...RATED_SALE_SELECT,
+                    },
+                },
+            },
+        });
+        const on = new Set(
+            (
+                await prisma.customerSubscription.findMany({
+                    where: {
+                        organizationId: member.organizationId,
+                        contactId: member.contactId,
+                        status: { in: ["ACTIVE", "PAUSED"] },
+                    },
+                    select: { planId: true },
+                })
+            ).map((r) => r.planId),
+        );
+        const seen = new Set<string>();
+        const out: AccountEndedPlan[] = [];
+        for (const r of rows) {
+            if (out.length === 3) break;
+            if (on.has(r.planId) || seen.has(r.planId)) continue;
+            seen.add(r.planId);
+            out.push({
+                ref: r.id,
+                name: r.plan.name,
+                endedOn: (r.cancelledAt ?? r.updatedAt).toISOString(),
+                timezone: r.timezone,
+                renew,
+                plan: renew ? await this.planOnSale(member, r.plan) : null,
+            });
+        }
+        return out;
+    }
+
+    /** A plan as the Prices page lists it: today's price, and its GST. */
+    private async planOnSale(
+        member: CustomerScope,
+        plan: RatedSale & {
+            id: string;
+            name: string;
+            description: string | null;
+            price: { toString(): string };
+            currency: string;
+            interval: string;
+        },
+    ): Promise<NonNullable<AccountEndedPlan["plan"]>> {
+        const price = toMoneyString(plan.price);
+        const { gst } = await saleChargeInTx(
+            prisma,
+            member.organizationId,
+            toCents(price),
+            plan,
+        );
+        return {
+            id: plan.id,
+            name: plan.name,
+            description: plan.description?.trim() ? plan.description : null,
+            price,
+            currency: plan.currency,
+            interval: plan.interval,
+            gst,
+        };
     }
 
     /**
@@ -318,6 +462,7 @@ export class AccountPlanService {
         id: string,
         weeks: PauseWeeks,
     ): Promise<AccountPlanChange> {
+        await this.membershipShown(member);
         if (!(await membersCanPause(member.organizationId))) {
             // Found first, so another person's plan stays a 404 either way.
             await this.own(member, id);
@@ -341,6 +486,7 @@ export class AccountPlanService {
         member: CustomerScope,
         id: string,
     ): Promise<AccountPlanChange> {
+        await this.membershipShown(member);
         const done = await this.subscriptions.resumeForCustomer(member, id);
         return this.changed(
             member,
@@ -353,6 +499,7 @@ export class AccountPlanService {
         member: CustomerScope,
         id: string,
     ): Promise<AccountPlanChange> {
+        await this.membershipShown(member);
         const done = await this.subscriptions.cancelForCustomer(member, id);
         return this.changed(
             member,
@@ -365,6 +512,8 @@ export class AccountPlanService {
      * now, so the member never sees an old one. The site sends them to it.
      */
     async payLink(member: CustomerScope, id: string): Promise<{ url: string }> {
+        const shows = await this.membershipShown(member);
+        if (!shows.payOnline) throw new ConflictException(PAY_DIRECT);
         const { token } = await this.subscriptions.payLinkForCustomer(
             member,
             id,
@@ -373,11 +522,54 @@ export class AccountPlanService {
         return { url: await payLinkUrlFor(member.organizationId, token) };
     }
 
+    /** What Renew now would do, for the member's confirm. */
+    async renewQuote(member: CustomerScope, id: string): Promise<RenewQuote> {
+        await this.membershipShown(member);
+        return this.subscriptions.renewQuoteForCustomer(member, id);
+    }
+
+    /**
+     * Renew now from the account: the renewal invoice is made through the
+     * subscription's own path, and the member pays it by its pay link (the
+     * site sends them there). Pressed twice, nothing new is made. A business
+     * that takes no payment online is asked directly (409).
+     */
+    async renew(
+        member: CustomerScope,
+        id: string,
+    ): Promise<{ url: string | null }> {
+        const shows = await this.membershipShown(member);
+        if (
+            !shows.payOnline ||
+            !(await takesPaymentOnline(prisma, member.organizationId))
+        ) {
+            throw new ConflictException(PAY_DIRECT);
+        }
+        const done = await this.subscriptions.renewForCustomer(member, id);
+        return {
+            url: done.token
+                ? await payLinkUrlFor(member.organizationId, done.token)
+                : null,
+        };
+    }
+
     private async changed(
         member: CustomerScope,
         message: string,
     ): Promise<AccountPlanChange> {
         return { message, tab: await this.tab(member) };
+    }
+
+    /**
+     * A plan hidden from members (DEC-316) isn't there to change from the
+     * account: a 404, as another person's is.
+     */
+    private async membershipShown(member: CustomerScope) {
+        const shows = await memberShows(prisma, member.organizationId);
+        if (!shows.membership) {
+            throw new NotFoundException("Subscription not found");
+        }
+        return shows;
     }
 
     /** The member's own subscription, or a 404 as the service's lock says. */

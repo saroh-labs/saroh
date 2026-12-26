@@ -109,6 +109,8 @@ export interface HomeTiles {
 export const HOME_NEED_KINDS = [
     "ORDERS",
     "BILLS",
+    // Booking requests waiting for the team (DEC-307).
+    "REQUESTS",
     "AWAITING_PAYMENT",
     "ENQUIRIES",
     "PAYMENTS",

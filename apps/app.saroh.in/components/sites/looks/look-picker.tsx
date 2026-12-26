@@ -1,7 +1,12 @@
 "use client";
 
-import type { LookChoice, LookId } from "@saroh/block-contract";
-import { isLookOffered, LOOKS, lookSuggestion } from "@saroh/block-contract";
+import type { LookChoice, SiteLookId } from "@saroh/block-contract";
+import {
+    GYM_LOOK_IDS,
+    isLookOffered,
+    LOOKS,
+    lookSuggestion,
+} from "@saroh/block-contract";
 import { Badge } from "@saroh/ui/badge";
 import { Button } from "@saroh/ui/button";
 import { ConfirmDialog } from "@saroh/ui/confirm-dialog";
@@ -27,7 +32,14 @@ import { PaidRefusal } from "./paid-refusal";
 export type { LookChoice };
 
 /** The row's order (plan U16): today's look first, then the new three. */
-const ORDER: readonly LookChoice[] = ["classic", "quiet", "folio", "live"];
+// The gym looks (DEC-317) after the three, in their templates' order.
+const ORDER: readonly LookChoice[] = [
+    "classic",
+    "quiet",
+    "folio",
+    "live",
+    ...GYM_LOOK_IDS,
+];
 
 const CLASSIC = {
     name: "Classic",
@@ -36,7 +48,7 @@ const CLASSIC = {
 };
 
 /** A look's name, Classic's for none. */
-export function lookName(look: LookId | null | undefined): string {
+export function lookName(look: SiteLookId | null | undefined): string {
     return look ? LOOKS[look].name : CLASSIC.name;
 }
 
@@ -59,8 +71,8 @@ export function lookChoices({
     published = false,
 }: {
     available: boolean;
-    draftLook: LookId | null;
-    liveLook: LookId | null;
+    draftLook: SiteLookId | null;
+    liveLook: SiteLookId | null;
     published?: boolean;
 }): LookChoice[] {
     if (!available && !draftLook && !liveLook) return [];
@@ -89,8 +101,8 @@ export function lookStatus({
     published,
     error,
 }: {
-    draftLook: LookId | null;
-    liveLook: LookId | null;
+    draftLook: SiteLookId | null;
+    liveLook: SiteLookId | null;
     published: boolean;
     error: string | null;
 }): { tone: "error" | "note"; text: string } | null {
@@ -115,7 +127,7 @@ export interface LookChoices {
     /** `SITE_LOOKS` is on for the business. */
     available: boolean;
     /** The live site's look; null for Classic or never published. */
-    liveLook: LookId | null;
+    liveLook: SiteLookId | null;
     /** Something is live, so a change waits for Publish. */
     published: boolean;
     /** The template the site was made from, for the suggestion. */
@@ -127,7 +139,7 @@ export interface LookChoices {
      * owner's choices dropped ("Use <look>'s styles", DEC-237). Absent or
      * true keeps them.
      */
-    onChoose: (look: LookId | null, keepComponents?: boolean) => void;
+    onChoose: (look: SiteLookId | null, keepComponents?: boolean) => void;
     /**
      * Each look's Preview (DEC-177): its showcase template, and its starter
      * content when offered (DEC-182). Absent draws no Preview buttons.
@@ -200,7 +212,7 @@ export function LookPicker({
     const status = refused
         ? null
         : lookStatus({ draftLook, liveLook, published, error });
-    const paid = (look: LookId | null) =>
+    const paid = (look: SiteLookId | null) =>
         look !== null && rules.isPaid("look", look);
     const shownLook = shown === "classic" ? null : shown;
     const lineUnderCard = refused !== null;
@@ -227,7 +239,7 @@ export function LookPicker({
         take(look, true);
     }
 
-    function take(look: LookId | null, keepComponents: boolean) {
+    function take(look: SiteLookId | null, keepComponents: boolean) {
         if (keepComponents) onChoose(look);
         else onChoose(look, false);
         // Refused: the line under the cards says why.

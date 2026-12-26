@@ -712,6 +712,15 @@ adding)` (`billing/item-limits.ts`), under that thing's own lock. It is
   takes only the admin console's origin (`adminOrigins()`, from `ADMIN_URL`
   or `BETTER_AUTH_URL`; an admin spec sends `urls.ADMIN_URL`), and in
   production an API address with no edition serves no console.
+- **Current** — **A site sign-in links by phone only to a contact whose
+  phone is trusted** (`Contact.phoneTrusted`; DEC-319 as amended 23 Dec
+  2026). The column defaults to false, so **a new write of `Contact.phone`
+  is untrusted unless it sets the flag**: true where the team typed the
+  number or a code proved it, false (said out loud) where a visitor typed
+  it, and a team edit trusts only a number it changes. A merge keeps the
+  stricter (`keptPhoneTrust`). Linking reads it in one place
+  (`contactsWithPhone` → `AccountLinkingService.phoneHolder`); outside
+  India it never reads a bare number as Indian (`bareIsIndianIn`).
 - **Current** — **A Saroh account code goes only where it can be used, and
   only from accounts** (owner, 18 Nov 2026). A phone sign-in code on WhatsApp
   goes only to a number already verified on an account; any other number

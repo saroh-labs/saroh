@@ -76,6 +76,8 @@ const SOURCE_ORDER = [
     // Needs you's groups only (DEC-171); never in the flat list.
     "APPOINTMENTS_AWAITING_PAYMENT",
     "COMMERCE_STOCK_LOW",
+    // DEC-307, groups and ranked only.
+    "APPOINTMENTS_BOOKING_REQUESTS",
 ] as const;
 
 export function sourceIndex(code: string): number {
@@ -328,6 +330,18 @@ const ROWERS: Partial<Record<string, Rower>> = {
             amountIn: ev.amountMinor === null ? null : "sub",
         }),
         more: (n) => `${n} more booking${n === 1 ? "" : "s"} awaiting payment`,
+    },
+    // DEC-307, groups only: "Asha Rao · Facial", then "Wed 21 Oct,
+    // 12:00 pm", tagged Wants to book.
+    APPOINTMENTS_BOOKING_REQUESTS: {
+        rank: () => 2,
+        row: (action, ev) => ({
+            ...fromEvidence(action, ev),
+            title: ev.subtitle ? `${ev.subtitle} · ${ev.title}` : ev.title,
+            sub: ev.detail ?? null,
+            amountIn: null,
+        }),
+        more: (n) => `${n} more booking request${n === 1 ? "" : "s"}`,
     },
     // A14, groups only: "Seeded multigrain loaf", "3 left · sells about 9
     // a day", and the storefront when the business has several.

@@ -7,6 +7,7 @@ import { aiTextKey } from "../modules/ai/history/sealing";
 import { apiKeyEncKey, isUsable } from "../modules/api-keys/api-keys.service";
 import { calendarKey } from "../modules/calendar-sync/sealing";
 import { MESSAGE_SEND_TYPE } from "../modules/communications/message-send.handler";
+import { channelTokenKey } from "../modules/messages/sealing";
 import { messagingKey } from "../modules/messaging/messaging-records";
 import { webhookSecretKey } from "../modules/outbound-webhooks/endpoints.service";
 import { paymentsKey } from "../modules/payments/crypto";
@@ -316,6 +317,35 @@ export const RESEAL_TARGETS: AnyTarget[] = [
         write: async (r, [next]) =>
             (
                 await prisma.googleCalendarConnection.updateMany({
+                    where: { id: r.id, tokenCiphertext: r.tokenCiphertext },
+                    data: {
+                        tokenCiphertext: must(next).ciphertext,
+                        tokenIv: must(next).iv,
+                        tokenAuthTag: must(next).authTag,
+                        updatedAt: r.updatedAt,
+                    },
+                })
+            ).count === 1,
+    }),
+    target({
+        label: "businesses' messaging channel tokens",
+        key: channelTokenKey,
+        page: (cursor) =>
+            prisma.messageChannel.findMany({
+                ...page,
+                where: { ...after(cursor), tokenCiphertext: { not: null } },
+                select: {
+                    id: true,
+                    tokenCiphertext: true,
+                    tokenIv: true,
+                    tokenAuthTag: true,
+                    updatedAt: true,
+                },
+            }),
+        values: (r) => [sealed(r.tokenCiphertext, r.tokenIv, r.tokenAuthTag)],
+        write: async (r, [next]) =>
+            (
+                await prisma.messageChannel.updateMany({
                     where: { id: r.id, tokenCiphertext: r.tokenCiphertext },
                     data: {
                         tokenCiphertext: must(next).ciphertext,

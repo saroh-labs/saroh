@@ -619,12 +619,13 @@ describe("CustomerDetailService", () => {
                 }),
             }),
         );
-        // Counted as a booking with it is: confirmed or cancelled late.
+        // Counted as a booking with it is: confirmed, waiting for the
+        // business's yes, or cancelled late.
         const counted = (db.booking.count as jest.Mock).mock.calls
             .map((c: [{ where: Record<string, unknown> }]) => c[0].where)
             .find((w) => w.subscriptionId === "sub_m");
         expect(counted?.OR).toEqual([
-            { status: "CONFIRMED" },
+            { status: { in: ["CONFIRMED", "REQUESTED"] } },
             { cancelledLate: true },
         ]);
     });

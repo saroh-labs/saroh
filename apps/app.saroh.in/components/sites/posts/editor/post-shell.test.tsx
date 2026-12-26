@@ -53,6 +53,7 @@ vi.mock("next/dynamic", async () => {
 const createPost = vi.fn<(...a: unknown[]) => Promise<unknown>>();
 const updatePost = vi.fn<(...a: unknown[]) => Promise<unknown>>();
 const publishPost = vi.fn<(...a: unknown[]) => Promise<unknown>>();
+const readPostNow = vi.fn<(...a: unknown[]) => Promise<unknown>>();
 vi.mock("@/lib/content/actions", () => ({
     createPost: (...a: unknown[]) => createPost(...a),
     updatePost: (...a: unknown[]) => updatePost(...a),
@@ -79,17 +80,23 @@ vi.mock("@/lib/sites/actions", () => ({
 vi.mock("@/lib/sites/post-revisions-read", () => ({
     readPostRevisions: vi.fn(() => Promise.resolve({ ok: true, rows: [] })),
     readPostRevision: vi.fn(),
+    readPostNow: (...a: unknown[]) => readPostNow(...a),
     readPostChecks: vi.fn(() => Promise.resolve([])),
 }));
 vi.mock("@/components/billing/plan-refusal", () => ({
     showPlanRefusal: vi.fn(),
 }));
-vi.mock("@/components/ask-ai/open", () => ({ openAskAi: vi.fn() }));
+vi.mock("@/components/ask-ai/open", () => ({
+    openAskAi: vi.fn(),
+    SITE_DRAFT_CHANGED: "saroh:site-draft-changed",
+}));
 vi.mock("@saroh/ui/toast", () => ({
     showError: vi.fn(),
     showSuccess: vi.fn(),
     showInfo: vi.fn(),
 }));
+
+import { showInfo } from "@saroh/ui/toast";
 
 import { PageLoading } from "@/components/shared/page/page-loading";
 
@@ -272,6 +279,100 @@ describe("the desk post editor (U15)", () => {
         await settle(() => vi.advanceTimersByTime(3000));
         expect(updatePost).not.toHaveBeenCalled();
         expect(container.textContent).not.toContain("Unsaved changes");
+    });
+
+    const askAiApplied = (siteId = "s1") =>
+        settle(() => {
+            window.dispatchEvent(
+                new CustomEvent("saroh:site-draft-changed", {
+                    detail: siteId,
+                }),
+            );
+        });
+
+    it("takes Ask AI's applied change, and autosave never writes the old words back", async () => {
+        readPostNow.mockResolvedValue({
+            ...post,
+            content: "<p>A new trial.</p>",
+            image: "https://m.test/new.webp",
+        });
+        act(() => root.render(<PostShell data={data()} post={post} />));
+        await askAiApplied("another-site");
+        expect(readPostNow).not.toHaveBeenCalled();
+        await askAiApplied();
+        expect(field("Post body").value).toBe("<p>A new trial.</p>");
+        await settle(() => vi.advanceTimersByTime(3000));
+        expect(updatePost).not.toHaveBeenCalled();
+        // The next edit is saved on top of it.
+        updatePost.mockResolvedValue({ ok: true, data: { id: "p1" } });
+        act(() => type(field("Post title"), "Bridal trial, again"));
+        await settle(() => vi.advanceTimersByTime(2600));
+        expect(updatePost).toHaveBeenCalledWith(
+            "s1",
+            "p1",
+            expect.objectContaining({
+                title: "Bridal trial, again",
+                content: "<p>A new trial.</p>",
+                image: "https://m.test/new.webp",
+            }),
+        );
+    });
+
+    it("an autosave due while Ask AI's change is being read waits for it", async () => {
+        let answer: (v: unknown) => void = () => undefined;
+        readPostNow.mockReturnValue(new Promise((r) => (answer = r)));
+        updatePost.mockResolvedValue({ ok: true, data: { id: "p1" } });
+        act(() => root.render(<PostShell data={data()} post={post} />));
+        act(() => type(field("Post title"), "Mine"));
+        await askAiApplied();
+        await settle(() => vi.advanceTimersByTime(3000));
+        expect(updatePost).not.toHaveBeenCalled();
+        await settle(() => answer({ ...post, content: "<p>New.</p>" }));
+        await settle(() => vi.advanceTimersByTime(3000));
+        expect(updatePost).toHaveBeenCalled();
+        for (const [, , body] of updatePost.mock.calls) {
+            expect(body).toMatchObject({
+                title: "Mine",
+                content: "<p>New.</p>",
+            });
+        }
+    });
+
+    it("saves nothing over a change it couldn't read, until Try again reads it", async () => {
+        readPostNow.mockResolvedValue(null);
+        updatePost.mockResolvedValue({ ok: true, data: { id: "p1" } });
+        act(() => root.render(<PostShell data={data()} post={post} />));
+        await askAiApplied();
+        act(() => type(field("Post title"), "Mine"));
+        await settle(() => vi.advanceTimersByTime(6000));
+        expect(updatePost).not.toHaveBeenCalled();
+        readPostNow.mockResolvedValue({ ...post, content: "<p>New.</p>" });
+        await settle(() =>
+            Array.from(document.querySelectorAll("button"))
+                .find((b) => b.textContent.includes("Try again"))
+                ?.click(),
+        );
+        expect(updatePost).toHaveBeenCalledWith(
+            "s1",
+            "p1",
+            expect.objectContaining({ title: "Mine", content: "<p>New.</p>" }),
+        );
+    });
+
+    it("keeps words typed and not saved yet when Ask AI's change lands", async () => {
+        readPostNow.mockResolvedValue({
+            ...post,
+            title: "Ask AI's title",
+            content: "<p>A new trial.</p>",
+        });
+        act(() => root.render(<PostShell data={data()} post={post} />));
+        act(() => type(field("Post body"), "<p>Mine.</p>"));
+        await askAiApplied();
+        expect(field("Post body").value).toBe("<p>Mine.</p>");
+        expect(field("Post title").value).toBe("Ask AI's title");
+        expect(showInfo).toHaveBeenCalledWith(
+            expect.stringContaining("your words were kept"),
+        );
     });
 
     it("counts the changes waiting against the live copy (RULES §2)", () => {

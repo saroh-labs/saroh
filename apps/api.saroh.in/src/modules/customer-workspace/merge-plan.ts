@@ -4,6 +4,7 @@ import type { ContactAddress } from "../contacts/contact-address";
 import { ADDRESS_FIELDS, isEmptyAddress } from "../contacts/contact-address";
 import { contactEmailForDisplay } from "../contacts/contact-email";
 import { maskSignIn } from "../site-accounts/account-linking.service";
+import { normalisePhone } from "./duplicates";
 
 /**
  * What a merge of two customers does (DEC-042, C9), as pure rules: which
@@ -96,6 +97,14 @@ export const MERGE_RULES: Readonly<Record<string, MergeRule>> = {
         kind: "repoint",
         note: "Class packs follow them.",
     },
+    "Visit.contactId": {
+        kind: "repoint",
+        note: "Check-ins follow them (DEC-313).",
+    },
+    "BatchEnrollment.contactId": {
+        kind: "repoint",
+        note: "Batches follow them; in a batch both joined, the survivor's place stays (DEC-315).",
+    },
     "CourseEnrollment.contactId": {
         kind: "refuse-same-active-course",
         note: "Enrolments follow them; two active in one course is refused.",
@@ -131,6 +140,14 @@ export const MERGE_RULES: Readonly<Record<string, MergeRule>> = {
     "ClassWaitlistEntry.contactId": {
         kind: "waitlist",
         note: "Places in line follow them; in one class the better place stays, and a second held place goes to the next in line (A12).",
+    },
+    "Conversation.contactId": {
+        kind: "repoint",
+        note: "Their WhatsApp and other conversations follow them (DEC-306).",
+    },
+    "BroadcastRecipient.contactId": {
+        kind: "repoint-skip-duplicates",
+        note: "Their places in broadcasts move, once per broadcast (DEC-306).",
     },
     "CustomerDataRequest.contactId": {
         kind: "data-request",
@@ -306,6 +323,20 @@ export function survivorFields(
     };
 }
 
+/**
+ * Whether the phone the survivor keeps may link a sign-in (DEC-319): the
+ * stricter of the sides that had it. A merge proves no number.
+ */
+export function keptPhoneTrust(
+    phone: string | null,
+    sides: readonly { phone: string | null; phoneTrusted: boolean }[],
+): boolean {
+    const key = normalisePhone(phone);
+    if (!key) return false;
+    const had = sides.filter((c) => normalisePhone(c.phone) === key);
+    return had.length > 0 && had.every((c) => c.phoneTrusted);
+}
+
 function addressOf(c: ContactAddress): ContactAddress {
     return Object.fromEntries(
         ADDRESS_FIELDS.map((f) => [f, c[f] ?? null]),
@@ -314,7 +345,12 @@ function addressOf(c: ContactAddress): ContactAddress {
 
 // ── Consent ─────────────────────────────────────────────────────────────
 
-export const CONSENT_CHANNELS = ["EMAIL", "WHATSAPP"] as const;
+// WHATSAPP_MARKETING: offers on WhatsApp; Meta's Stop turns only it off (DEC-306).
+export const CONSENT_CHANNELS = [
+    "EMAIL",
+    "WHATSAPP",
+    "WHATSAPP_MARKETING",
+] as const;
 export type ConsentChannel = (typeof CONSENT_CHANNELS)[number];
 
 export interface ConsentAnswer {
@@ -379,6 +415,10 @@ export function keptAddresses(
             other: sameEmail(fields.email, offeredEmail(other, accounts.other)),
         },
         WHATSAPP: {
+            survivor: samePhone(fields.phone, survivor.phone),
+            other: samePhone(fields.phone, other.phone),
+        },
+        WHATSAPP_MARKETING: {
             survivor: samePhone(fields.phone, survivor.phone),
             other: samePhone(fields.phone, other.phone),
         },

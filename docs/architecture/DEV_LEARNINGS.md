@@ -12,6 +12,74 @@ mistaken for bureaucracy and removed.
 
 ---
 
+## Dependencies — a lockfile change failed the quick gate twice, for two reasons
+
+**Symptom**: 25 Dec 2026, moving to patched `parse5` and `domutils`.
+`route-lists` failed with `ENOENT … packages/api-contract/dist/index.js`, and
+eight `@saroh/site-blocks` snapshots no longer matched.
+**Cause**: `route-lists` started beside the gate's package build. Its specs
+import `@saroh/api-contract`, and tsup empties `dist` before it writes. A
+lockfile change rebuilds every package, so the two met. The snapshots are
+jsdom's text: `parse5` 8 writes `>` in an attribute as `&gt;`, as HTML now
+says to. The pages themselves did not change.
+**Fix**: `scripts/prepush.sh` starts `route-lists` after `test_deps`. The
+snapshots were updated once a diff with `&gt;` turned back into `>` came out
+empty.
+**Rule**: a gate step that imports a built package starts after `test_deps`.
+Before running `vitest -u` for a dependency bump, prove what the difference is.
+
+## Bookings and Ask AI — a rule kept in one place was missed by the new screens beside it
+
+**Symptom**: 24 Dec 2026, the release review. Calendar only staff saw every
+booking on Check-in and Batches, a booking nobody had paid for could be marked
+Came, and an Ask AI card left out values Confirm would save.
+**Cause**: each rule lived in the code that first needed it (Bookings' own
+reads, one refusal, one card's list of fields), and the new modules read the
+same rows without it. No test asked the question of the new screens.
+**Fix**: check-in and batches use `bookings/own-diary.ts`; every way to mark a
+booking asks `notConfirmedRefusal` (`bookings/booking-outcome.ts`); a test
+gives each write tool every field its contract takes and looks for it on the
+card (`ai/drafts/drafts.db.spec.ts`).
+**Rule**: a new staff read of bookings starts from `ownDiaryOf`, and its spec
+has a Calendar only case. A new field on a drafted tool fails that test until
+the card shows it.
+
+## Tests — the quick gate ran no site-blocks tests for a templates change
+
+**Symptom**: 21 Dec 2026, the gym batch changed the Pulse hero's crop in
+`@saroh/templates`; `pnpm prepush` passed, and the security review found a
+site-blocks render test (classic-pin) failing on the same tree.
+**Cause**: the quick gate runs each affected package's Vitest with
+`--changed=<commit>`, which runs only the tests whose import graph holds a
+changed file. site-blocks reads `@saroh/templates` through its built dist,
+never its `src`, so a templates source change is in no site-blocks test's
+graph and the suite ran nothing (`--passWithNoTests`). Turbo did pick
+site-blocks as affected; Vitest then filtered every test out. Vitest's
+`forceRerunTriggers` globs also miss in a worktree with `**` patterns:
+picomatch's `**` skips dot folders such as `.claude/worktrees`.
+**Fix**: `packages/site-blocks/vitest.config.ts` adds templates' `src` to
+`forceRerunTriggers`, as an absolute path, so a change there reruns the whole
+suite under `--changed`. It is not a map in `scripts/prepush.sh`: the gate
+passes one `--changed` to every package through one Turbo run, so the
+dependency has to live in the consumer's Vitest config.
+**Rule**: a package whose tests read another workspace package's built
+output names that package's `src` in its `forceRerunTriggers` (absolute).
+
+## Post editor — an Ask AI change was written over by the next autosave
+
+**Symptom**: found 23 Dec 2026 while building `edit_post`. Ask AI placed a
+post's cover while the post was open; the card said saved, but the editor
+still held the old cover, and the next autosave wrote it back.
+**Cause**: applying a card says `saroh:site-draft-changed`. The website
+editor listens and reads its draft again; the post editor, which sends every
+field on each save, never listened.
+**Fix**: `usePostDraft` reads the post again on that event, keeps only fields
+typed and not saved yet, and holds any save until the read is in.
+**Rule**: an editor that autosaves a whole record must listen for writes made
+beside it. Tests in `post-shell.test.tsx`.
+
+---
+
 ## Release — the API shipped with every plan locked
 
 **Symptom**: 7 Dec 2026, a day after the API and webhooks were released
@@ -3156,9 +3224,9 @@ contract cap: cleanup. The test-file alerts can't be reached by anyone.
 **Fix**: `trimTrailingSlashes` in `@saroh/site-blocks/url-path` (an index scan) replaces all seven
 `/\/+$/` uses; `plural` walks back for its last word; both have a timed test on hostile input. The
 tests escape whole strings for RegExp, use `replaceAll`, and strip tags until stable.
-**Rule**: CodeQL runs only on PRs to `main`, so the release PR is the first to see it. Read the
-code-scanning alerts on `refs/pull/<n>/merge` as soon as the release PR opens, and fix new ones in
-the same release.
+**Rule**: read the code-scanning alerts on `refs/pull/<n>/merge` as soon as a PR opens, and fix new
+ones in it. CodeQL now runs on PRs into `development` too: it failed #1621 (24 Dec 2026) on
+`text.match(/, then .+$/)`, which is `indexOf` and `slice`. `pnpm prepush` doesn't run it.
 **Category**: security · CodeQL · ReDoS
 
 ## Security — the three older CodeQL alerts on main (#16–#18)
@@ -7936,3 +8004,225 @@ motion, never by waiting a guessed time.
 text is `neutral-500` or darker. The same CI round's
 `admin-team-list.db.spec.ts` failed because a random cuid contained "90000";
 a "not in the output" check matches the whole planted value.
+
+## 2026-12-19: Two failures that only showed with a real database or a busy API
+
+**Symptom 1**: `product-milestones.spec.ts`, a unit spec, crashed its Jest
+worker locally on every run ("require a file after the Jest environment has
+been torn down", from `pg`); CI passed.
+**Cause**: the code it tests gained a Prisma facts read, the spec never mocked
+`@saroh/database`, so with `DATABASE_URL` in the local `.env` it connected for
+real and errored after teardown. On CI the read failed at once, and the
+spec's counts silently relied on that.
+**Fix**: the spec mocks `@saroh/database` with reads that fail at once, as CI's do.
+**Rule**: a unit spec whose code touches `prisma` mocks `@saroh/database`;
+a spec that passes only because the database is missing is a broken spec.
+
+**Symptom 2**: under a burst of page loads, the merchant app sent people to
+`/onboarding` or "not yours" mid-task.
+**Cause**: `organizationsOnce()` turned a failed `GET /organizations` (a 429,
+the API down) into `[]`, and the shell and Home read `[]` as "no business".
+**Fix**: `organizationsUnreadOnce()`: only a list that loaded empty sends to
+setup; Home shows its retry boundary for an unread one.
+**Rule**: a failed read is never an empty one where emptiness redirects.
+
+## 2026-12-20: Home's own rows had no ceiling, and Undo could undo itself
+
+**Symptom** (security review of the Home batches): a signed-in person could
+write unbounded HomeDone / HomeSnooze rows with made-up row ids; `POST
+/home/done` echoed the whole upserted row; Undo on a Move moved it back and
+forth, one customer notice per press.
+**Cause**: the row id's code was any upper-case word; the upsert had no
+`select`; the undo's own Rescheduled line looked like any other move, and its
+target was read before the booking's lock.
+**Fix**: the code must start with a module's key (`home/dto.ts` `NEED_ID`),
+500 new rows a person a day, a `take` on the snoozed read and a `select` on
+the upsert; the undo's line carries `{ undo: true }` and is refused as a
+target, and the target is read again under the lock (`assertMoveBackInTx`).
+**Rule**: every per-person write a person can repeat has a daily ceiling; a
+returned upsert has a `select`; an undo is never itself undoable.
+
+## 2026-12-21: A confirm card said "Sent." when nothing went, and lost the pay link
+
+**Symptom** (security review of the AI apps' confirm step, M1/M2): after
+Confirm, the payment-reminder card read "Sent." even when every customer had
+been reminded that day and nothing went; Confirm on a pay link said "The pay
+link is ready to share." and showed no link, while the old one had already
+stopped working.
+**Cause**: a draft went DRAFTED → CONFIRMED and the write's own result was
+dropped. The card drew fixed `doneWords` written for the happy case, and the
+values the write handed back (`pay_url`, counts, whether the invite's email
+left) were never stored with the draft. A run that threw was filed as
+REFUSED, so a reload couldn't tell "Saroh said no" from "it broke part way".
+**Fix**: draft states are stored (`ai/drafts/drafts.service.ts`): waiting →
+saving (taken in one conditional update) → done | failed (`canRetry` only when
+nothing was written), plus expired and refused. The write's outcome (its
+words, counts and values) is sealed with the draft through
+`ToolDraft.outcome`; a second Confirm answers it and runs nothing; a reload of
+Ask AI draws each card from it (`storedDraftCards`), and the AI apps' text
+says the same.
+**Rule**: a card's words after a write come from that write's result, never
+from fixed words. `actions.tools.spec.ts` fails a board action whose result
+carries a count, a link or a send's status without an `outcome`.
+
+## 2026-12-21: A failed draft broke a check the integration suite never had
+
+**Symptom** (`pnpm prepush --all`, int-rls): every draft whose write failed
+threw `AskAiDraft_refusal_check` instead of ending FAILED, so Confirm answered
+a 500. The plain `int` run and the unit's own DB specs passed.
+**Cause**: the FAILED write set `refusal: "other"`, but the migration's check
+says `refusal` is set exactly when the status is REFUSED. The integration suite
+builds its schema with `prisma db push`, which has no CHECK constraints; only
+the int-rls run (built from the migrations) has them.
+**Fix**: FAILED writes `refusal: null` (`ai/drafts/drafts.service.ts`).
+**Rule**: a change to a model with CHECK constraints in its migration is proven
+only by the int-rls run (`pnpm prepush --all`), not by a DB spec run by hand.
+Read the model's `CHECK` lines before writing a new status.
+
+## 2026-12-19: Every Messages picker broke once a template was approved
+
+**Symptom**: Automatic messages and New broadcast fell to "Couldn't load your
+messages" as soon as the business had one approved WhatsApp template. Seen in
+the browser check of the WhatsApp follow-ups, not by any spec.
+**Cause**: three pickers built a draft from a template's components alone
+(`{ components } as TemplateRow`); `draftFromRow` labels it with
+`humanName(row.name)`, which read `undefined`. The cast hid it from the types,
+and no browser spec had an approved template in a picker.
+**Fix**: one helper, `draftFromComponents`, used by all three; a unit test.
+**Rule**: never cast a partial object to a row type to reuse a function; add
+the narrow helper. A screen's browser check uses data in every state it
+lists (here: an approved template), not only the empty one.
+
+## 2026-12-20: A fixture's "future" date arrived (CI on #1613)
+
+**Symptom**: three class-pack unit tests failed on 20 Dec with the pack
+`EXPIRED`, on every branch, with no code change.
+**Cause**: the fixture's purchase expired on a fixed `2026-12-20`; the service
+compares it with today's clock.
+**Fix**: the fixture expires in 2099.
+**Rule**: a date the code compares with now is relative to now or far ahead
+in a fixture, never a near fixed date.
+
+## 2026-12-23: A typed phone opened someone else's account (security review)
+
+**Symptom**: none seen; the review of DEC-319 found it. A guest booking with
+a member's email and the visitor's own phone filled the member's empty phone.
+Proving that phone by its sign-in code then made an account on the member's
+contact.
+**Cause**: linking by a proved phone asked only "does exactly one contact
+have this number", never how the number got there. A guest's typing and the
+desk's sat in the same column.
+**Fix**: `Contact.phoneTrusted`, false by default, true only where the team
+set the number or a code proved it; `AccountLinkingService.phoneHolder` links
+only a trusted one and tells staff otherwise (DEC-319, amended 23 Dec).
+**Rule**: before a value is used to decide who someone is, ask which write
+paths can set it and whether each one proves anything. A match on a field a
+visitor can type is a suggestion for staff, never a link.
+`docs/patterns/backend-auth-and-access.md`.
+
+## 2026-12-22: The API's Docker build failed on a package's turbo inputs
+
+**Symptom**: after #1616 merged, "Build and deploy API" failed at
+`turbo run build --filter=@saroh/api` with `I/O error: Is a directory`.
+Every local gate had passed.
+**Cause**: `packages/mcp-cards/turbo.json` hashes inputs outside the package
+(`$TURBO_ROOT$/tooling/tailwind-config/**`). Locally turbo hashes from git,
+which skips `node_modules`; the Docker build has no `.git`, so turbo walks
+the folder and meets pnpm's `node_modules` links, which are folders.
+**Fix**: the outside globs exclude their `node_modules`.
+**Rule**: a turbo input outside a package excludes that folder's
+`node_modules`. To check a change to the API's build: `turbo prune
+@saroh/api --docker`, `pnpm install` in `out/full`, then
+`turbo run build --filter=@saroh/api` there.
+
+## 2026-12-24: More browser shards broke a test that leaned on its neighbours
+
+**Symptom**: on PR #1622, which split the browser suite eight ways instead of
+four, `home-money-ranked.spec.ts` failed twice: first Home had no Owed to you
+card, then on the retry the card had no Remind all.
+**Cause**: Home draws the card only once a business has billed someone, and
+Remind all only while a bill is overdue. The seed bills nobody at Northwind,
+so the test passed on whatever bills other tests in its shard had made, and a
+new split changed which those were.
+**Fix**: the test makes its own overdue bill (`ownOverdueBill`,
+`e2e/fixtures/own-data.ts`, shared with the Remind all spec).
+**Rule**: "read only" does not make a browser test independent. If it looks
+for a record the seed doesn't hold, it makes that record
+(`saroh-browser-tests` skill).
+
+## 2026-12-24: Remind all's database test failed when CI ran past midnight in India
+
+**Symptom**: `invoices/remind-all.db.spec.ts` failed now and then with
+"Reminded 3 days ago" where it expected 2, and passed on a rerun.
+**Cause**: the words count calendar days in the business's zone. The test
+wrote its reminder two days and one minute ago, so in the first minute after
+midnight in India that was three calendar days back.
+**Fix**: the extra minute is gone, and the spec's clock is set to midday
+there. The first try slept until midnight had passed, which `db-spec-sleeps`
+refuses; the quick gate didn't run that rule, because it reads the specs from
+disk and `--changedSince` follows imports. `check:route-lists` now runs it.
+**Rule**: a test of words that count calendar days ("yesterday", "2 days
+ago") takes whole days off now, on a clock set to the middle of the day.
+
+## 2026-12-25: A cancelled booking came back when the page was left within ten seconds
+
+**Symptom**: on saroh.io a place in a class was cancelled, the page was left
+a few seconds later, and the booking was still there.
+**Cause**: a held change is written when its ten seconds are up, or as the
+page goes away (`pagehide`). A Server Action started then is an ordinary
+request, which the browser may drop with the page. Only Order Detail asked
+before leaving; every other screen with a held change did not.
+**Fix**: `startHold` (`apps/app.saroh.in/lib/hold-undo.ts`) makes closing or
+reloading the tab ask first while something is still to be written.
+**Rule**: a screen that shows something as done before it is written must not
+rely on a request made while the page closes. Hold it with `startHold` or
+`useHold`, which ask for you.
+
+## 2026-12-25: Every business read "Renewals haven't run yet" though they had
+
+**Symptom**: on saroh.io, Memberships always warned that renewals had not run.
+**Cause**: the renewal job belongs to no business. `Job`'s row security shows a
+business only its own rows, so a read of that job during one business's request
+found nothing. The unit test mocked the read, so it could not see this.
+**Fix**: `SubscriptionsService.renewals` reads it with `outsideOrgContext`, and
+a database test runs it inside a business's context.
+**Rule**: a read of a row no business owns, made in a business's request, goes
+through `outsideOrgContext` and selects only what that business may see.
+
+## 2026-12-26: Renew now undid an end the business had booked, with nothing paid
+
+**Symptom**: found by reading, before release. A business sets a member who
+doesn't pay to end with the period. The member presses Renew now on the site,
+closes the pay page, and the membership renews unpaid.
+**Cause**: the member's path shared the desk's code, which takes the end back
+and then invoices. At the desk a person decides that; a member's press is not
+a payment. The review before had fixed the same thing for ended memberships only.
+**Fix**: the end stays until the invoice is paid (`subscriptions/renew-paid.ts`);
+never paid, the renewal day ends it and drops the invoice.
+**Rule**: what a customer may do themselves takes effect when the money is in,
+never when a pay page opens. When one path is fixed for this, check the others.
+
+## 2026-12-26: A screenshot on the live site said "The picture couldn't be made"
+
+**Symptom**: saroh.in's own-post picture showed the failed card, and nobody
+noticed. The next shoot showed it again.
+**Cause**: the card pictures are limited per visitor per minute. New post's
+list asks for about 45 at once and an own post for 3 at every pause in typing,
+so 60 a minute ran out, for a busy merchant as for the shoot.
+**Fix**: 180 a minute, and both own-post shots wait for the drawn card, so a
+failed one stops the shot.
+**Rule**: a shot waits for the thing its caption names, not for the screen. A
+limit's number is counted from the screen that asks the most.
+
+## 2026-12-26: Check in covered a patient's "Medical" label
+
+**Symptom**: on a contact with several labels, the header's buttons sat over
+the last one, and stood 64px tall on a desk.
+**Cause**: the shared header held its buttons to their width while their column
+shrank, so they ran out over the name. The phone tile's `min-h-16` had no
+`sm:` reset beside `sm:h-9`.
+**Fix**: `PageHeader`: on a record page (one with a `lead`) the badges wrap
+first, then the buttons. Other headers are unchanged: a first version for all
+of them split an order's buttons over two lines, which the retaken help
+pictures showed.
+**Rule**: look at a record page with its longest badges, at 1280 as well as 1440. A phone-only `min-h` needs its `sm:min-h-0`.

@@ -827,7 +827,7 @@ describe("whether the business may email them", () => {
             screen.getByText(/Sign-in codes are always sent/),
         ).toBeInTheDocument();
         await press(toggle);
-        expect(save).toHaveBeenCalledWith(false);
+        expect(save).toHaveBeenCalledWith(false, "email");
         expect(toggle).toHaveAttribute("aria-checked", "false");
         expect(screen.getByRole("status")).toHaveTextContent(
             "Saved. Kavi Dental won't email you.",
@@ -848,11 +848,50 @@ describe("whether the business may email them", () => {
         );
         const toggle = screen.getByRole("switch");
         await press(toggle);
-        expect(save).toHaveBeenCalledWith(true);
+        expect(save).toHaveBeenCalledWith(true, "email");
         expect(toggle).toHaveAttribute("aria-checked", "false");
         expect(screen.getByRole("alert")).toHaveTextContent(
             "We couldn't reach the business.",
         );
+    });
+
+    it("a second switch for the email after a check-in, only where the read offers it (DEC-321)", async () => {
+        const save = vi.fn().mockResolvedValue({
+            ok: true,
+            notices: { email: true, checkIn: false },
+        });
+        render(
+            <EmailChoice
+                notices={{ ok: true, value: { email: true, checkIn: true } }}
+                account={account}
+                save={save}
+            />,
+        );
+        const toggle = screen.getByRole("switch", {
+            name: "Email me after I check in",
+        });
+        expect(toggle).toHaveAttribute("aria-checked", "true");
+        await press(toggle);
+        expect(save).toHaveBeenCalledWith(false, "checkIn");
+        expect(toggle).toHaveAttribute("aria-checked", "false");
+        expect(screen.getByRole("status")).toHaveTextContent(
+            "Saved. No more emails after a check-in.",
+        );
+        // Their other choice is untouched.
+        expect(
+            screen.getByRole("switch", { name: "Kavi Dental may email me" }),
+        ).toHaveAttribute("aria-checked", "true");
+    });
+
+    it("no check-in switch where the business sends none", () => {
+        render(
+            <EmailChoice
+                notices={{ ok: true, value: { email: true } }}
+                account={account}
+                save={vi.fn()}
+            />,
+        );
+        expect(screen.getAllByRole("switch")).toHaveLength(1);
     });
 
     it("a failed read says so, and offers no switch that might be wrong", () => {

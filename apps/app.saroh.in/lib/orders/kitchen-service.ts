@@ -302,6 +302,22 @@ export function createOrderPayLink(
 }
 
 /**
+ * "Link to a customer" (DEC-316): a walk-in or an unlinked order goes on
+ * the person picked. `order:edit`; the API audits it.
+ */
+export function linkOrderCustomer(
+    orderId: string,
+    contactId: string,
+): Promise<CrmResult<{ contactId: string }>> {
+    return mutate(
+        path(orderId, "/customer"),
+        "POST",
+        { contactId },
+        "The order wasn't linked. Try again.",
+    );
+}
+
+/**
  * Try again a refund the provider hasn't answered for. The API asks the
  * provider for it first and sends it again only if the provider has none.
  */

@@ -74,6 +74,7 @@ const APEX_ROUTES = new Set([
     "pay",
     "preview",
     "review",
+    "stop",
     "template-renders",
     "test-release-gate",
     "_img",

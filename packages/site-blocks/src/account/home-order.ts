@@ -11,7 +11,8 @@ import type { AccountHome, AccountView } from "./model";
  * 2. **What's next:** a booking coming up, then a line they are waiting in.
  * 3. **New since your last visit:** what changed, then a message they
  *    haven't opened (unless the changes already say so).
- * 4. **Plan and packs:** classes left, their plan, their courses.
+ * 4. **Plan and packs:** classes left, their plan, their visits (when the
+ *    business shows them, DEC-316), their courses.
  * 5. **Latest order.**
  * 6. "Book a time" and "Go to the shop", last, each only when the business
  *    offers it and the customer has none of it under way. With nothing at
@@ -31,6 +32,7 @@ export type HomeBlock =
     | "messages"
     | "classes"
     | "plan"
+    | "visits"
     | "courses"
     | "waiting"
     | "offers"
@@ -70,6 +72,7 @@ export const HOME_ORDER: readonly HomeBlock[] = [
     "messages",
     "classes",
     "plan",
+    "visits",
     "courses",
     "orders",
 ];
@@ -132,6 +135,11 @@ export function homeLayout(
 
     if (!home.classes.ok || home.classes.value) shown.add("classes");
     if (!home.plan.ok || home.plan.value) shown.add("plan");
+    // Visits: only with one in the 3 months, or a read that failed.
+    const visits = home.visits ?? null;
+    if (visits && (!visits.ok || visits.value.visits.length > 0)) {
+        shown.add("visits");
+    }
     const courses = home.courses;
     if (courses && (!courses.ok || courses.value.length > 0)) {
         shown.add("courses");

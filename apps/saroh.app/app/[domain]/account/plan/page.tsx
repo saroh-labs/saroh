@@ -12,9 +12,14 @@ import { pricesPageHref } from "@/lib/module-pages";
 import {
     buyPack,
     cancelPlan,
+    joinPlan,
+    joinStartAutopay,
     packPayment,
     pausePlan,
     payPlanNow,
+    planJoinStanding,
+    renewPlan,
+    renewPlanQuote,
     resumePlan,
     startPlanAutopay,
 } from "./actions";
@@ -76,6 +81,14 @@ export default async function AccountPlanPage({
                 resume: resumePlan,
                 cancel: cancelPlan,
                 payNow: payPlanNow,
+                renewQuote: renewPlanQuote,
+                renew: renewPlan,
+                // An ended plan starts again once it is paid.
+                join: {
+                    join: joinPlan,
+                    standing: planJoinStanding,
+                    startAutopay: joinStartAutopay,
+                },
                 startAutopay: startPlanAutopay,
             }}
             packs={

@@ -3,7 +3,7 @@ import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import type { Fulfilment } from "../fixtures/own-data";
-import { ADDRESS, makeOrder } from "../fixtures/own-data";
+import { ADDRESS, makeOrder, northwind } from "../fixtures/own-data";
 import { pressUntil } from "../fixtures/press";
 import { useSession } from "../fixtures/sessions";
 import {
@@ -110,6 +110,15 @@ test.describe("order detail", () => {
         await signIn(page);
         await page.goto(`/open/${NORTHWIND}`);
         const id = await freshOrder(page);
+        // What Ready tells Sneha follows from the order's read: paid, the
+        // order is linked to her (DEC-316), so it reaches her email where
+        // the business can send one.
+        const { customerNotice } = await northwind(page.request).get<{
+            customerNotice?: string | null;
+        }>(`/orders/${id}`);
+        const emailed =
+            customerNotice === "EMAIL" ||
+            customerNotice === "EMAIL_AND_ACCOUNT";
         await page.goto(`/commerce/orders/${id}`);
 
         await expect(
@@ -135,7 +144,11 @@ test.describe("order detail", () => {
         await expect(page.getByText(/Marking ready in \d+s/)).toBeVisible();
         await expect(
             page.getByText(
-                /Nothing is sent to Sneha. The step shows on the order/,
+                emailed
+                    ? /Emailed to \S+ when it's ready\.|Sneha is emailed/
+                    : customerNotice === "NONE"
+                      ? /Nothing is sent to Sneha. The step shows on the order/
+                      : /The step shows on the order|on your site/,
             ),
         ).toBeVisible();
         await page
@@ -168,8 +181,12 @@ test.describe("order detail", () => {
                 timeline.getByText(step, { exact: true }).first(),
             ).toBeVisible();
         }
-        // Saroh sends no messages, and the page never says it did.
-        await expect(page.getByText(/texted|emailed|sms sent/i)).toHaveCount(0);
+        // Where nothing reaches her, the page never says it did.
+        if (!emailed) {
+            await expect(
+                page.getByText(/texted|emailed|sms sent/i),
+            ).toHaveCount(0);
+        }
     });
 
     test("names the allergy a line may contain", async ({ page }) => {

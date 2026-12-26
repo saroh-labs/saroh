@@ -5,6 +5,7 @@ import { IsBoolean } from "class-validator";
 
 import { validationPipeOptions } from "../../common/validation";
 import {
+    CopyStarterContentDto,
     CreateApprovalDto,
     CreateCommentDto,
     CreatePageDto,
@@ -358,6 +359,26 @@ describe("PublishOptionsDto (U8)", () => {
     ])("refuses %s (400)", async (_label, body) => {
         await expect(
             pipe.transform(body, asBody(PublishOptionsDto)),
+        ).rejects.toThrow(BadRequestException);
+    });
+});
+
+describe("the starter-content copy body (DEC-182, DEC-317)", () => {
+    it.each(["quiet", "classic", "ironworks", "ring", "flow", "pulse", "club"])(
+        "accepts the look %s",
+        async (look) => {
+            await expect(
+                pipe.transform(
+                    { look, templateId: "ring", fill: true },
+                    asBody(CopyStarterContentDto),
+                ),
+            ).resolves.toMatchObject({ look });
+        },
+    );
+
+    it("refuses a look this build doesn't have (400)", async () => {
+        await expect(
+            pipe.transform({ look: "neon" }, asBody(CopyStarterContentDto)),
         ).rejects.toThrow(BadRequestException);
     });
 });

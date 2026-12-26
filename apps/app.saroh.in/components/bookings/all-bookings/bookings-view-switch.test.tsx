@@ -22,13 +22,14 @@ describe("the bookings views", () => {
             .map((rest) => `<a ${rest.slice(0, rest.indexOf(">") + 1)}`)
             .find((tag) => tag.includes(`href="${href}"`)) ?? "";
 
-    it("Calendar | List is one switch with two addresses", () => {
+    it("Today | Calendar | List is one switch with three addresses (DEC-313)", () => {
         const html = renderToStaticMarkup(
             <BookingsModeSwitch current="calendar" />,
         );
         expect(html.match(/data-segmented/g)).toHaveLength(1);
         expect(html).toContain('aria-label="Bookings"');
-        expect(html.match(/<a /g)).toHaveLength(2);
+        expect(html.match(/<a /g)).toHaveLength(3);
+        expect(link(html, "/bookings/today")).toContain('data-state="off"');
         expect(link(html, "/bookings")).toContain('aria-current="page"');
         expect(link(html, "/bookings/all")).toContain('data-state="off"');
         expect(html).toContain(">Calendar<");

@@ -52,6 +52,34 @@ describe("planTabResult", () => {
         expect(planTabResult(TAB)).toEqual(TAB);
     });
 
+    it("keeps the plan an ended membership joins, and drops one in a strange shape", () => {
+        const ended = {
+            ref: "sub_0",
+            name: "Monthly 8",
+            endedOn: "2026-10-01T00:00:00.000Z",
+            timezone: "Asia/Kolkata",
+            renew: true,
+        };
+        const plan = {
+            id: "plan_1",
+            name: "Monthly 8",
+            description: null,
+            price: "2500.00",
+            currency: "INR",
+            interval: "MONTH",
+            gst: null,
+        };
+        const read = planTabResult({
+            ...TAB,
+            ended: [
+                { ...ended, plan },
+                { ...ended, plan: { ...plan, price: 2500 } },
+                ended,
+            ],
+        })?.ended;
+        expect(read?.map((e) => e.plan)).toEqual([plan, null, null]);
+    });
+
     it("a part in a strange shape reads as failed, never as none", () => {
         const odd = planTabResult({
             ...TAB,

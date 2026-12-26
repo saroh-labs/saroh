@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 
 import { packsFor } from "@/lib/class-packs/actions";
 import type { PackPurchase } from "@/lib/class-packs/service";
-import { listAvailability } from "@/lib/services/actions";
+import { listAvailability, membershipCreditFor } from "@/lib/services/actions";
+import type { DeskMembership } from "@/lib/services/service";
 import type { PickerSlot } from "@/lib/services/time-picker";
 import { PICKER_DAYS } from "@/lib/services/time-picker";
 
@@ -80,4 +81,36 @@ export function useHeldPacks(
         packs: now?.packs ?? [],
         failed: now !== null && now.packs === null,
     };
+}
+
+/**
+ * The membership this class can come out of for the customer at that time
+ * (DEC-315), as the site offers it; null until read, for none, or for a
+ * stale read of another customer, class or time.
+ */
+export function useMembershipCredit(
+    read: { serviceId: string; contactId: string; startAt: string } | null,
+): DeskMembership | null {
+    const key = read
+        ? `${read.serviceId}|${read.contactId}|${read.startAt}`
+        : null;
+    const [held, setHeld] = useState<{
+        key: string;
+        credit: DeskMembership | null;
+    } | null>(null);
+    useEffect(() => {
+        if (!read || !key) return;
+        let live = true;
+        void membershipCreditFor(read.serviceId, read.contactId, read.startAt)
+            .catch(() => null)
+            .then((credit) => {
+                if (live) setHeld({ key, credit });
+            });
+        return () => {
+            live = false;
+        };
+        // `key` names everything `read` holds.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [key]);
+    return held?.key === key ? held.credit : null;
 }

@@ -1,7 +1,9 @@
+import type { PublicBatches } from "./batches/model";
 import type { PublicToday } from "./blocks/on-today";
 import type { PublicService } from "./blocks/services-list";
 import type { PublicVisit } from "./lib/public-visit";
 import type { PublicTimetable } from "./lib/timetable-read";
+import type { SampleMember } from "./live/sample-member";
 
 /**
  * A business's live data, given rather than read (industry templates U14).
@@ -24,6 +26,14 @@ export interface SiteFixtures {
     visit?: PublicVisit;
     /** For the Timetable. */
     timetable?: PublicTimetable;
+    /** For a Timetable's batches (DEC-315). */
+    batches?: PublicBatches;
+    /**
+     * A signed-in sample member (a render's `?signed=1`): what their
+     * membership pays for and where they stand in the batches, given in
+     * place of the session's reads.
+     */
+    member?: SampleMember;
     /** For the hero's On today panel. */
     today?: PublicToday;
     /** For every Booking block, in place of its open-times read. */

@@ -16,12 +16,12 @@
                 "c5c64c3864a3",
                 "835ab8652f39",
                 "8a06712d00fc",
-                "2e44e6965404",
-                "7c29c6b83baf",
-                "eed987e929f8",
-                "f7a6ee5e1bb7",
-                "b8ec92765b7b",
-                "cf481e7aec31",
+                "47b2d251ddf1",
+                "841c078c9cdd",
+                "b6f159e3c0c2",
+                "2caaf3be6db7",
+                "663fd36b2c83",
+                "43444c7f0223",
                 "5e30cc0fb5ae",
                 "8423c803c257",
                 "27831033f1ac",
@@ -657,6 +657,33 @@
             ]
         },
         {
+            "lines": 23,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
+                "apps/app.saroh.in/components/sites/looks/style-panel.tsx"
+            ],
+            "windows": [
+                "3fcc8eb632c8",
+                "81c77dd3415d",
+                "9bd6f3c9b31b",
+                "31207211f9dc",
+                "4f4119f2b549",
+                "7a3990e19580",
+                "64aa5ea8017d",
+                "f91ac8a34b0e",
+                "73cac16530e5",
+                "08e7f758e346",
+                "77d4692c6df7",
+                "948d8c0470c6",
+                "1de502ec4e62",
+                "08d3922c5999",
+                "fbfa2a414882",
+                "355d92786229",
+                "59f9ed4299cf",
+                "e6aa6d3a9780"
+            ]
+        },
+        {
             "lines": 21,
             "files": [
                 "packages/search-pages/src/checks.tsx",
@@ -689,12 +716,12 @@
             ],
             "windows": [
                 "89b9e5dbf94a",
-                "59170a550318",
-                "283d80871ac9",
-                "81c387be952e",
-                "f7a244f465b3",
-                "e948716924f5",
-                "dbd847a944c1",
+                "40798819996c",
+                "aa60724e96b0",
+                "5c75540d746b",
+                "2173baa3ac6f",
+                "83e3c61ec555",
+                "e1d14a879c16",
                 "905f085a1a54",
                 "f983cd78781d",
                 "096b10fa7c5c",
@@ -703,30 +730,6 @@
                 "0878bdf8ac89",
                 "d6aecc356130",
                 "ad9625997c22"
-            ]
-        },
-        {
-            "lines": 20,
-            "files": [
-                "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
-                "apps/app.saroh.in/components/sites/looks/style-panel.tsx"
-            ],
-            "windows": [
-                "3fcc8eb632c8",
-                "81c77dd3415d",
-                "9bd6f3c9b31b",
-                "31207211f9dc",
-                "4f4119f2b549",
-                "7a3990e19580",
-                "64aa5ea8017d",
-                "f91ac8a34b0e",
-                "82f70ee4f862",
-                "55e496ff4bdb",
-                "178916ebc91b",
-                "c738d48b3d34",
-                "26c49843020e",
-                "6900c61816fb",
-                "e6aa6d3a9780"
             ]
         },
         {
@@ -1009,13 +1012,13 @@
             ],
             "windows": [
                 "f035f612fcec",
-                "6521ea98ec82",
-                "266bbf99516f",
-                "5b2288e5de17",
-                "5e4bfc957e78",
-                "5139fe56a813",
-                "ff63e1dbde3a",
-                "6c5fcb24fdd3",
+                "be35ed553c93",
+                "7281b4f3bfe1",
+                "4f36a195ed5c",
+                "5db46cec1f68",
+                "f99fec18fddc",
+                "462412b18bf9",
+                "d7d2c6301c96",
                 "b9dd8be3b570",
                 "2ca878f4d46e"
             ]
@@ -1157,12 +1160,12 @@
             "windows": [
                 "16c55c27cb47",
                 "64e02ca7fd75",
-                "0078daf5d9b1",
-                "671fe651ba0f",
-                "e58ac1eb4285",
-                "f66d81e28b1d",
-                "096f3b8198d3",
-                "d5cced5e2b5a"
+                "27815a3cdd87",
+                "6dc4abedb58b",
+                "b703e97fb290",
+                "f00c24800646",
+                "a7968c03d1d2",
+                "ce8997773205"
             ]
         },
         {
@@ -1180,24 +1183,6 @@
                 "9207693875e4",
                 "962d77f3cc68",
                 "fd044a19e672"
-            ]
-        },
-        {
-            "lines": 13,
-            "files": [
-                "packages/search-pages/src/tools/_documents/logic.ts",
-                "packages/site-blocks/src/blocks/journal.tsx",
-                "packages/site-blocks/src/lib/timetable-read.ts"
-            ],
-            "windows": [
-                "b23599bae53c",
-                "66baf2a4960f",
-                "e56ccce825ff",
-                "eab173d781d0",
-                "916f26ee1a2c",
-                "5d838270a47d",
-                "9e5eff83854c",
-                "93d9d128cb86"
             ]
         },
         {
@@ -1361,8 +1346,8 @@
                 "fddc7a093f1f",
                 "6d6c8f914a05",
                 "bc3e4b80fdfe",
-                "e83f75498e05",
-                "af76c3c9997c"
+                "c7ebec823f20",
+                "eac96ebde63c"
             ]
         },
         {
@@ -1416,22 +1401,6 @@
         {
             "lines": 12,
             "files": [
-                "apps/app.saroh.in/components/sites/templates/template-page.tsx",
-                "apps/saroh.app/app/template-renders/[template]/[style]/[[...path]]/page.tsx"
-            ],
-            "windows": [
-                "f973849317ba",
-                "231b153e967d",
-                "d8393a006d7b",
-                "9d558cd926f2",
-                "e412113e76b2",
-                "23b11b4122ef",
-                "9bf60354ef9a"
-            ]
-        },
-        {
-            "lines": 12,
-            "files": [
                 "apps/app.saroh.in/components/sites/versions/legacy/site-versions.tsx",
                 "apps/app.saroh.in/components/sites/versions/site-versions.tsx"
             ],
@@ -1459,6 +1428,23 @@
                 "939b9570e1aa",
                 "acbd15b1327a",
                 "e8c69d472cb0"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "packages/search-pages/src/tools/_documents/logic.ts",
+                "packages/site-blocks/src/blocks/journal.tsx",
+                "packages/site-blocks/src/lib/timetable-read.ts"
+            ],
+            "windows": [
+                "66baf2a4960f",
+                "e56ccce825ff",
+                "eab173d781d0",
+                "916f26ee1a2c",
+                "5d838270a47d",
+                "9e5eff83854c",
+                "93d9d128cb86"
             ]
         },
         {
@@ -1846,20 +1832,6 @@
                 "659ad1610609",
                 "d962cce33024",
                 "8cfa3440b4b4"
-            ]
-        },
-        {
-            "lines": 10,
-            "files": [
-                "apps/saroh.app/app/[domain]/book/claim/[token]/page.tsx",
-                "apps/saroh.app/app/[domain]/shop/stop-waiting/[token]/page.tsx"
-            ],
-            "windows": [
-                "79fd089ffc1f",
-                "1f44650744e7",
-                "37ad6d5ffd6a",
-                "2cf16309d10a",
-                "41036195c417"
             ]
         },
         {
@@ -2457,9 +2429,9 @@
                 "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
             ],
             "windows": [
-                "c011ceaaf9b9",
-                "6f579f9ebf72",
-                "7ce3e8ef5cc6"
+                "c43f525b2fa0",
+                "7e00fa3be727",
+                "04ac432a5eef"
             ]
         },
         {
@@ -2513,6 +2485,18 @@
         {
             "lines": 8,
             "files": [
+                "apps/app.saroh.in/components/sites/templates/template-page.tsx",
+                "apps/saroh.app/app/template-renders/[template]/[style]/[[...path]]/page.tsx"
+            ],
+            "windows": [
+                "f973849317ba",
+                "231b153e967d",
+                "d8393a006d7b"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
                 "apps/saroh.app/app/[domain]/favicon.ico/route.ts",
                 "apps/saroh.app/app/[domain]/site-icon.svg/route.ts"
             ],
@@ -2532,6 +2516,18 @@
                 "9eb936a8562b",
                 "2c8ae670fa77",
                 "1f902f2d38c6"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/saroh.app/app/pay/o/[token]/page.tsx",
+                "apps/saroh.app/app/review/[token]/page.tsx"
+            ],
+            "windows": [
+                "c6628311673e",
+                "ad1bcbf42e47",
+                "332f835f79ea"
             ]
         },
         {
@@ -2828,18 +2824,6 @@
                 "5f8056bcdec2",
                 "e9ad33b707b0",
                 "0e400a9a3116"
-            ]
-        },
-        {
-            "lines": 8,
-            "files": [
-                "packages/site-blocks/src/blocks/packs.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "a74d61ea55e0",
-                "d7564dcfba28",
-                "5f103d0391e1"
             ]
         },
         {
@@ -3250,17 +3234,6 @@
         {
             "lines": 7,
             "files": [
-                "apps/app.saroh.in/components/sites/templates/template-page.tsx",
-                "apps/saroh.app/app/template-renders/[template]/[style]/[[...path]]/page.tsx"
-            ],
-            "windows": [
-                "b66ebbe88200",
-                "313b054d3d1e"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
                 "apps/app.saroh.in/components/sites/versions/legacy/restore-version.tsx",
                 "apps/app.saroh.in/components/sites/versions/restore-version.tsx"
             ],
@@ -3327,34 +3300,12 @@
         {
             "lines": 7,
             "files": [
-                "apps/saroh.app/app/[domain]/book/claim/[token]/page.tsx",
-                "apps/saroh.app/app/[domain]/shop/stop-waiting/[token]/page.tsx"
-            ],
-            "windows": [
-                "0cdd639fe098",
-                "b9092de67449"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
                 "apps/saroh.app/app/[domain]/book/page.tsx",
                 "apps/saroh.app/lib/module-pages.ts"
             ],
             "windows": [
                 "d7db10c0c0ed",
                 "100706300edd"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
-                "apps/saroh.app/app/pay/o/[token]/page.tsx",
-                "apps/saroh.app/app/review/[token]/page.tsx"
-            ],
-            "windows": [
-                "c6628311673e",
-                "ad1bcbf42e47"
             ]
         },
         {
@@ -3386,9 +3337,7 @@
                 "apps/saroh.app/lib/catalogue.ts",
                 "apps/saroh.app/lib/site-contact.ts",
                 "apps/saroh.app/lib/site-footer.ts",
-                "apps/saroh.app/lib/site-head.ts",
-                "apps/saroh.app/lib/stock-watch.ts",
-                "apps/saroh.app/lib/waitlist-claim.ts"
+                "apps/saroh.app/lib/site-head.ts"
             ],
             "windows": [
                 "1be70beecc31",
@@ -3604,40 +3553,6 @@
         {
             "lines": 7,
             "files": [
-                "packages/site-blocks/src/blocks/feature-icon.tsx",
-                "packages/site-blocks/src/look-icons.tsx"
-            ],
-            "windows": [
-                "6ceaf9e802f9",
-                "a57de748c16a"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
-                "packages/site-blocks/src/blocks/hours.tsx",
-                "packages/site-blocks/src/blocks/visit-us-map.tsx"
-            ],
-            "windows": [
-                "deee8824960a",
-                "cee60e020b03"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
-                "packages/site-blocks/src/blocks/journal.tsx",
-                "packages/site-blocks/src/blocks/packs.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "15e0eaf52fa2",
-                "5ad2a22c65fa"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
                 "packages/site-blocks/src/blocks/journal.tsx",
                 "packages/site-blocks/src/blocks/packs.tsx",
                 "packages/site-blocks/src/blocks/plans.tsx",
@@ -3674,28 +3589,6 @@
         {
             "lines": 7,
             "files": [
-                "packages/site-blocks/src/blocks/packs.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "2ecd71b90c95",
-                "a4ed30972823"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
-                "packages/site-blocks/src/blocks/packs.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "d1c23c18aab8",
-                "ace9de615198"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
                 "packages/site-blocks/src/blocks/plans-compare.tsx",
                 "packages/site-blocks/src/blocks/services-next-open.tsx"
             ],
@@ -3724,17 +3617,6 @@
             "windows": [
                 "a75bd64e0e93",
                 "0fbcc94b2d3b"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
-                "packages/site-blocks/src/look-header-parts.tsx",
-                "packages/site-blocks/src/site-header-menu.tsx"
-            ],
-            "windows": [
-                "b521876379a1",
-                "705bdc9c641e"
             ]
         },
         {
@@ -4027,8 +3909,7 @@
             "lines": 6,
             "files": [
                 "apps/app.saroh.in/components/sites/content-sections/person.tsx",
-                "apps/app.saroh.in/components/sites/content-sections/projects.tsx",
-                "apps/app.saroh.in/components/sites/content-sections/text-photo.tsx"
+                "apps/app.saroh.in/components/sites/content-sections/projects.tsx"
             ],
             "windows": [
                 "0db9133b54f7"
@@ -4053,16 +3934,6 @@
             ],
             "windows": [
                 "3815c9f6fc0f"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "apps/app.saroh.in/components/sites/content-sections/projects.tsx",
-                "apps/app.saroh.in/components/sites/content-sections/text-photo.tsx"
-            ],
-            "windows": [
-                "7da606e177bb"
             ]
         },
         {
@@ -4328,7 +4199,7 @@
                 "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
             ],
             "windows": [
-                "2d01959efb89"
+                "dd8688adc395"
             ]
         },
         {
@@ -4667,23 +4538,10 @@
             "lines": 6,
             "files": [
                 "apps/saroh.app/app/[domain]/account/layout.tsx",
-                "apps/saroh.app/app/[domain]/book/claim/[token]/page.tsx",
-                "apps/saroh.app/app/[domain]/page.tsx",
-                "apps/saroh.app/app/[domain]/shop/stop-waiting/[token]/page.tsx"
+                "apps/saroh.app/app/[domain]/page.tsx"
             ],
             "windows": [
                 "734853829c2e"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "apps/saroh.app/app/[domain]/book/claim/[token]/page.tsx",
-                "apps/saroh.app/app/[domain]/page.tsx",
-                "apps/saroh.app/app/[domain]/shop/stop-waiting/[token]/page.tsx"
-            ],
-            "windows": [
-                "6f7b736e0163"
             ]
         },
         {
@@ -4726,17 +4584,6 @@
             ],
             "windows": [
                 "28bb83098d70"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "apps/saroh.app/app/pay/o/[token]/page.tsx",
-                "apps/saroh.app/app/review/[token]/page.tsx",
-                "apps/saroh.app/components/pay-link-gone.tsx"
-            ],
-            "windows": [
-                "332f835f79ea"
             ]
         },
         {
@@ -4827,9 +4674,7 @@
                 "apps/saroh.app/lib/booking-page.ts",
                 "apps/saroh.app/lib/site-contact.ts",
                 "apps/saroh.app/lib/site-footer.ts",
-                "apps/saroh.app/lib/site-head.ts",
-                "apps/saroh.app/lib/stock-watch.ts",
-                "apps/saroh.app/lib/waitlist-claim.ts"
+                "apps/saroh.app/lib/site-head.ts"
             ],
             "windows": [
                 "cd83628b65f8"
@@ -4841,9 +4686,7 @@
                 "apps/saroh.app/lib/booking-page.ts",
                 "apps/saroh.app/lib/site-contact.ts",
                 "apps/saroh.app/lib/site-footer.ts",
-                "apps/saroh.app/lib/site-head.ts",
-                "apps/saroh.app/lib/stock-watch.ts",
-                "apps/saroh.app/lib/waitlist-claim.ts"
+                "apps/saroh.app/lib/site-head.ts"
             ],
             "windows": [
                 "e2d13d4289e4"
@@ -4998,6 +4841,16 @@
             ],
             "windows": [
                 "f1337029c466"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/search-pages/src/tools/_documents/logic.ts",
+                "packages/site-blocks/src/blocks/journal.tsx"
+            ],
+            "windows": [
+                "b23599bae53c"
             ]
         },
         {
@@ -5525,11 +5378,32 @@
             "files": [
                 "packages/site-blocks/src/blocks/journal.tsx",
                 "packages/site-blocks/src/blocks/packs.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx"
+            ],
+            "windows": [
+                "5ad2a22c65fa"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/journal.tsx",
+                "packages/site-blocks/src/blocks/packs.tsx",
                 "packages/site-blocks/src/blocks/plans.tsx",
                 "packages/site-blocks/src/blocks/product-grid.tsx"
             ],
             "windows": [
                 "f0af3739cad4"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/journal.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx"
+            ],
+            "windows": [
+                "15e0eaf52fa2"
             ]
         },
         {
@@ -5550,26 +5424,6 @@
             ],
             "windows": [
                 "8ba6d7d435e6"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/packs.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "2f051bca0854"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/packs.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "821693930b8d"
             ]
         },
         {

@@ -81,6 +81,8 @@ const CASES = [
             "recordDifference",
             "changeFulfilment",
             "cancel",
+            // Putting an order already taken on the right person (DEC-316).
+            "linkCustomer",
         ],
         refused: ["edit"],
     },
@@ -113,6 +115,10 @@ const CASES = [
             // A booking given to someone else is a new commitment (#1157).
             "reassignBooking",
             "bookVisit",
+            // Confirming a request, and Undo (which may move it back), are
+            // new commitments too (DEC-307).
+            "confirmBooking",
+            "undoBooking",
         ],
     },
     {
@@ -157,6 +163,7 @@ const CASES = [
             "discard",
             "remove",
             "setChargeTiming",
+            "setSiteCard",
             "update",
             "archive",
             "restore",
@@ -174,6 +181,8 @@ const CASES = [
             "pause",
             "resume",
             "keep",
+            // Renew now starts a period: billing, refused while closing.
+            "renew",
             "setCollection",
             "skip",
             "unskip",

@@ -8,7 +8,7 @@ import type {
 } from "@saroh/site-blocks";
 import {
     EditableTextContext,
-    lookOf,
+    fullLookOf,
     lookScope,
     ModulePageTop,
     modulePageTopOf,
@@ -246,7 +246,9 @@ export function DraftPreview({
      * a block may say what is missing ("No photo yet"); a visitor never
      * sees that. Absent is Classic, exactly as before.
      */
-    const look = lookOf(style?.look);
+    // A gym look whole (DEC-317), so its own sections and dress draw here
+    // as they will live; the blocks take its frame from it themselves.
+    const look = fullLookOf(style?.look);
     const vars =
         style && styleOptions
             ? resolveStyleVariables(style, styleOptions)

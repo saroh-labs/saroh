@@ -50,7 +50,8 @@ export async function fillContactPhoneInTx(
             organizationId,
             OR: [{ phone: null }, { phone: "" }],
         },
-        data: { phone },
+        // Typed by the customer: a sign-in never links on it (DEC-319).
+        data: { phone, phoneTrusted: false },
     });
     return count > 0;
 }

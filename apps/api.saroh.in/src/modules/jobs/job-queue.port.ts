@@ -95,17 +95,33 @@ export interface EnqueueJobInput {
  * The worker's lanes: each is its own poll loop, so a slow lane never
  * holds up another. `calendar` takes the Google Calendar jobs
  * (`calendar.*`, #1047 GC-04): a slow Google must not delay a payment
- * webhook or a customer's message; `main` takes every other type.
+ * webhook or a customer's message; `messages` takes the Messages jobs
+ * (`messages.*`, DEC-306), so a burst of WhatsApp webhooks or a broadcast
+ * never queues ahead of a payment; `batches` takes the class batches'
+ * jobs (`batches.*`), so booking every member's days ahead never holds a
+ * payment up either; `main` takes every other type.
  */
-export const JOB_LANES = ["main", "calendar"] as const;
+export const JOB_LANES = ["main", "calendar", "messages", "batches"] as const;
 export type JobLane = (typeof JOB_LANES)[number];
 
 /** The prefix of the types the `calendar` lane runs. */
 export const CALENDAR_LANE_PREFIX = "calendar.";
 
+/** The prefix of the types the `messages` lane runs. */
+export const MESSAGES_LANE_PREFIX = "messages.";
+
+/** The prefix of the types the `batches` lane runs. */
+export const BATCHES_LANE_PREFIX = "batches.";
+
 /** Which lane runs a job of `type`. */
 export const laneOf = (type: string): JobLane =>
-    type.startsWith(CALENDAR_LANE_PREFIX) ? "calendar" : "main";
+    type.startsWith(CALENDAR_LANE_PREFIX)
+        ? "calendar"
+        : type.startsWith(MESSAGES_LANE_PREFIX)
+          ? "messages"
+          : type.startsWith(BATCHES_LANE_PREFIX)
+            ? "batches"
+            : "main";
 
 /** DI token for the {@link JobQueue} port. Inject with `@Inject(JOB_QUEUE)`. */
 export const JOB_QUEUE = Symbol("JOB_QUEUE");
@@ -170,6 +186,11 @@ export const RETRY_SCHEDULES: Readonly<
     // or an outage of hours still lands the booking in Google. Its
     // attempts are `CALENDAR_SYNC_ATTEMPTS` (one more than the schedule).
     "calendar.sync": [1, 5, 15, 60, 240].map((m) => m * MINUTE_MS),
+    // A business's WhatsApp webhook, stored (DEC-306): Meta won't send it
+    // again once we answered 200, so it gets webhook.process's 16 hours.
+    "messages.webhook": [1, 5, 15, 30, 60, 120, 240, 480].map(
+        (m) => m * MINUTE_MS,
+    ),
 };
 
 /**

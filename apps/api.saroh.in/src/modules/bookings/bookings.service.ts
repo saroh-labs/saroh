@@ -1,6 +1,7 @@
 import {
     BadRequestException,
     ConflictException,
+    ForbiddenException,
     Injectable,
     Logger,
     NotFoundException,
@@ -31,7 +32,10 @@ import { takeGoogleChange } from "../calendar-sync/google-changes";
 import { resyncMeetAccess } from "../calendar-sync/meet-access";
 import { googleMeetReady } from "../calendar-sync/meet-ready";
 import { ModuleSetupService } from "../capabilities/setup/module-setup.service";
+import { loadRules } from "../check-in/check-in-settings";
+import { handMarkRefusal } from "../check-in/hand-mark";
 import { redeemPackInTx } from "../class-packs/redeem-pack";
+import { resolveContact } from "../customer-workspace/resolve-contact";
 import { assertBusinessDetails } from "../invoices/business-details";
 import { isGstRate, notGstRateMessage } from "../invoices/gst";
 import { loadPriceTerms } from "../invoices/price-terms";
@@ -51,6 +55,8 @@ import type { PersonDiary } from "./booking-calendar";
 import { groupDiaries } from "./booking-calendar";
 import type { CancelledBooking } from "./booking-cancel";
 import { cancelFoundBooking, sendCancelRefund } from "./booking-cancel";
+import type { PublicCredit } from "./booking-credit";
+import { isClassService, membershipCredit } from "./booking-credit";
 import type { DeskPayment } from "./booking-desk-pay";
 import { takeDeskPaymentInTx } from "./booking-desk-pay";
 import { isExpiredHold } from "./booking-hold";
@@ -59,7 +65,11 @@ import { intakeNoteFor } from "./booking-intake";
 import type { BookingMoney } from "./booking-money";
 import { bookingMoney, bookingPrice, payWords } from "./booking-money";
 import { moveFoundBooking } from "./booking-move";
-import { lockVisitOrderInTx, writeOutcomeInTx } from "./booking-outcome";
+import {
+    lockVisitOrderInTx,
+    notConfirmedRefusal,
+    writeOutcomeInTx,
+} from "./booking-outcome";
 import { bookingPayLinkInTx } from "./booking-pay-link";
 import type { ReassignCandidate } from "./booking-reassign";
 import {
@@ -67,6 +77,15 @@ import {
     reassignCandidates as reassignCandidatesFor,
     requireTeamPerson,
 } from "./booking-reassign";
+import type { UndoAction } from "./booking-request";
+import {
+    assertApprovalWithoutDeposit,
+    assertUndoAction,
+    confirmRequest,
+    moveBackRefused,
+    moveBackTarget,
+    undoOutcome,
+} from "./booking-request";
 import { loadBookingRules } from "./booking-rules";
 import type { AvailableSlot } from "./booking-slots";
 import {
@@ -78,6 +97,7 @@ import {
     toAvailabilityService,
     withPlacesLeft,
 } from "./booking-slots";
+import { categoryOf } from "./class-level";
 import { assertDepositOnPlan } from "./deposit-plan";
 import type { TakeDeskPaymentDto } from "./desk-pay.dto";
 import type { DeskMethod } from "./desk-take";
@@ -118,7 +138,7 @@ import {
     isFreeService,
     toServiceView,
 } from "./service-fields";
-import { businessZone } from "./staff-availability";
+import { businessTimezone, businessZone } from "./staff-availability";
 import type { TreatmentView } from "./treatment-view";
 import { treatmentOf, treatmentOrderSelect } from "./treatment-view";
 import { useMembershipInTx } from "./use-membership";
@@ -422,6 +442,10 @@ export class BookingsService {
         }
         const depositMode = dto.depositMode ?? "NONE";
         assertDepositPriced(dto.priceCents ?? null, depositMode);
+        assertApprovalWithoutDeposit(
+            dto.approveEachBooking ?? false,
+            depositMode,
+        );
         await assertServiceChargeTakes(
             ctx.organizationId,
             dto.priceCents ?? null,
@@ -467,6 +491,9 @@ export class BookingsService {
                     depositMode,
                     showOnBookingPage: dto.showOnBookingPage ?? true,
                     bookableByTeam: dto.bookableByTeam ?? true,
+                    level: dto.level ?? null,
+                    category: categoryOf(dto.category),
+                    approveEachBooking: dto.approveEachBooking ?? false,
                 },
             });
             await recordPrices(
@@ -639,6 +666,22 @@ export class BookingsService {
         }
         if (dto.bookableByTeam !== undefined) {
             data.bookableByTeam = dto.bookableByTeam;
+        }
+        if (dto.level !== undefined) data.level = dto.level;
+        if (dto.category !== undefined) {
+            data.category = categoryOf(dto.category);
+        }
+        if (
+            dto.approveEachBooking !== undefined ||
+            dto.depositMode !== undefined
+        ) {
+            assertApprovalWithoutDeposit(
+                dto.approveEachBooking ?? service.approveEachBooking,
+                dto.depositMode ?? service.depositMode,
+            );
+        }
+        if (dto.approveEachBooking !== undefined) {
+            data.approveEachBooking = dto.approveEachBooking;
         }
         if (service.isSample) {
             // The first edit of a trade starter's sample keeps it (DEC-189):
@@ -1190,13 +1233,22 @@ export class BookingsService {
     ): Promise<Booking> {
         requireBookingPower(ctx, "booking:write");
         const booking = await this.requireOwnedBooking(ctx, bookingId);
+        // The business's "Who can mark people present" (DEC-313).
+        const handRefusal = handMarkRefusal(
+            ctx,
+            await loadRules(prisma, ctx.organizationId),
+            outcome,
+        );
+        if (handRefusal) throw new ForbiddenException(handRefusal);
 
         if (booking.status === "CANCELLED") {
             throw new ConflictException(
                 "This booking was cancelled, which is already how it went.",
             );
         }
-        const refusal = outcomeTooEarly(outcome, booking.startAt, now);
+        const refusal =
+            notConfirmedRefusal(booking.status) ??
+            outcomeTooEarly(outcome, booking.startAt, now);
         if (refusal) throw new ConflictException(refusal);
         if (booking.outcome === outcome) {
             // Already said. Not an error, and not a second history line.
@@ -1208,6 +1260,52 @@ export class BookingsService {
         return prisma.$transaction(async (tx) => {
             await lockVisitOrderInTx(tx, booking.orderId);
             return writeOutcomeInTx(tx, ctx, booking, outcome);
+        });
+    }
+
+    /**
+     * Confirm a booking request (DEC-307): `booking:write`, on a booking the
+     * caller may change. The customer is told it is confirmed.
+     */
+    async confirmBooking(
+        ctx: OrganizationContext,
+        bookingId: string,
+    ): Promise<Booking> {
+        requireBookingPower(ctx, "booking:write");
+        const booking = await this.requireOwnedBooking(ctx, bookingId);
+        return confirmRequest(booking, ctx);
+    }
+
+    /**
+     * Undo until midnight (DEC-307): Came / No-show or Move, done on the
+     * business's day, reversed by someone who could do it (`booking:write`,
+     * and the booking theirs to change). 409 with a plain reason when it
+     * can't be; a Confirm is never undone once written (400).
+     */
+    async undoBooking(
+        ctx: OrganizationContext,
+        bookingId: string,
+        action: UndoAction,
+        now: Date = new Date(),
+    ): Promise<Booking> {
+        assertUndoAction(action);
+        requireBookingPower(ctx, "booking:write");
+        const booking = await this.requireOwnedBooking(ctx, bookingId);
+        const clock = {
+            now,
+            zone: await businessTimezone(prisma, ctx.organizationId),
+        };
+        if (action === "OUTCOME") return undoOutcome(booking, ctx, clock);
+        const back = await moveBackTarget(booking, clock);
+        const service = await this.requireMovableBooking(ctx, booking);
+        return moveFoundBooking(
+            booking,
+            service,
+            back.from,
+            { organizationId: ctx.organizationId, userId: ctx.userId },
+            { audience: "team", undoOf: back },
+        ).catch((err: unknown) => {
+            throw moveBackRefused(err);
         });
     }
 
@@ -1490,6 +1588,50 @@ export class BookingsService {
             );
         }
         return service;
+    }
+
+    /**
+     * The membership the desk can book this class with (DEC-315), as the
+     * site offers it (`membershipCredit`): a plan that includes the class,
+     * unlimited or with a class left in its month. Null for a one-to-one or
+     * a treatment, or for a viewer who can't book with a membership
+     * (`subscription:write`): they book it another way, as before. Booking
+     * with it checks it all again (`useMembershipInTx`).
+     */
+    async deskMembershipCredit(
+        ctx: OrganizationContext,
+        serviceId: string,
+        contactId: string,
+        startAtISO: string,
+    ): Promise<{ credit: PublicCredit | null }> {
+        requireBookingPower(ctx, "booking:write");
+        const startAt = new Date(startAtISO);
+        if (Number.isNaN(startAt.getTime())) {
+            throw new BadRequestException("startAt is not a valid instant");
+        }
+        if (!allows(ctx, "subscription:write")) return { credit: null };
+        const service = await prisma.service.findFirst({
+            where: { id: serviceId, organizationId: ctx.organizationId },
+            select: { id: true, capacity: true, visits: true },
+        });
+        if (!service) throw new NotFoundException("Service not found");
+        if (!isClassService(service) || isTreatment(service)) {
+            return { credit: null };
+        }
+        const contact = await resolveContact(
+            prisma,
+            contactId,
+            ctx.organizationId,
+        );
+        if (!contact || contact.removed) return { credit: null };
+        return {
+            credit: await membershipCredit(
+                prisma,
+                { organizationId: ctx.organizationId, contactId: contact.id },
+                service.id,
+                startAt,
+            ),
+        };
     }
 
     /**
@@ -1817,11 +1959,16 @@ export class BookingsService {
      * needs `invoice:write` as well as `booking:write`. Another business's
      * booking is a 404; a cancelled, unpriced or already paid one a 409.
      */
-    async payLink(
+    /**
+     * Every check {@link payLink} makes before it writes, writing nothing:
+     * who may, the booking, a provider that opens a checkout, the plan and
+     * the business's details. Ask AI's card refuses early with it, in the
+     * words Confirm would give.
+     */
+    async payLinkReady(
         ctx: OrganizationContext,
         bookingId: string,
-        now: Date = new Date(),
-    ): Promise<{ token: string }> {
+    ): Promise<void> {
         requireBookingPower(ctx, "booking:write");
         requireBookingPower(
             ctx,
@@ -1849,6 +1996,14 @@ export class BookingsService {
         // The link issues the booking's invoice: the business details
         // first (DEC-068).
         await assertBusinessDetails(prisma, ctx.organizationId);
+    }
+
+    async payLink(
+        ctx: OrganizationContext,
+        bookingId: string,
+        now: Date = new Date(),
+    ): Promise<{ token: string }> {
+        await this.payLinkReady(ctx, bookingId);
         const { token } = await prisma.$transaction((tx) =>
             bookingPayLinkInTx(tx, {
                 organizationId: ctx.organizationId,

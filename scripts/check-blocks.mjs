@@ -107,7 +107,13 @@ async function* walk(dir) {
         const full = join(dir, entry.name);
         if (entry.isDirectory()) {
             if (
-                ["node_modules", ".next", ".open-next", "dist", ".turbo"].includes(entry.name)
+                [
+                    "node_modules",
+                    ".next",
+                    ".open-next",
+                    "dist",
+                    ".turbo",
+                ].includes(entry.name)
             )
                 continue;
             yield* walk(full);
@@ -157,6 +163,13 @@ const SITE_LAYER_ALLOWED = new Set([
     // The review page a customer reaches from an invitation email.
     "apps/saroh.app/components/review-form.tsx",
     "apps/saroh.app/app/review/[token]/page.tsx",
+    // A business email's "Stop these emails" page (DEC-305): same category,
+    // in the business's palette, drawing no block.
+    "apps/saroh.app/app/stop/[token]/page.tsx",
+    "apps/saroh.app/components/email-stop-form.tsx",
+    // Website chat's button and panel (WA13, DEC-306 U12): a Saroh surface on
+    // every live page, in the business's palette, drawing no block.
+    "apps/saroh.app/components/site-chat.tsx",
     // The invoice pay page a customer reaches from a pay link (ADR-007, U13).
     // Same category as the review page: a Saroh surface in the business's
     // palette, drawing no block. Its Pay and payment states are the
@@ -261,6 +274,12 @@ const SITE_LAYER_ALLOWED = new Set([
     // It draws no block; a card from the business is the package's own
     // classes (POST_EMBED_CARD).
     "apps/app.saroh.in/components/sites/posts/editor/writing-surface.tsx",
+    // The check-in poster and the scan page's preview (DEC-313: "in the
+    // business's look, never Saroh's"): a printed sheet and a sketch of a
+    // Saroh page on the business's site, in its palette. Neither draws a
+    // block; the live scan page is the package's own (`CheckInScan`).
+    "apps/app.saroh.in/components/bookings/check-in/poster-art.tsx",
+    "apps/app.saroh.in/components/bookings/check-in/scan-page-preview.tsx",
     "apps/app.saroh.in/components/sites/posts/phone/phone-surface.tsx",
     // A reviewer reads the same post on that page ground (U17): the
     // writing surface's read-only twin, in the site's ink.

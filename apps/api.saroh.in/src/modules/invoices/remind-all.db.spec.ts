@@ -26,6 +26,7 @@ import { ForbiddenException } from "@nestjs/common";
 import { prisma } from "@saroh/database";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
+import { DateTime } from "luxon";
 
 import { giveBusinessDetails } from "../../../test/business-details";
 import type { OrganizationContext } from "../../common/types/organization-context";
@@ -140,7 +141,7 @@ async function remindedAgo(
             status: "SENT",
             invoiceId,
             template: "INVOICE_REMINDER",
-            createdAt: new Date(Date.now() - daysAgo * DAY - 60_000),
+            createdAt: new Date(Date.now() - daysAgo * DAY),
         },
     });
 }
@@ -176,6 +177,33 @@ const PEOPLE = [
 ] as const;
 
 describe("Remind all (real database)", () => {
+    // "Reminded 2 days ago" counts calendar days in India: at midday there,
+    // no test can start on one day and end on the next.
+    beforeAll(() => {
+        jest.useFakeTimers({
+            now: DateTime.now()
+                .setZone("Asia/Kolkata")
+                .set({ hour: 12 })
+                .toJSDate(),
+            advanceTimers: true,
+            doNotFake: [
+                "hrtime",
+                "nextTick",
+                "performance",
+                "queueMicrotask",
+                "setImmediate",
+                "clearImmediate",
+                "setInterval",
+                "clearInterval",
+                "setTimeout",
+                "clearTimeout",
+            ],
+        });
+    });
+    afterAll(() => {
+        jest.useRealTimers();
+    });
+
     it("10 overdue, 3 reminded 2 days ago: 7 go, 3 wait and are named", async () => {
         const rye = await business("Rye & Co.");
         const ids: string[] = [];
@@ -290,7 +318,7 @@ describe("Remind all (real database)", () => {
                 invoiceId: id,
                 channel: "WHATSAPP",
                 kind: "REMINDER",
-                createdAt: new Date(Date.now() - 2 * DAY - 60_000),
+                createdAt: new Date(Date.now() - 2 * DAY),
             },
         });
         const preview = await reminders.preview(rye, await ask(rye));

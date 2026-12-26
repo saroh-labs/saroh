@@ -39,6 +39,8 @@ const HOLD_AWARE: Record<string, string> = {
         "Keeps a held business's disconnected Google accounts (the address and the ids of the events Saroh left in Google) past the 30 days, until the hold lifts.",
     "media/pending-upload-sweep.job.ts":
         "Leaves a held business's unconfirmed uploads out of the read and of the delete.",
+    "messages/webhook/inbox-retention.job.ts":
+        "Leaves a held business's stored WhatsApp webhook changes out of the delete.",
 };
 
 /**

@@ -518,7 +518,7 @@ Unless an entry says otherwise, its status is **Proposed — requires audit revi
 
 ## DEC-049 A site account links to an existing contact only when that contact's email is verified
 
-**Status: Accepted — 2026-09-27** — amends DEC-037 and [ADR-011](./adr/ADR-011-customer-accounts-on-merchant-sites.md) "An account is a Contact" · round-2 plan A (A4)
+**Status: Accepted — 2026-09-27** — amends DEC-037 and [ADR-011](./adr/ADR-011-customer-accounts-on-merchant-sites.md) "An account is a Contact" · round-2 plan A (A4) · **amended by DEC-319 (2026-12-22)**: the sign-in code is the proof, so the one contact holding the email is linked at once, verified or not
 
 - Context: DEC-037 linked a first sign-in to the one contact with the same email. A contact's email is typed by staff, imported, or entered by anyone in today's anonymous booking page or a form, so nobody has proven it. Whoever reads a mistyped, shared or recycled inbox would have opened that contact's bookings, invoices, plan and, at a clinic, treatment history. And because a contact's email is required and unique per business, the old "zero or several matches → a new contact with that email" branch could not be built.
 - Decision: **a site account links to an existing contact only when that contact's email is verified.** Verified means it was proven before: by an earlier sign-in code for it, or by a confirmation of an online order or booking the contact made with it, sent to that address through the business's email provider. Staff confirming a merge that keeps the account's email also verifies it; a staff edit of the email, or "This isn't them", clears it. Otherwise the online customer gets a **separate contact**, and the pair is suggested for staff to merge (DEC-042). **The verified email lives on the account; the separate contact cannot take it** (the email is unique per business), so its email field holds a reserved, undeliverable placeholder (`account+<contactId>@account.invalid`, from the same family a merge's tombstone and privacy removal use, all built and recognised by one helper plan A owns), until staff merge the two. A new email that no contact holds makes a contact with that email, verified.
@@ -1150,7 +1150,7 @@ Unless an entry says otherwise, its status is **Proposed — requires audit revi
 
 ## DEC-097 Possible duplicate contacts are offered to staff to merge, never merged automatically
 
-**Status: Accepted — 2026-10-07** · user · keeps DEC-049 · from the UX audit (UX-013)
+**Status: Accepted — 2026-10-07** · user · keeps DEC-049 · from the UX audit (UX-013) · DEC-049 is amended by DEC-319 (2026-12-22); "never merged automatically" stands
 
 - Context: a customer signing in on a merchant site gets a separate contact unless the existing contact's email was already verified (DEC-049). The audit saw duplicates as a bug.
 - Decision: DEC-049 stands, for safety: a shared or mistyped inbox must not open someone else's history. Staff see "This may be the same person" with a merge action on both contacts, and merging is their choice (ADR-011: nothing merges silently).
@@ -1166,7 +1166,7 @@ Unless an entry says otherwise, its status is **Proposed — requires audit revi
 
 ## DEC-099 Custom roles are a Pro feature; class packs aren't offered yet
 
-**Status: Accepted — 2026-10-07** · user · from the UX audit
+**Status: Accepted — 2026-10-07** · user · from the UX audit · **amended by DEC-320 (2026-12-22)**: class packs are offered again; the Custom roles rule stands
 
 - Decision:
     - Custom roles are included on Pro only. Free and Grow can't create them or give a role permissions beyond the built-in ones (taking permissions away is never blocked).
@@ -3184,7 +3184,7 @@ Also decided 9 Oct (#886): each admin console deploys only its own environment; 
     - **Where it lives (owner, 21 Nov):** at the desk Ask AI is a tab of the editors' right column, Edit · Ask AI, not a sheet over the page. The section toolbar's and the post format bar's Ask AI, the tab and ⌘J open it; with a section chosen it is about that section, otherwise the page or the post. The conversation is held by the editor layout, so switching tabs keeps it. The column drags from 320 to half the window, each tab's width remembered under its own key. The desk top bar and the post rail no longer carry Ask AI; the phone keeps its button and the full-screen sheet. Desk · Tablet · Phone and the zoom moved from More to the canvas bar (a reader may use them), and Redo sits beside Undo.
     - **Now and New (a narrow first cut of U42/U43):** one draft tool, `edit_section`, changes a section's heading, the line under it or its main button's words, through the MCP tool of the same name and the editor's own draft save (`section:write`; never a Reviewer, never live). The card names the section, shows Now and New with the changed words marked and what it is based on, then Apply and Not now; Apply says "Saved · goes live when you publish" and Undo puts the old words back. The open editor reads its draft again.
     - **Check this is the server's:** facts in the new words the business never gave (a price not in Services, an offer or percentage not in Discounts, a time not in its hours, "free", a phone number, a number with a claim such as "20 years", none of them on the page now) are marked on the card; Apply stays off until each is ticked, and Confirm refuses while any is unconfirmed. The person's own question doesn't count as giving a fact: they confirm it on the card.
-- Consequences: other section fields, pictures, adding, moving or removing sections, pages and settings stay out of Ask AI; a post can't be read by Ask AI (no post read tool). Editing a flagged fact on the card, rather than confirming it, is left for the full U43.
+- Consequences: other section fields, pictures, adding, moving or removing sections, pages and settings stay out of Ask AI; a post can't be read by Ask AI (no post read tool; amended by DEC-322). Editing a flagged fact on the card, rather than confirming it, is left for the full U43.
 
 ## DEC-239 A yearly offer price per plan; the launch coupon doesn't stack on it
 
@@ -3899,3 +3899,243 @@ yearly offer price
 - **"Already booked" per account (C1-2).** `GET /public/site-accounts/bookings/mine` is limited per signed-in account as well as per visitor address, `OWN_STARTS_PER_MINUTE` = 30 a minute each, so changing the relayed address doesn't lift it.
 - **The sign-in wait (F3-4).** accounts.saroh.in keeps the server's `X-Retry-After` as it is (no 10-minute clamp). Past an hour the code step shows "Try again tomorrow" in place of the countdown, with Resend shut.
 - Rules: `apps/api.saroh.in/src/common/mailbox-key.ts`, `common/auth/code-mail-limits.ts`, `modules/site-accounts/email-change.service.ts`, `modules/enquiry/enquiry.service.ts`, `modules/site-accounts/account-bookings.controller.ts`; `apps/accounts.saroh.in/lib/sign-in-code.ts` (`waitFromServer`, `resendLabel`); `packages/site-blocks/src/blocks/enquiry.tsx`.
+
+## DEC-303 Emails is its own module: branded customer emails, a list like Website's pages, and an editor like the website editor
+
+**Status: Accepted — 2026-12-16** · owner (16 Dec 2026, after the "Branded emails" designs) · [ADR-012](adr/ADR-012-branded-customer-emails.md)
+
+- Context: customer emails are inline HTML with only the business's name; nobody can change their words; business sends have no display name or reply-to.
+- Decision: one email frame for every email (a business's brand on its customers' emails, Saroh's on Saroh's). **Emails** is a module (`EMAILS`, no dependency). When on, it sits under Online in the menu and opens an area built like the Website area: the email list grouped by what the customer is doing, with each email's switch (or "Always on"), wording and last change; a Look page shared by every email; From and replies. Each email opens in an editor built like the website editor: blocks on the left with locked blocks (invoice details, pay buttons), the email in the middle, Content and Style on the right, details as chips, Send test (to the signed-in person only) and Publish (next sends only).
+- While the module is off: no menu item, emails use the frame with the business's logo and colour, and the "Emails to your customers" switches stay in Settings › Integrations. When it's on, the switches move to Emails and Integrations keeps only the email service.
+- No email service connected: everything can be edited; nothing reaches customers until one is connected, said once at the top.
+- Sign-in codes: Saroh sends them until the business connects its own service ("Sent by Saroh", words fixed); after that they go through the business's service with its words, and Saroh's email sends a code whose send failed.
+- Reading needs `message:read`; changing needs `comms:manage`.
+- Not chosen: giving the existing `COMMUNICATIONS` module the menu item (it needs Leads and mixes WhatsApp); a settings section; a form-only editor.
+
+## DEC-304 Email marketing is a separate Saroh tool, planned later
+
+**Status: Accepted — 2026-12-16** · owner (16 Dec 2026)
+
+- Decision: campaigns, lists, segments and a free drag-and-drop email editor are a separate Saroh tool, planned and designed on their own (its own canvas), not part of the Emails module (DEC-303).
+- Build our own. Notifuse is a reference for ideas only: from v40 it is BSL 1.1 (a paid key for more than three workspaces and for white-label). MIT email-builder libraries may be used where they fit.
+
+## DEC-305 Switchable customer emails can be stopped; every business email says why it came
+
+**Status: Accepted — 2026-12-17** · owner (17 Dec 2026)
+
+- Decision: every email a business sends its customers carries one quiet footer line saying why it came ("You're getting this because you booked with Prana Yoga Studio."), worded per message kind beside the kinds (`customer-emails/reasons.ts`); the app's previews draw the same line.
+- Switchable emails (the rows with a switch in Emails: course, delivery, back in stock, renewal invoices, failed autopay, refunds, overdue reminders, memberships, team replies, enquiry replies) carry "Stop these emails" and RFC 8058 one-click `List-Unsubscribe` headers. A customer stops one kind from one business; the send is then written SUPPRESSED with reason STOPPED. Always-on emails (sign-in codes, booking confirmations, order steps, invoices) have no stop: the customer asked for them.
+- The link is a signed token (HMAC under `EMAIL_STOP_SECRET`) naming the business, the message and the kind, never the address. The stop page lives on the renderer's own address (`/stop/<token>`) in the business's site theme, as the review page does: an email names no site, and a business may have none. One-click posts go to the API (`/public/email-stops/<token>`); GET never changes anything.
+
+## DEC-310 Home adds the money and tasks cards (B + C) and keeps everything DEC-171 built
+
+**Status: Accepted — 2026-12-19** · owner (18 Dec: Home = B + C, payments recorded in Saroh only; 19 Dec: "don't remove anything but add what should be added", "add the new one", "keep the role based access"). Designs: AI canvas, Final designs page (Home desk, phone, states).
+
+- **Nothing is taken away.** The tiles, the grouped Needs you with its inline actions, Today, How it's going, the phone sheets and the 10-second hold stay. A piece changes only where the new cards need it to.
+- **Added on Home:** a **Money in this week** card (this week against last week day by day, today so far against the same weekday last week, the usual bill against the 4 weeks before, and how many payments, online and at the place); **How you were paid this week** (online against at the place); an **Owed to you** card (total, bills, not due / 1–30 / 30+ days late, Remind all); **Needs you** ranked across kinds (late money first, then people waiting), with kind chips, a Today / This week split and the not-urgent rows folded; **How it's going** adds the 4 weeks against the 4 before, the share booked online and the customers who came back.
+- **Comparisons.** The new cards compare this calendar week with last week's same days and the last 4 weeks with the 4 before. The places DEC-171 gave "the last 7 days against the 7 before" keep it.
+- **Money is what Saroh records**: sales made and payments recorded in Saroh. Saroh has no payout data, so Home never says what is coming to the bank.
+- **Access is unchanged.** The API decides every figure and row: no money without `payment:read` (DEC-098), staff see their own work, a Reviewer keeps today's view of the sites granted to them. A board showing a role more than its access allows is not built.
+- **Later, each its own decision:** booking requests with Confirm, Snooze and a "done today" count, Reorder, Send prices, and Undo until midnight on records.
+- Ask AI and the MCP show actions as cards in style A (owner, 18 Dec); whether plan, record and step cards (A + C + D) replace it is still open.
+
+## DEC-307 Home's second batch: booking requests, Snooze, done today, Reorder, Send prices and Undo until midnight
+
+**Status: Accepted — 2026-12-20** · owner ("yes please" to the six defaults, 19–20 Dec), after DEC-310.
+
+- **Booking requests.** A service can be set to "I approve each booking". Its bookings wait as requests on Needs you with Confirm or Turn down, and the customer is told either way. Services without the setting book as today.
+- **Snooze** ("till tomorrow") hides a row until the next morning, for the person who snoozed it only. Late money can't be snoozed.
+- **Done today.** "N of M done today" counts the Home actions finished today, with a list of what was done under it.
+- **Reorder** opens the product's stock page ready to record stock coming in. Saroh has no suppliers or purchase orders, so nothing is ordered.
+- **Send prices** drafts a reply to the enquiry with the services' names and prices, which the person checks before sending.
+- **Undo until midnight** for Came / No-show and Move, from the toast or the done-today list. Messages keep the 10-second stop: a sent message can't be unsent.
+- **Amended 20 Dec (owner).** A request tells the customer at once, through the same path and channel rules as the other booking notices (always on, like a confirmation): "We've got your request for ‹service› on ‹date, time›. ‹Business› will confirm it soon." The team gets it as the usual new-booking alert, same recipients, same switch and same role rules: "‹Customer› asked for ‹service› on ‹date, time›. Confirm or turn it down on Home.", opening Home. "Confirmed" goes once, on Confirm; a request confirmed or turned down before its notice goes says nothing of the request. **Confirm is held 10 seconds** before it is written, with Undo only during the hold; once written there is no undo (the API refuses `CONFIRM` with a 400): cancel the booking instead.
+- Access is unchanged: every action keeps its existing role check, and the API re-checks on undo.
+
+## DEC-308 Ask AI and the AI apps act through Saroh's own cards; Home's request follow-ups
+
+**Status: Accepted — 2026-12-20** · owner, after DEC-310/307 and the 18 Dec AI cards pick (style A).
+
+- **One set of cards, style A.** Ask AI in the app and the AI apps (Claude, ChatGPT, through MCP Apps) show the same Saroh-built cards, from typed results the API returns, never from model text (DEC-220). No paid component kits: the cards are built from `@saroh/ui`.
+- **Every write is a confirm card.** A write asked for in chat (book, move, cancel, remind, add a member…) is shown as a card first; nothing is saved until the person presses Confirm. The API re-checks the person's role on Confirm. A client that can't show cards gets the same confirm step in text.
+- **"Add members" is two actions:** invite someone to the team (owners and admins only) and add a customer to a membership plan.
+- **The emails these actions send** sit in the Emails list like every other customer email: booking request received, turned down and turned down because no one answered in time, plus the "an AI app made a change" notice to owners.
+- **Requests expire.** A request nobody confirms is turned down when its time arrives, and the customer is told. Turning down a course request cancels its order. The customer's account shows a request as "Requested".
+- **Amended 20 Dec (owner).** Ask AI's new house rules and draft tools ship with this batch; the DEC-220 quality read is done on development after deploy. A team invite can be drafted from Ask AI **and** from Claude and ChatGPT (owners and admins only, re-checked on Confirm). **Website edits from AI apps also wait for Confirm**: a section, page, image or settings change from Claude or ChatGPT is a draft card first, and only Confirm writes it to the site draft (publishing still goes through the publish review, DEC-215). The Home choices made in the build (a separate "turned down" email; older open orders under This week or Later) stand; Home's next design replaces them where it differs.
+- **Amended 21 Dec (owner: "have proper state management").** A draft's state is stored and every card draws from it, in Ask AI, in the AI apps' cards and in their text: waiting → saving (one Confirm takes it, atomically) → done or failed; also expired and refused (role, scope, changed since). Done keeps what the write did in its own words, with its counts and the values the person needs (a pay link to copy, whether an invitation's email went). Failed says why; Try again is offered only when nothing was written. A second Confirm answers the stored outcome and never runs again. A reload of an Ask AI conversation shows each card as it stands.
+- **Amended 22 Dec (owner).** A team invite drafted in Claude or ChatGPT is finished in the Saroh app: the AI's card links to Team, where the invite sheet opens filled in with the email and role and what the role can do; only Send invite there sends it. `confirm_change` never sends an AI app's invite.
+
+## DEC-306 Messages: a business's own WhatsApp in a shared inbox, its own module
+
+**Status: Accepted — 2026-12-17** · owner (17 Dec 2026, after the WhatsApp designs) · amends DEC-197 and DEC-174
+
+- Decision: **Messages** is a module (`MESSAGES`, no dependency, rollout flag `MODULE_MESSAGES` off by default). When on, "Messages" sits in Today right after Bookings (DEC-262). One menu item holds the inbox, broadcasts, templates, automatic messages, channels and settings. Not on `COMMUNICATIONS`: it needs CRM and Leads (the reasoning of DEC-303).
+- A business connects its own WhatsApp number now (amends DEC-197), through Meta's Embedded Signup, and WhatsApp customer notices no longer wait (amends DEC-174). Saroh's own number for codes is unchanged (DEC-213).
+- Broadcasts go on the standard Cloud API behind a `MarketingSender` port; moving to Meta's Marketing Messages API later swaps the adapter and nothing else.
+- Permissions reuse what exists: `message:read` reads, `message:write` replies, assigns and writes notes, `comms:manage` connects, makes templates, sends broadcasts and changes settings, `consent:read|write` for consent. No new action.
+- Nothing business-started goes on WhatsApp without the customer's yes (`Consent` WHATSAPP GRANTED). Meta's Stop on an offer turns off only `WHATSAPP_MARKETING`.
+- Someone who writes in is not made a customer: a conversation links to a customer only on an exact phone number or an exact verified email; otherwise it asks "Who is this?".
+- The channel table is `MessageChannel`: `MessagingChannel` is already the enum Saroh's own sends use. Channel tokens are sealed on the `MESSAGING_ENC_KEY` ring.
+- No plan limit: Meta bills the business for its messages, and Saroh adds nothing.
+- Not chosen: a menu item per channel; auto-creating customers from unknown numbers; building on the old `CommunicationProvider` WhatsApp row, which stays for the manual developer path.
+
+## DEC-309 Every customer email can be edited, and Saroh's own emails take the boards' look
+
+**Status: Accepted — 2026-12-20** · owner (20 Dec 2026) · amends DEC-303
+
+- Decision: every email a business sends its customers can be edited in Emails, not only the invoice family. Each one starts from Saroh's words as blocks (`customer-emails/defaults.ts`, `notice-defaults.ts`). A sentence that changes by case (who moved a booking, a refund's wording) is one detail the business can keep, move or delete but not reword inside, so an edited email still says the right thing in every case. A link is its words plus a button. A secret link (pay, stop, set up autopay, review) is a locked button that can't be removed or pointed elsewhere. Unpublished, today's words go out unchanged.
+- The site sign-in code keeps its rule: Saroh's fixed words while Saroh sends it, the business's own once its email service does.
+- Saroh's own emails (codes, invites, billing, notices) are drawn from the Branded emails boards EM1 to EM4: the mark sent inline, the code box, ink buttons, a details table where the board has one, and a footer saying why it came, Saroh · Help · Privacy, and "Saroh by Virashi Softwares LLP" with its registered office.
+- Not chosen: keeping most emails look-only until each kind was designed one by one.
+
+## DEC-311 A gym's setup turns on what a gym needs
+
+**Status: Accepted — 2026-12-21** · owner (20 and 21 Dec 2026) · amends DEC-130
+
+- Decision (owner): "when a gym owner signups, we turn on the required modules we should enable - for example class packs, subscriptions, products, website etc, whatever they would need, and then they can decide what to turn off"; on the proposed set, "yes, I think we should enable these modules".
+- When the type of place is Gym (trade `GYM`, DEC-216), setup's Create turns on, whatever the first goal: **Contacts, Bookings (with the gym samples, DEC-189), Payments (memberships and subscriptions), Class packs, Website, Sell (products) and Emails**, each with its defaults and no second sheet (DEC-130, DEC-212). The owner turns any of them off in Settings › Modules.
+- Left off: **Messages**, which is no use until the business connects its own WhatsApp; **Courses**, **Automations** and **Social**, extras the owner turns on later.
+- The first goal still decides where setup lands. With "Decide later", the gym's modules still turn on and setup lands on Home.
+- What isn't on offer to this business (not rolled out, not on its plan, already on, or the person can't turn it on or what it needs) is skipped without a word. A module whose defaults have a problem, or whose turn-on fails, is skipped and named once: "Sell didn't turn on. You can turn it on from Settings › Modules." It never stops the others.
+- Only Gym has a set. A salon, any other trade and no trade are unchanged.
+- Rules: `apps/app.saroh.in/lib/modules/first-goal.ts` (`GYM_BUNDLE`, `startGym`), `apps/app.saroh.in/lib/organizations/setup-steps.ts` (`tradeSent`).
+
+## DEC-312 Gym gaps: each business chooses, our picks are the defaults
+
+**Status: Accepted — 2026-12-21** · owner (21 Dec 2026)
+
+- Decision (owner): "the users should see the options to configure what and how they like to use the QR or other items, this lets them have control over what they would like to show to their own users"; then, on the recommended variants, "lets go with your suggestions, and build all the gaps + all the templates we designed".
+- Every open question on check-in, reminders, batches and the member account becomes a per-business setting. Our recommended answer is the default and is tagged Recommended; a business that changes nothing gets the designs as drawn. Owner and Admin change them; Staff see them read-only.
+- Check-in, Reminders and Batches live together under Bookings (tabs Batches · Reminders · Check-in). What members see in their site account lives under Website.
+- The designs are the Final designs page of the gyms canvas; the build follows them.
+
+## DEC-313 QR check-in and visits
+
+**Status: Accepted — 2026-12-21** · owner (21 Dec 2026) · under DEC-312
+
+- Members check in by scanning the gym's desk QR poster with their own phone (first time: a phone code), or staff check them in by hand on Today. A member's own code and a tablet kiosk are further ways the business can turn on. At least one way stays on.
+- Defaults: a scan also marks a class the member booked that starts within 60 minutes or started up to 15 minutes ago (Came); otherwise it saves a gym visit. All staff with Bookings can mark people present, and each mark says who made it. A visit never uses a credit; joining a class at the door is a booking and uses one as any booking does. No email to the member per check-in; the owner hears about problems in the app. An ended membership is let in and flagged. Each is a setting.
+- The business shapes the poster (style, size, headline, help lines, what shows) and the page after a scan (greeting, today's class, days left, visits this month, a message); both are in the business's look, never Saroh's.
+
+## DEC-314 Reminders before bookings, with WhatsApp copies
+
+**Status: Accepted — 2026-12-21** · owner (21 Dec 2026) · under DEC-312
+
+- Two reminders: a day before and 2 hours before, each its own switch and editable email; on for gyms through setup (DEC-311). Sending hours 7 am to 9 pm; once per booking; skipped for cancelled, moved, marked or late-made bookings.
+- Move and Cancel open straight from the reminder by default (a signed link for that one booking, ending when it starts; the change is a button press, never on open); the business can require a sign-in code instead. Free to move or cancel until 12 hours before by default, then "Free up my place anyway". What a reminder shows and email, WhatsApp or both per message are settings.
+- WhatsApp copies go through Messages (DEC-306) when the business has connected its own number, with I'm coming / Can't make it replies. Fee-due WhatsApp goes with the invoice reminders.
+
+## DEC-315 Batches, and memberships that include classes
+
+**Status: Accepted — 2026-12-21** · owner (21 Dec 2026) · under DEC-312
+
+- A batch (a named weekly class, for example Morning strength Mon to Fri) is its own record with who joined, their days and start week; real bookings are made a rolling 2 weeks ahead, so seats, check-in and reminders work on them unchanged.
+- The site shows each batch once as a card (places left, days, time); joining is one sheet. The app adds a Batches tab under Bookings; existing bookings stay as they are.
+- A membership plan says which classes it includes (none, every class, or chosen classes and batches). A plan that includes classes with no monthly limit is unlimited: its bookings are "Included in your membership". This fixes unlimited memberships being skipped at booking. Plans are not backfilled without the owner's go.
+- Defaults (settings): places left always shown, drop-in price shown to visitors, members can pick their days, joins don't need approval, class packs pay for the next classes, free to skip until 12 hours before.
+- When a place frees up (owner, 21 Dec 2026: "should be set by the merchant, default can be show"): a Batch setting, per-batch override like the others. Recommended: email the next person (BATCH_PLACE_OFFER, editable in Emails) and hold the place for 12 hours; they take it from their account's Bookings, and when the hold ends unanswered the `batches.offer` job offers it to the next person. Or: add the next person straight away, as before.
+
+## DEC-316 One customer page, and what members see in their account
+
+**Status: Accepted — 2026-12-21** · owner (21 Dec 2026) · under DEC-312
+
+- The rail's Customers opens one page per person (/contacts/[id]) for everyone: a status header, a timeline a month at a time (bookings, visits, waitlist, moves, orders, invoices, memberships, packs, notes) and a side column with what's coming up and money.
+- Store customers are linked to a contact (email, else phone, else a new contact); an order with only a phone links by phone when exactly one contact matches. Never link on a name, never merge automatically.
+    - Built (U5): `customer-workspace/link-store-customer.ts` runs at payment and in the one-off backfill `cli/customer-links.ts`; `CustomerIdentityLink.matchedOn` (EMAIL, PHONE, or null for a new contact or a staff pick) is what the timeline reads for "matched by her phone number". This supersedes #120's "an email or phone only suggests" and DEC-055's per-storefront "link customers who share an email" switch, which no longer changes anything. DEC-049 still holds: a contact signing in on the site takes an email link only when its email is verified, and a phone link only when its account proved that phone; otherwise the pair is left for staff. Phones compare as `duplicates.ts` `normalisePhone` (India's +91, 0091 and trunk 0 read alike). At the desk a phone two contacts share keeps the order a walk-in, and "Link to a customer" on the order (`order:edit`, audited) fixes it by hand; New order starts with "Who is it for?" and allows "No one, walk-in" with no name.
+- On the business's site, the member account shows membership, bookings, visits, class pack balance and invoices with Pay; the business turns each off except bookings. Staff notes and staff marks are never shown to members.
+- Renew now (owner, 21 Dec 2026: "yes we can have"): an ending or ended membership gets Renew now on the customer page's side panel and the member's Plan tab. The confirm says the plan, the period it pays for and the amount. Ending: kept, and its next period invoiced now through the subscription's own invoicing (the renewal day then finds it invoiced). When the member presses it on the site, it is kept only once that invoice is paid (amended 26 Dec 2026, release security review: opening the pay page and leaving used to undo an end the business had booked); never paid, it ends on its day and the invoice is voided, or credited for a GST-registered business. Ended: a new subscription on the same plan from today, at the plan's price now, while the plan is on sale. On the site an ended one starts only once it is paid, through the same join sheet as a new member (amended 25 Dec 2026, release security review: it used to start before the money was in). At the desk it starts at once, as before. The invoice goes out as a renewal's does; on the site the member is sent to its pay link. Desk: Owner or Admin with `subscription:write` and `invoice:write`; Staff see it greyed with the reason. Pressed twice, nothing is made twice. App-only, not an Ask AI or MCP action: it takes money.
+
+## DEC-317 Five gym looks for merchant sites, with motion
+
+**Status: Accepted — 2026-12-21** · owner (20 and 21 Dec 2026) · amends DEC-172 for these looks
+
+- Decision (owner): templates "bold, and energetic, unique, premium, feel, with images", "5 template designs", "add interactions like hover and animations wherever possible", "will use the same APIs as earlier we have".
+- Five looks (Ironworks, Ring, Flow, Pulse, Club) built as site templates on the existing site blocks and APIs, never Saroh's brand.
+- These looks may use hover states and entrance motion beyond DEC-172's single fade; all motion stops under prefers-reduced-motion and never delays content or input.
+- Photos need a confirmed licence before a look ships.
+- Photos (owner, 22 Dec 2026: "we should get the photos from unsplash for free"): each look's photo slots start with free-licence Unsplash photos (never Unsplash+), copied to Saroh's media host (`media.saroh.io/demo/`, owner 22 Dec: "we can copy those images", so visitors never load them from Unsplash) and credited to their photographers in `packages/templates/src/templates/gym-look-photos.ts`; each slot keeps its brief as the editor's hint. For these looks this replaces DEC-295's "a live site draws nothing until the owner adds a picture".
+- All five open on the full-bleed photo hero, as the boards draw them (22 Dec 2026). Under a gym look its wash is the hero's own colours (`--site-hero-bg` under `--site-hero-fg`), not the page's ink, which on the dark gym pages laid a pale fog over the photo; Classic and the other looks are unchanged (classic-pin). Ironworks, Ring and Pulse lose the Answer hero's next-class panel for it.
+- Owner asked the gym looks be usable (22 Dec 2026); they carry their look without the SITE_LOOKS switch: a site made from, or switched to, a gym look's template is in that look whatever the flag says (`templateOwnLook`, `site-looks.ts`); the other looks keep the flag.
+- The discipline strip (owner, 22 Dec 2026: "this should scroll automatically"): the strip of disciplines scrolls on its own, pauses on hover and on keyboard focus, and stands still under prefers-reduced-motion.
+- Owner, 22 Dec 2026: "gym templates are custom components that match the boards exactly". Each gym look draws its sections with its own components (`packages/site-blocks/src/looks/`), built to the Final designs boards, on the same public reads; they are not the shared blocks restyled.
+
+## DEC-318 Data the gym sites draw
+
+**Status: Accepted — 2026-12-22** · owner (22 Dec 2026: "yes") · under DEC-317
+
+- Context: the gym boards draw things Saroh kept nowhere: a list of what each membership includes, a "Most members pick this" mark, a class's level and discipline, and the coach's photo beside a class.
+- Decision: the business types them once, where it already edits that record, and the public reads serve them.
+    - **A membership plan** carries up to 8 short lines of what it includes (80 characters each) and one "Most members pick this" mark per business: marking a plan takes the mark off any other. Edited in the plan editor's "On your website" section and saved straight onto the plan with Undo, not through its draft, as "Classes it includes" is: they change no price and no terms. The public plans read serves `features` and `highlighted`; `mostChosen` stays the member count's fact, and the two are never mixed.
+    - **A class** (a service more than one person books) carries a level (Beginner, Intermediate, Advanced, All levels, or not said) and a discipline in the business's own words (40 characters, "Strength"). Edited with "What to tell customers" in the service editor. The services, booking page, timetable and batches reads serve `level` and `category`. Services had no category before this; a one-to-one has neither.
+    - **A coach's photo** is the profile photo Team already keeps (`StaffMember.photoMediaId`, 23 Nov 2026): no new field. The timetable and batches reads serve its public address as `staffPhotoUrl`, beside the display name (ADR-008: never more than the name and the photo they chose to show). Our team sections already read the same photo.
+- Every field is added beside the rest, so an older site reads what it always did. None is a marketing claim of Saroh's: they are the business's own words on its own site.
+- Migration: `SubscriptionPlan.features`, `SubscriptionPlan.highlighted`, `Service.level` (CHECKed), `Service.category`; additive, nothing backfilled.
+- App-only for now, not Ask AI or MCP actions: they dress a site the owner is looking at. The `update_service` tool does not take level or discipline yet.
+- Added 22 Dec 2026: **a batch** may carry a short description in the business's own words, typed on the batch's sheet. The public batches read serves it and the gym looks show it on the batch's card. Migration `20270325090900_batch_description` (`ClassBatch.description`, 140 characters at most); additive, nothing backfilled.
+
+## DEC-319 A sign-in links the member to the customer its code proves
+
+**Status: Accepted — 2026-12-22** · owner (22 Dec 2026) · amends DEC-049 (and DEC-097's "keeps DEC-049"); DEC-316's linking rules for store customers are unchanged
+
+- Context: DEC-049 linked a site account to an existing contact only when that contact's email had been verified before. At launch no contact is, so every member a gym already knew appeared twice after their first sign-in and saw none of their membership until staff merged the pair.
+- Decision (owner, on linking a member to their record at sign-in: "yes, if it already has their email, we can ask them to verify details and link?"): **the sign-in code is the verification.** The member has just proved the inbox, so:
+    - **Exactly one contact of the business holds that email**, and nobody signs in on it yet: the account is made on that contact at once, its email stamped verified, and the answer carries `found` so the site says one line, once: "We found your membership at ‹business›" (or "your details", when they are on no membership).
+    - **No contact holds the email, and they also proved a phone by its own code** (the WhatsApp sign-in, DEC-196): exactly one contact with that phone, with nobody signing in on it, takes the account. The contact keeps its own email unless that was a placeholder. A business that lets customers sign up by phone alone links the same way.
+    - **More than one match** (two contacts with the email, or with the phone): nothing is linked. The sign-in gets a contact of its own, and whoever may merge customers gets one notice ("Two customers may be the same person", `customer.same-person`), naming the email or number masked, to review and merge.
+    - **Never by name**, never on an email or a phone that was only typed, and never a merge: an account that already has a contact of its own and then proves a phone another customer has stays where it is, and staff are told.
+    - A pair staff split with "This isn't them" stays split, whatever a later code proves. A contact that already signs in under another email is not taken over: the sign-in gets a separate contact, as before, and the pair is suggested.
+- What DEC-049 feared stands as a known cost: whoever can read a mistyped, shared or recycled inbox can now open that contact's bookings and membership by signing in. The owner accepts it for the member finding their own record; "This isn't them" remains staff's undo, and the proof is always a code sent by the business to that address or number. Everything is inside one business: a customer of another business with the same email or phone is never found.
+- Rules: `apps/api.saroh.in/src/modules/site-accounts/account-linking.service.ts` (`linkOrCreate`, `linkOrCreateByPhone`, `addPhone`); the line is `NameAsk` in `packages/site-blocks/src/account/name-ask.tsx`.
+- **Amended 23 Dec 2026 (security review): a phone links only when the contact's phone is trusted.** The review found that a guest could book with a member's email and their own phone, which filled the member's empty phone; proving that phone by its code then opened an account on the member's record. So a contact's phone now says where it came from, `Contact.phoneTrusted`:
+    - **Trusted**: the team set it (adding or editing a customer in the app, a lead, a booking made by hand, a walk-in at the counter, the API or an AI app with the business's key, a WhatsApp chat's own number), or a code proved it (a phone sign-up, or an account proving the number its contact has).
+    - **Not trusted**: a visitor only typed it — a guest booking, a member's own booking or checkout, a storefront order, an enquiry form, the account's own details, a customer made from a shop order. This is the default: a new way of writing a phone is untrusted until it says otherwise.
+    - A team edit trusts the phone only when it **changes** it; saving the customer with the same number proves nothing new. A merge keeps the stricter: the kept number is trusted only when every side that had it was.
+    - **A proved phone that matches one untrusted contact links nobody.** The sign-in gets a contact of its own and staff get the same notice as for several matches, saying the number was only typed. They merge the pair if it is the same person. The email rule above is unchanged.
+    - Phones already kept (migration `20270325091000_contact_phone_trusted`): trusted when an account on the contact proved that number; otherwise trusted only when nothing says a visitor typed it. Not trusted when the contact has a site account, when it was made by a form, a booking page, a storefront order or a sign-in, when a booking nobody on the team made carries the number, when an online order of a linked shop customer carries it, or when a form submission does. When in doubt, not trusted.
+    - **Outside India a number without a country code is never read as Indian** when linking (a sign-in, and a shop customer at payment): "+91 98450 12345" no longer meets a bare "9845012345" in a Global business. India's businesses compare as before (`normalisePhone`, `bareIsIndianIn`).
+    - The proof a phone code leaves for the email step (`phone-proof.ts`) works once (`PhoneVerification.proofUsedAt`).
+- **Tightened 24 Dec 2026 (the review's low findings).** A phone on a customer added from a website chat is never trusted, whoever sends it (the team can trust one by setting it on the customer), and the customers already added that way are untrusted again (migration `20270325091100_webchat_phone_untrusted`). A phone proof names the verification it was made from, so it can't spend a later one.
+
+## DEC-320 Class packs are offered again
+
+**Status: Accepted — 2026-12-22** · owner (22 Dec 2026: "yes") · amends DEC-099 · follows DEC-311
+
+- Context: DEC-099 hid Class packs from every business ("not offered on any plan for now"), as Automations is hidden (DEC-068). A gym's setup (DEC-311) is meant to turn Class packs on, and with the module hidden it was skipped without a word.
+- Decision: **Class packs is a module like any other again.** It leaves the not-offered list in the API's registry and in the app, so it shows wherever Saroh has rolled it out (`MODULE_CLASS_PACKS`) and the business's plan includes it, and a gym's setup turns it on. Automations stays hidden. DEC-099's Custom roles rule is unchanged.
+- What the owner sets, in the admin console, not in the repo: the live catalogue's **Class packs** row on each plan that should include it (the sample catalogue has it on the paid plans, 05-P-02), and the `MODULE_CLASS_PACKS` rollout flag in each environment. Nothing about prices or limits is in the code.
+- Marketing is unchanged by this decision: pages, screenshots and claims that left packs out (4 Nov 2026) stay as they are until the owner says to put them back.
+- The browser specs for the packs list and pack page were skipped while packs were hidden and have not been walked on the stack since; they stay skipped until walked.
+
+## DEC-321 Check-in emails: the gym chooses, and so does the member
+
+**Status: Accepted — 2026-12-22** · owner (22 Dec 2026) · under DEC-313
+
+- Decision (owner): "do we really need to send emails? I don't think it would be a great idea to send emails to members on check in, it will only increase the cost of emails for the gym owner, we can let them control whether they want to send or not, and also the customer should have the control whether they want to receive or not, this way, it becomes easier for them to manage costs, and we won't spam the customer too".
+- **The gym's control is unchanged, and off by default.** "Email to the member after check-in" stays No email (Recommended), Only when something is wrong, or After every check-in (DEC-313).
+- **The member's control is new.** The "After a check-in" email carries "Stop these emails" in its footer and the one-click header, the same stop as "Stop reminder emails" (DEC-305), and the member's account on the site has a switch, "Email me after I check in", shown where the gym sends these emails or the member stopped them earlier. A member who stopped them gets none, whatever the gym chose; only the member turns them back on. The stop is theirs for that business alone.
+- **A check-in the team makes by hand emails nobody**: not the member, not the owner. Only a member's own scan can.
+- Rules: `site-accounts/notices/check-in.ts` (`stopKind`), `communications/email-stop.ts` (`STOP_ONLY_KINDS`: a stop with no switch among the business's notices, since Check-in settings are the gym's switch), `site-accounts/account-details-reads.ts` (`readNotices`, `writeNotices`).
+- No migration: the stop is an `EmailStop` row of kind `CHECK_IN`.
+
+## DEC-322 Ask AI and the AI apps read a blog post and change its words, one part at a time
+
+**Status: Accepted — 2026-12-23** · owner ("yeah lets build", after Ask AI refused to edit a post's body) · amends DEC-236
+
+- Context: Ask AI could write a new post but not read or change one, so "make the intro shorter" ended in a refusal, with the post open beside it.
+- Decision:
+    - **Three more tools**, for Ask AI and the AI apps alike: `list_posts` and `get_post` read (`site:read`), `edit_post` changes the title, the short description or parts of the body (`section:write`). All need the Website module.
+    - **The body is read in parts**, cut from the stored HTML at its top-level elements. An edit names the parts it changes and every other part is written back byte for byte, so photos, cards, links and formatting can't be lost. A part's id comes from its own HTML, so an edit worked out from an old copy is refused instead of landing on the wrong part.
+    - **A part is reworded only when its text makes exactly that part again.** A photo, table, card, button, or coloured, aligned or nested text is locked: it can be taken off, not rewritten. Links already in the post can be kept; new ones can't be added. A very long part is locked too, and one change takes a limited amount of new text, so no post can hold up the API.
+    - **Same card as a section's words:** Now and New for each change, Check this for a price, offer, time, phone number or claim the post and the business don't give, then Apply, with Undo. Apply saves the draft and never publishes; a scheduled post goes live with its draft as it then is, and the card says so.
+    - **The open post editor takes the change in.** Words typed and not saved yet are kept over Ask AI's, and it says so; History has both.
+- Not chosen: sending the whole body back as Markdown (it would drop whatever Markdown can't say); a second new post holding the edited words; new links from Ask AI.
+
+## DEC-323 The gyms page is its own design, on both sites
+
+**Status: Accepted — 2026-12-23** · owner (23 Dec 2026)
+
+- Decision (owner): design D replaces the gyms page on saroh.in (`/for/gyms`) and saroh.tech (`/solutions/gyms`): the gym's site as its name is typed, one day at the gym, the other features, late fees, where fees go, the live prices, three steps, questions. Each site keeps its own header, menus and footer.
+- **One page, two sets of words.** `@saroh/marketing/gyms/gyms-page` draws it; each site's `content/gyms-page.ts` holds its words. Its look and plan cards are its own, so it departs from DEC-195's shared pieces (`shared-pieces.test.ts` says where).
+- **Prices and limits come from the published catalogue** (`gyms/plans.ts`), never from the words. With no catalogue the section is left out.
+- **It waits behind `NEXT_PUBLIC_GYMS_PAGE`** until check-in, class reminders and batches are released. Off, the page before it is served; that page's files stay.
+- On Global, joining a plan and plans that bill themselves say "Coming soon" while `subscriptions` is in `NOT_ON_GLOBAL_YET` (`apps/saroh.tech/lib/plans.ts`); taking it out of that set changes the words too.

@@ -7,8 +7,11 @@ import { PaymentsModule } from "../payments/payments.module";
 import { SiteAccountsModule } from "../site-accounts/site-accounts.module";
 import { ContactAttentionService } from "./contact-attention.service";
 import { ContactNotesService } from "./contact-notes.service";
+import { ContactTimelineService } from "./contact-timeline.service";
 import { CustomerAddService } from "./customer-add.service";
 import { CustomerDetailService } from "./customer-detail.service";
+import { CustomerMessagesController } from "./customer-messages.controller";
+import { CustomerMessagesService } from "./customer-messages.service";
 import { CustomerWorkspaceController } from "./customer-workspace.controller";
 import { CustomerWorkspaceService } from "./customer-workspace.service";
 import { CustomersListService } from "./customers-list.service";
@@ -39,9 +42,11 @@ import { CustomerThreadsController } from "./threads.controller";
         CustomerWorkspaceController,
         CustomerThreadsController,
         DataRequestsController,
+        CustomerMessagesController,
     ],
     providers: [
         CustomerWorkspaceService,
+        ContactTimelineService,
         CustomerDetailService,
         ContactNotesService,
         ContactAttentionService,
@@ -50,6 +55,7 @@ import { CustomerThreadsController } from "./threads.controller";
         MergeService,
         PrivacyRemovalService,
         DataRequestsService,
+        CustomerMessagesService,
         OrganizationGuard,
     ],
 })

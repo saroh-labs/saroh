@@ -122,6 +122,8 @@ type HeroProps = LookProps & {
      */
     siteName?: string | null;
     town?: string | null;
+    /** Whose colours wash a full-bleed photo (`hero-full-bleed.tsx`). */
+    ground?: "page" | "hero";
 };
 
 export default function HeroSection(props: HeroProps) {
@@ -221,6 +223,7 @@ export default function HeroSection(props: HeroProps) {
         return (
             <FullBleedHero
                 content={content}
+                ground={props.ground}
                 siteId={siteId}
                 apiUrl={apiUrl}
                 visit={visit}

@@ -45,11 +45,18 @@ describe("GET /public/sites/templates", () => {
         {} as unknown as SitePreviewLinksService,
     );
 
-    it("returns the templates a new site can start from: Complete only (DEC-295)", () => {
+    it("returns the templates a new site can start from: Complete and the gym looks' (DEC-295, DEC-317)", () => {
         expect(controller.templates().map((t) => t.id)).toEqual(
             templatesForNewSites().map((t) => t.id),
         );
-        expect(controller.templates().map((t) => t.id)).toEqual(["complete"]);
+        expect(controller.templates().map((t) => t.id)).toEqual([
+            "complete",
+            "ironworks",
+            "ring",
+            "flow",
+            "pulse",
+            "club",
+        ]);
     });
 
     it("describes a template well enough for a showcase to render it", () => {

@@ -5,6 +5,10 @@ import { prisma } from "@saroh/database";
 import { queueCalendarSyncInTx } from "../calendar-sync/queue-sync";
 import { reversePackInTx } from "../class-packs/redeem-pack";
 import {
+    completeCancelInTx,
+    onlineRefundableInTx,
+} from "../orders/order-cancel";
+import {
     bookingPaymentInTx,
     lockBookingIntentsInTx,
     recordBookingRefundInTx,
@@ -79,7 +83,10 @@ async function awaitsPaymentInTx(
     tx: Prisma.TransactionClient,
     booking: Booking,
 ): Promise<boolean> {
-    if (booking.status === "PENDING") return true;
+    // A request (DEC-307) is still undecided, so Home's Turn down takes it.
+    if (booking.status === "PENDING" || booking.status === "REQUESTED") {
+        return true;
+    }
     if (booking.status !== "CONFIRMED") return false;
     if (booking.paidWith && PAID_ALREADY.includes(booking.paidWith)) {
         return false;
@@ -170,6 +177,12 @@ export async function cancelFoundBooking(
          * customers and its waitlist.
          */
         classReason?: string;
+        /**
+         * Nobody confirmed this request before its time (DEC-308, the
+         * hold-release sweep): cancelled only while it is still a request
+         * whose start has come, else nothing changes.
+         */
+        expired?: boolean;
     },
     send: (refundId: string) => Promise<RefundStatus>,
 ): Promise<CancelledBooking> {
@@ -192,6 +205,21 @@ export async function cancelFoundBooking(
         const booking =
             (await tx.booking.findUnique({ where: { id: found.id } })) ?? found;
         if (booking.status === "CANCELLED") {
+            return {
+                booking,
+                money: NOTHING_MOVED,
+                send: null,
+                told: false,
+                retired: false,
+            };
+        }
+        // A request confirmed, moved later or turned down since the sweep
+        // read it is left as it is.
+        if (
+            options.expired &&
+            (booking.status !== "REQUESTED" ||
+                booking.startAt.getTime() > now.getTime())
+        ) {
             return {
                 booking,
                 money: NOTHING_MOVED,
@@ -241,7 +269,16 @@ export async function cancelFoundBooking(
                 retired: false,
             };
         }
-        const inTime = !isLateCancel(booking, now, rules);
+        // A request turned down (DEC-307) was never the customer's to keep,
+        // so nothing is kept from them for it being late. Ended unbooked,
+        // the customer hears it as that (DEC-308), never as "cancelled".
+        const request =
+            booking.status === "REQUESTED"
+                ? options.expired
+                    ? ("expired" as const)
+                    : ("declined" as const)
+                : null;
+        const inTime = request !== null || !isLateCancel(booking, now, rules);
         const late = !options.returnCredit && !inTime;
         // A visit of a treatment never refunds on its own (E9, DEC-050,
         // DEC-051), early or late, whoever cancels it: its slot is
@@ -312,14 +349,23 @@ export async function cancelFoundBooking(
                 // business's words, for the email and the history.
                 ...(options.closesClass
                     ? { data: { ...classCancelledData(options.classReason) } }
-                    : {}),
+                    : request
+                      ? { data: { request } }
+                      : {}),
             },
             select: { id: true },
         });
+        // A treatment's first visit asked for on request made its order
+        // (`startTreatmentInTx`): turned down, the order goes too
+        // (DEC-308), as Order Detail's cancel does when nothing was paid.
+        if (request && booking.orderId && booking.visitNumber === 1) {
+            await cancelRequestOrderInTx(tx, booking.orderId, actor.userId);
+        }
         // The outbox, as a booking and a move: A14's `booking.notify`
         // tells the customer, and the team when the customer cancelled.
         // A course's sessions are not told one by one (ADR-007).
-        const told = !booking.courseEnrollmentId;
+        // Nor a batch's classes (DEC-315): leaving the batch is told once.
+        const told = !booking.courseEnrollmentId && !booking.batchEnrollmentId;
         if (told) {
             await tx.job.create({
                 data: {
@@ -336,6 +382,7 @@ export async function cancelFoundBooking(
                         ...(options.closesClass
                             ? { classCancelled: true }
                             : {}),
+                        ...(request ? { request } : {}),
                     },
                 },
                 select: { id: true },
@@ -382,6 +429,44 @@ export async function cancelFoundBooking(
 }
 
 const logger = new Logger("BookingCancel");
+
+/**
+ * Cancel the order a turned-down request made, under the order's lock the
+ * cancel already holds: at once, with its stock (none for a service line),
+ * when nothing was taken for it, as Order Detail's cancel does. A request
+ * takes no money, so that is every case; one paid some other way since is
+ * left for the team to cancel and refund from Order Detail.
+ */
+async function cancelRequestOrderInTx(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    actorUserId: string | null,
+): Promise<void> {
+    const order = await tx.order.findUnique({
+        where: { id: orderId },
+        select: { paymentStatus: true, paidByHand: true },
+    });
+    const { leftCents, unanswered } = await onlineRefundableInTx(tx, orderId);
+    if (
+        !order ||
+        order.paymentStatus === "PAID" ||
+        order.paymentStatus === "PARTIALLY_REFUNDED" ||
+        Number(order.paidByHand) > 0 ||
+        leftCents > 0 ||
+        unanswered > 0
+    ) {
+        logger.warn(
+            `Order ${orderId}: its request was turned down, but money was taken for it; left for the team to cancel`,
+        );
+        return;
+    }
+    await completeCancelInTx(tx, {
+        orderId,
+        actorUserId,
+        reason: "The booking request was turned down.",
+        releaseStock: true,
+    });
+}
 
 /**
  * The cancel's refund in the booking's history (#1137): "Refunded ₹X"

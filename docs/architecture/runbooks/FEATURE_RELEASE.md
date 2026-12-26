@@ -25,6 +25,7 @@ the operator's notes.
 | API and webhooks | `NEXT_PUBLIC_DEVELOPERS` | `developers`      | `API_SECRET`, `API_STOREFRONT`, `API_WEBHOOKS` flags; `NEXT_PUBLIC_API_AREA`              |
 | Docs site        | `NEXT_PUBLIC_DOCS`       | `docs`            | none: says docs.saroh.in answers                                                          |
 | Templates        | `NEXT_PUBLIC_TEMPLATES`  | `templates`       | `SITE_TEMPLATE_CHOICE` flag (DEC-135, DEC-216)                                            |
+| Gyms page        | `NEXT_PUBLIC_GYMS_PAGE`  | `gyms-page`       | Check-in, class reminders and batches live first; on saroh.in and saroh.tech              |
 | Google Calendar  | none yet                 | none yet          | `GOOGLE_CALENDAR` flag (#1047, #1048), then `GOOGLE_CALENDAR_PUSH` for instant busy times |
 
 ## The release check
@@ -174,6 +175,15 @@ when they are built, so:
 
 docs.saroh.tech (`docs-global`) goes up at the Global launch step
 (`GLOBAL_LAUNCH.md`).
+
+### Messages in the API docs
+
+The docs have no switches, so until Messages is on in production they leave it
+out (25 Dec 2026). When it is released: bring back
+`apps/docs.saroh.in/content/api/messages.mdx` (from the commit before this
+line was added), its line in `_meta.js` and the `message.received` and
+`message.status_changed` rows in `webhooks.mdx`; drop `NOT_RELEASED` in
+`packages/api-contract/scripts/openapi.ts` and run `pnpm openapi`.
 
 ## 4. The pricing catalogue (owner, admin)
 

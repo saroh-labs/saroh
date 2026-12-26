@@ -10,6 +10,7 @@ import {
     CLASSIC_COMPONENTS,
     COMPONENT_OPTION_LABELS,
     COMPONENT_STYLE_OPTIONS,
+    lookFrame,
     LOOKS,
     resolveVariant,
 } from "@saroh/block-contract";
@@ -116,7 +117,7 @@ export function StyleTab({
                     value={resolveVariant(
                         section.type,
                         section.content,
-                        style.look,
+                        lookFrame(style.look),
                     )}
                     content={section.content}
                     onPick={(id) => onChange(withVariant(section, id))}

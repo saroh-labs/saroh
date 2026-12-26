@@ -3,6 +3,7 @@ import type { AiMessageRole, AiTurnOutcome } from "@saroh/database";
 import { outsideOrgContext, prisma, runInOrgContext } from "@saroh/database";
 
 import type { OrganizationContext } from "../../common/types/organization-context";
+import { storedDraftCards } from "./drafts/stored-cards";
 import type { AiMessageContent } from "./history/sealing";
 import {
     openAiText,
@@ -233,6 +234,9 @@ export class ConversationsService {
         );
         const by = new Map<string, DoneDraft[]>();
         for (const d of drafts) {
+            // Read by conversation, so always one; an AI app's has none.
+            const conversationId = d.conversationId;
+            if (!conversationId) continue;
             let stage: string | undefined;
             if (d.tool.startsWith("update_order")) {
                 try {
@@ -246,7 +250,7 @@ export class ConversationsService {
                         },
                         {
                             organizationId: org,
-                            conversationId: d.conversationId,
+                            conversationId,
                             rowId: d.id,
                         },
                     );
@@ -256,13 +260,13 @@ export class ConversationsService {
                     stage = undefined;
                 }
             }
-            const list = by.get(d.conversationId) ?? [];
+            const list = by.get(conversationId) ?? [];
             list.push({
                 tool: d.tool,
                 count: d.targetId ? d.targetId.split(",").length : 1,
                 stage,
             });
-            by.set(d.conversationId, list);
+            by.set(conversationId, list);
         }
         const out = new Map<string, string>();
         for (const [id, list] of by) {
@@ -316,20 +320,27 @@ export class ConversationsService {
             },
         });
         if (!row) throw notFound();
+        // Each draft card as its draft stands now (waiting, saving, done
+        // with what it did, failed, expired, refused), not as its turn
+        // first drew it.
+        const drafts = await storedDraftCards(ctx, row.id);
         return {
             ...summary(row),
             messages: row.messages.map((m) => ({
-                ...openMessageBody(
-                    {
-                        ciphertext: m.bodyCiphertext,
-                        iv: m.bodyIv,
-                        authTag: m.bodyAuthTag,
-                    },
-                    {
-                        organizationId: row.organizationId,
-                        conversationId: row.id,
-                        rowId: m.id,
-                    },
+                ...withStoredDrafts(
+                    openMessageBody(
+                        {
+                            ciphertext: m.bodyCiphertext,
+                            iv: m.bodyIv,
+                            authTag: m.bodyAuthTag,
+                        },
+                        {
+                            organizationId: row.organizationId,
+                            conversationId: row.id,
+                            rowId: m.id,
+                        },
+                    ),
+                    drafts,
                 ),
                 id: m.id,
                 role: m.role,
@@ -338,4 +349,30 @@ export class ConversationsService {
             })),
         };
     }
+}
+
+/** A message's draft cards replaced by their drafts' stored cards. */
+export function withStoredDrafts(
+    body: AiMessageContent,
+    drafts: ReadonlyMap<string, Record<string, unknown>>,
+): AiMessageContent {
+    const now = (c: { kind?: unknown; data?: unknown }) => {
+        const id = (c.data as { draftId?: unknown } | undefined)?.draftId;
+        return c.kind === "draft" && typeof id === "string"
+            ? drafts.get(id)
+            : undefined;
+    };
+    const card = body.card && now(body.card);
+    return {
+        ...body,
+        ...(card ? { card: { ...body.card, data: card } } : {}),
+        ...(body.cards
+            ? {
+                  cards: body.cards.map((c) => {
+                      const data = now(c);
+                      return data ? { ...c, data } : c;
+                  }),
+              }
+            : {}),
+    };
 }

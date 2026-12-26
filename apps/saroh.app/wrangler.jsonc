@@ -75,6 +75,9 @@
     // SITE_PAGE_CACHE_TTL is how long one is kept, in seconds.
     // SITE_ACCOUNT_AREA (on | off) shows Sign in / My account and /account,
     // on in dev (9 Oct); the api's own switch must be on first.
+    // SITE_CHAT (on | off, unset = off) draws the website chat button
+    // (WA13); off while Messages is WhatsApp only (owner, 18 Dec). The api's
+    // MESSAGES_WEBCHAT flag must be on too.
     // NEXT_PUBLIC_SITE_MEDIA_URL (#1043) is the business media's public
     // address. With it, photos get a srcset through the image route
     // (/_img/…, worker.ts → lib/images/resize.ts), resized by the IMAGES

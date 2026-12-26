@@ -1,4 +1,9 @@
-import type { ChromeFooter, ChromeWords, LookId } from "@saroh/block-contract";
+import type {
+    ChromeFooter,
+    ChromeWords,
+    GymLookId,
+    LookId,
+} from "@saroh/block-contract";
 import { mapLinkOrNull } from "@saroh/block-contract";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -6,8 +11,9 @@ import type { ReactNode } from "react";
 import { CookieChoicesButton } from "./consent-banner";
 import { FooterSessionLinks } from "./footer-session-links";
 import { phoneText } from "./lib/phone";
-import type { SiteSession } from "./look-chrome";
 import { CHROME_WORD_DEFAULTS, VISIT_US_ID } from "./look-chrome";
+import { Wordmark } from "./look-wordmark";
+import type { LookFooterProps } from "./looks/chrome";
 import { reachOf } from "./reach-links";
 import type { SiteContact } from "./site-footer-contact";
 import {
@@ -96,6 +102,29 @@ const LOOK: Record<
 const CLOSING_TARGETS =
     "[&_a]:inline-flex [&_a]:min-h-11 [&_a]:min-w-11 [&_a]:items-center [&_button]:min-h-11 [&_button]:min-w-11";
 
+/**
+ * What every footer here is drawn from, the same facts a gym look's own
+ * footer is handed (`LookFooterProps`, `looks/chrome.ts`): the name, the
+ * merchant's line or written block, the contact and the session, the
+ * closing credit ("Made with Saroh" and Report on Free), Cookie choices
+ * and "Sold by" (DEC-121).
+ */
+type FooterFacts = Omit<
+    LookFooterProps,
+    "navigation" | "policies" | "action"
+> & {
+    /** The gym look the site is dressed in (DEC-317): the name as its mark. */
+    dress?: GymLookId;
+    /**
+     * The site's main action, Book, Order or Contact us (`SiteFooter`): an
+     * outline in the footer's colours, the page's filled button staying
+     * the one ask.
+     */
+    action?: { label: string; href: string } | null;
+    /** The site's policy pages, linked in the closing row (`footerPolicies`). */
+    policies?: readonly { label: string; href: string }[];
+};
+
 export function LookFooter({
     look,
     name,
@@ -113,40 +142,20 @@ export function LookFooter({
     navigation = [],
     policies = [],
     action = null,
-}: {
+    dress,
+}: FooterFacts & {
     look: LookId;
-    /** The site's main action in today's footer (`SiteFooter`). */
-    action?: { label: string; href: string } | null;
-    /** The site's policy pages, linked in the closing row (`footerPolicies`). */
-    policies?: readonly { label: string; href: string }[];
     /**
      * The site's menu, each address prefixed: the `band`, `line` and
      * `address` footers list it (the FTT chrome boards). Absent, none.
      */
     navigation?: readonly { label: string; href: string }[];
-    /** The merchant's words for the footer (`chrome.words`); absent, today's. */
-    words?: ChromeWords;
     /**
      * The owner's footer layout (KTD-6, the FTT boards); absent and
      * `columns` are the look's own footer, unchanged. `address` with no
      * place to set large is `columns`.
      */
     layout?: ChromeFooter;
-    /** The moment today is marked for. Fixtures and tests pin it. */
-    now?: Date;
-    name: string;
-    /** The merchant's own line under the name, already as markup or text. */
-    line: ReactNode;
-    /** The merchant's own words when they are more than a line. */
-    block: ReactNode;
-    contact: SiteContact | null;
-    session: SiteSession | null;
-    basePath: string;
-    /** "Made with Saroh" and Report on Free, as Classic's footer draws them. */
-    closing: ReactNode;
-    cookieChoices: boolean;
-    /** "Sold by ‹legal name›" (DEC-121); null draws none. */
-    owner: ReactNode;
 }) {
     const style = LOOK[look];
     const classes = lookFooterClasses(look);
@@ -240,6 +249,7 @@ export function LookFooter({
             policies={policies}
             look={look}
             action={action}
+            dress={dress}
         />
     );
 }
@@ -559,25 +569,8 @@ export function BoardFooter({
     policies = [],
     look,
     action = null,
-}: {
-    /**
-     * The site's main action, Book, Order or Contact us (`SiteFooter`): an
-     * outline in the footer's colours, the page's filled button staying
-     * the one ask.
-     */
-    action?: { label: string; href: string } | null;
-    name: string;
-    line: ReactNode;
-    block: ReactNode;
-    contact: SiteContact | null;
-    session: SiteSession | null;
-    basePath: string;
-    words?: ChromeWords;
-    now?: Date;
-    closing: ReactNode;
-    cookieChoices: boolean;
-    owner: ReactNode;
-    policies?: readonly { label: string; href: string }[];
+    dress,
+}: FooterFacts & {
     /** Absent is Classic; the footer is the same, marked for the look. */
     look?: LookId;
 }) {
@@ -587,7 +580,7 @@ export function BoardFooter({
                 data-site-footer-name=""
                 className="font-site-heading m-0 text-balance text-[calc(1.75rem*var(--site-heading-scale,1))] leading-none tracking-[-0.01em] md:text-[calc(2rem*var(--site-heading-scale,1))]"
             >
-                {name.trim()}
+                <Wordmark name={name} dress={dress} />
             </p>
             {line ? (
                 <p className="text-site-footer-muted m-0 max-w-[30ch] text-[15px] leading-relaxed md:text-[17px]">

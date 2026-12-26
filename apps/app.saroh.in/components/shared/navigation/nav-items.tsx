@@ -15,8 +15,10 @@ import {
     Layers,
     LayoutGrid,
     Link2,
+    Mail,
     MapPin,
     Megaphone,
+    MessagesSquare,
     Package,
     Plug,
     QrCode,
@@ -148,7 +150,10 @@ export type NavAction =
     | "billing:read"
     // Grow › Social (Create post, #1378): seeing and sharing posts. Owner and
     // Admin by default, grantable to Members (the Social group in Roles).
-    | "social:read";
+    | "social:read"
+    // Online › Emails (DEC-303): the business's customer emails. Owner and
+    // Admin by default; changing one asks `comms:manage` on the page.
+    | "message:read";
 
 /**
  * Role → what it may reach here.
@@ -198,6 +203,7 @@ const REACHABLE: Record<NavRole, readonly NavAction[]> = {
         "pipeline:read",
         "billing:read",
         "social:read",
+        "message:read",
     ],
     ADMIN: [
         "org:read",
@@ -237,6 +243,7 @@ const REACHABLE: Record<NavRole, readonly NavAction[]> = {
         "pipeline:read",
         "billing:read",
         "social:read",
+        "message:read",
     ],
     MEMBER: [
         "org:read",
@@ -496,6 +503,15 @@ export const NAV_GROUPS: NavGroup[] = [
                 icon: CalendarClock,
                 moduleKey: "APPOINTMENTS",
             },
+            // Messages (DEC-306): the shared inbox for the business's own
+            // WhatsApp and other channels. Owner and Admin by default.
+            {
+                href: "/messages",
+                label: "Messages",
+                icon: MessagesSquare,
+                moduleKey: "MESSAGES",
+                action: "message:read",
+            },
         ],
     },
     {
@@ -633,6 +649,14 @@ export const NAV_GROUPS: NavGroup[] = [
                 icon: Megaphone,
                 moduleKey: "WEBSITE",
                 action: "social:read",
+            },
+            // Emails (DEC-303): the words and look of customer emails.
+            {
+                href: "/emails",
+                label: "Emails",
+                icon: Mail,
+                moduleKey: "EMAILS",
+                action: "message:read",
             },
         ],
     },

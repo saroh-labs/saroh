@@ -24,11 +24,28 @@ const DEV_RELAY_SECRET =
 const DEV_CODE_SECRET =
     "saroh-dev-insecure-site-code-secret-not-for-production";
 
-/** Whether the public fallbacks may stand in, for `NODE_ENV` as declared. */
+/**
+ * Whether the public fallbacks may stand in: under tests, or in development
+ * on a local API only (`BETTER_AUTH_URL` on localhost or `*.localhost`). A
+ * server reached by its real address never signs with them, whatever its
+ * `NODE_ENV` says.
+ */
 export function devFallbackAllowed(
     nodeEnv: string | undefined = declaredNodeEnv,
+    authUrl: string | undefined = env.BETTER_AUTH_URL,
 ): boolean {
-    return nodeEnv === "development" || nodeEnv === "test";
+    if (nodeEnv === "test") return true;
+    if (nodeEnv !== "development" || !authUrl) return false;
+    try {
+        const host = new URL(authUrl).hostname;
+        return (
+            host === "localhost" ||
+            host.endsWith(".localhost") ||
+            host === "127.0.0.1"
+        );
+    } catch {
+        return false;
+    }
 }
 
 function resolve(value: string | undefined, name: string, dev: string): string {

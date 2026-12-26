@@ -200,6 +200,7 @@ describe("the edition profiles (DEC-204 item 7)", () => {
             GLOBAL: { currency: "USD", tax: "none" },
         },
         phoneSignIn: { INDIA: true, GLOBAL: false },
+        whatsappWords: { INDIA: true, GLOBAL: false },
         googleSignIn: { INDIA: true, GLOBAL: true },
         ownMediaBucket: { INDIA: false, GLOBAL: true },
         struckPrice: { INDIA: "mrp", GLOBAL: "original-price" },
@@ -224,6 +225,7 @@ describe("the edition profiles (DEC-204 item 7)", () => {
             },
         },
         defaultZone: { INDIA: "Asia/Kolkata", GLOBAL: "UTC" },
+        privacyPath: { INDIA: "/privacy", GLOBAL: "/legal/privacy" },
         hinglishCaptions: { INDIA: true, GLOBAL: false },
         siteDeploy: {
             INDIA: { app: "web", productionOnly: false },

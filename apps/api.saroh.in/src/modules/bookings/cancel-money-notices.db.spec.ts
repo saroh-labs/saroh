@@ -361,7 +361,7 @@ describe("a cancel notice says what happened to the money (U13)", () => {
             new Date(made.startAt.getTime() - 48 * HOUR),
         );
         expect(await told(made.booking.id)).toMatch(
-            /has been cancelled\. Your class credit is back: 4 left\.$/,
+            /has been cancelled\. Your class credit is back, so you have 4 left\.$/,
         );
     });
 

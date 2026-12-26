@@ -6,7 +6,6 @@ import {
     IsString,
     Matches,
     MaxLength,
-    MinLength,
 } from "class-validator";
 
 /**
@@ -31,17 +30,17 @@ const PHONE_RE = /^\+?[\d\s()-]{5,20}$/;
 const PHONE_MSG = "That doesn't look like a phone number.";
 
 /**
- * Someone served at the counter who leaves no email (B13): a name, and a
- * phone if they gave one. A name alone makes no customer and no contact; a
+ * Someone served at the counter who leaves no email (B13): a name if they
+ * gave one ("No one, walk-in" sends none, DEC-316), and a phone if they did. A name alone makes no customer and no contact; a
  * phone makes them a customer, found by it or made with it (B13b), and an
  * app from before B13b sending one gets the same.
  */
 export class WalkInInput {
+    @IsOptional()
     @Transform(trim)
     @IsString()
-    @MinLength(1, { message: "Add the walk-in's name." })
     @MaxLength(120, { message: "Keep the name to 120 characters." })
-    name!: string;
+    name?: string;
 
     @IsOptional()
     @Transform(blankToNull)

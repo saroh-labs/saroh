@@ -4,7 +4,12 @@ import type { RenderedHours } from "@saroh/block-contract";
 
 import { DEFAULT_API_URL } from "../api-url";
 import type { OpeningHoursDay, Weekday } from "../lib/opening-hours";
-import { clockText, openState, openStateText } from "../lib/opening-hours";
+import {
+    clockText,
+    LONG_DAY,
+    openState,
+    openStateText,
+} from "../lib/opening-hours";
 import type { PublicVisit } from "../lib/public-visit";
 import { usePublicVisit } from "../lib/use-public-visit";
 import { cn } from "../lib/utils";
@@ -47,16 +52,6 @@ const WEEK: readonly Weekday[] = [
     "SAT",
     "SUN",
 ];
-
-const DAY_NAMES: Record<Weekday, string> = {
-    MON: "Monday",
-    TUE: "Tuesday",
-    WED: "Wednesday",
-    THU: "Thursday",
-    FRI: "Friday",
-    SAT: "Saturday",
-    SUN: "Sunday",
-};
 
 function said(value: string | null | undefined): string | null {
     const trimmed = value?.trim();
@@ -135,8 +130,8 @@ export function groupedHoursRows(
         }
     }
     for (const line of lines) {
-        const first = DAY_NAMES[line.days[0]];
-        const end = DAY_NAMES[line.days[line.days.length - 1]];
+        const first = LONG_DAY[line.days[0]];
+        const end = LONG_DAY[line.days[line.days.length - 1]];
         line.label =
             line.days.length === 1
                 ? first
@@ -215,7 +210,7 @@ export default function HoursSection({
         ? groupedHoursRows(rows)
         : rows.map((row) => ({
               days: [row.day],
-              label: DAY_NAMES[row.day],
+              label: LONG_DAY[row.day],
               hours: row.hours,
           }));
     const address = content.showAddress ? said(place.address) : null;

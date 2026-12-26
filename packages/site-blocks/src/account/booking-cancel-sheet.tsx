@@ -23,12 +23,21 @@ export function BookingCancelSheet({
     cancel,
     onDone,
     onClose,
+    words = null,
+    onMove = null,
 }: {
     /** The booking to cancel; null closes the sheet. */
     row: AccountBookingRow | null;
     cancel: (ref: string) => Promise<CancelResult>;
     onDone: (result: AccountCancelResult) => void;
     onClose: () => void;
+    /**
+     * A reminder's link page says it as its board does (FD-VG3-2A): "Cancel
+     * your place?", "Cancel my place", "Keep my place".
+     */
+    words?: { title: string; confirm: string; keep: string } | null;
+    /** "Move to another time instead", where the page can move it. */
+    onMove?: (() => void) | null;
 }) {
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
@@ -55,7 +64,7 @@ export function BookingCancelSheet({
         <Sheet
             open={row !== null}
             onClose={close}
-            title="Cancel this booking?"
+            title={words?.title ?? "Cancel this booking?"}
             lead={row ? bookingTitle(row) : undefined}
         >
             {row?.cancel ? (
@@ -74,11 +83,16 @@ export function BookingCancelSheet({
                 onClick={() => void go()}
                 className={sheetButton(busy)}
             >
-                {busy ? "Cancelling…" : "Yes, cancel it"}
+                {busy ? "Cancelling…" : (words?.confirm ?? "Yes, cancel it")}
             </button>
             <button type="button" onClick={close} className={altButton}>
-                Keep it
+                {words?.keep ?? "Keep it"}
             </button>
+            {onMove ? (
+                <button type="button" onClick={onMove} className={altButton}>
+                    Move to another time instead
+                </button>
+            ) : null}
         </Sheet>
     );
 }

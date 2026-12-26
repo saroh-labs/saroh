@@ -45,6 +45,10 @@ const ALLOWED = new Map([
         "the pricing calculator runs in the browser, where the catalogue package's formatMinor (and its zod) can't go; it writes money and counts as formatMinor does",
     ],
     [
+        "packages/marketing/src/gyms/money.ts",
+        "the gyms page is one component for both editions; its site passes the symbol and locale",
+    ],
+    [
         "packages/marketing/src/story/gym-story.tsx",
         "the gym story's live totals and calculator run in the browser, and @saroh/marketing has no formatter of its own; it writes rupees in the edition's money locale (moneyLocaleOf), whole rupees only",
     ],

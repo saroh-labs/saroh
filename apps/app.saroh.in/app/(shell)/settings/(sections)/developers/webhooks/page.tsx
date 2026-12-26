@@ -5,6 +5,7 @@ import { DevelopersLocked } from "@/components/settings/developers/locked";
 import { readApiUsage } from "@/lib/api-keys/service";
 import { upgradeHref } from "@/lib/billing/access";
 import { DOCS_URL } from "@/lib/help/links";
+import { messagesOn } from "@/lib/messages/off-module-actions";
 import {
     activeBusinessZone,
     resolveActiveOrganization,
@@ -13,7 +14,7 @@ import { freeNoteShown } from "@/lib/saroh-billing/global-free";
 import { billingAccessOrNull } from "@/lib/saroh-billing/service";
 import { requireSession } from "@/lib/session";
 import { apiAreaOn } from "@/lib/settings/api-area-switch";
-import { eventsFor } from "@/lib/webhooks/events";
+import { eventsFor, MESSAGE_EVENTS } from "@/lib/webhooks/events";
 
 /**
  * Settings › API and AI apps › Notifications to your systems (webhooks):
@@ -50,9 +51,12 @@ export default async function WebhooksPage() {
         );
     }
     const actions = org?.actions ?? [];
+    const withMessages = await messagesOn();
     return (
         <WebhooksContainer
-            events={eventsFor((a) => actions.includes(a))}
+            events={eventsFor((a) => actions.includes(a)).filter(
+                (e) => withMessages || !MESSAGE_EVENTS.includes(e),
+            )}
             cap={usage.webhooks.cap}
             docs={DOCS_URL}
             zone={await activeBusinessZone()}

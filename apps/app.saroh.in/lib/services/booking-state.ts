@@ -16,7 +16,8 @@
  * imports from the module that re-exports it — that was a genuine import
  * cycle, and `check:cycles` caught it.
  */
-export type BookingStatus = "PENDING" | "CONFIRMED" | "CANCELLED";
+// "REQUESTED": waiting for the team to confirm it (DEC-307).
+export type BookingStatus = "PENDING" | "CONFIRMED" | "REQUESTED" | "CANCELLED";
 
 /**
  * How an appointment went (#241). Null means nobody has said yet — which is

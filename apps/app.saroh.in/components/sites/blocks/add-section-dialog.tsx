@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-import type { LookId, SectionType } from "@saroh/block-contract";
-import { BLOCK_META } from "@saroh/block-contract";
+import type { SectionType, SiteLookId } from "@saroh/block-contract";
+import { BLOCK_META, lookFrame } from "@saroh/block-contract";
 import { BlockFixturePreview } from "@saroh/site-blocks";
 import { Button } from "@saroh/ui/button";
 import {
@@ -120,7 +120,7 @@ export function AddSectionDialog({
     /** This merchant's `--site-*` variables, so previews wear their palette. */
     variables?: Record<string, string>;
     /** The draft's look (DEC-172, U16), so previews wear it; absent Classic. */
-    look?: LookId;
+    look?: SiteLookId;
     /** Insert a section of `type`; `variant` is set when a look was chosen. */
     onAdd: (type: SectionType, variant?: string) => void;
     /**
@@ -323,7 +323,9 @@ export function AddSectionDialog({
                                                                         t,
                                                                         look,
                                                                     )}
-                                                                    look={look}
+                                                                    look={lookFrame(
+                                                                        look,
+                                                                    )}
                                                                 />
                                                             </BlockThumbnail>
                                                         </PickerCard>

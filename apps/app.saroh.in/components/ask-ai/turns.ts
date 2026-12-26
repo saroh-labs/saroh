@@ -3,7 +3,11 @@ import type {
     AskAiConversationSummary,
     AskAiEvent,
 } from "@saroh/api-contract";
-import { askAiDraftCard, askAiInfoCard } from "@saroh/api-contract";
+import {
+    ASK_AI_INFO_KINDS,
+    askAiDraftCard,
+    askAiInfoCard,
+} from "@saroh/api-contract";
 
 import type { Turn } from "./thread";
 
@@ -20,6 +24,8 @@ export function infoCardsOf(cards: readonly unknown[] | undefined) {
         return card.success ? [card.data] : [];
     });
 }
+
+const isDraft = (c: { kind: string }) => c.kind === "draft";
 
 /** A saved conversation as turns: each question with the answer after it. */
 export function turnsOf(conversation: AskAiConversation): Turn[] {
@@ -39,12 +45,19 @@ export function turnsOf(conversation: AskAiConversation): Turn[] {
         }
         const turn = turns.at(-1);
         if (!turn) continue;
-        // Kept as the event carried it, `{ kind: "draft", data }`.
-        const draft = (m.card as { data?: unknown } | undefined)?.data;
-        const card = askAiDraftCard.safeParse(draft ?? m.card);
+        // Kept as the event carried it, `{ kind: "draft", data }`; a
+        // plan's further drafts ride in `cards` (DEC-308).
+        const drafts = [m.card, ...(m.cards ?? []).filter(isDraft)].flatMap(
+            (c) => {
+                if (!c) return [];
+                const data = (c as { data?: unknown }).data;
+                const card = askAiDraftCard.safeParse(data ?? c);
+                return card.success ? [card.data] : [];
+            },
+        );
         Object.assign(turn, {
             text: m.text,
-            cards: card.success ? [card.data] : [],
+            cards: drafts,
             infoCards: infoCardsOf(m.cards),
             next: m.next,
             outcome: m.outcome ?? "ANSWERED",
@@ -92,11 +105,7 @@ export function applyEvent(turn: Turn, event: AskAiEvent): Turn {
         case "text-delta":
             return { ...turn, text: turn.text + event.text };
         case "card": {
-            if (
-                event.kind === "products" ||
-                event.kind === "table" ||
-                event.kind === "slots"
-            ) {
+            if ((ASK_AI_INFO_KINDS as readonly string[]).includes(event.kind)) {
                 const info = infoCardsOf([event]);
                 if (!info.length) return turn;
                 return {

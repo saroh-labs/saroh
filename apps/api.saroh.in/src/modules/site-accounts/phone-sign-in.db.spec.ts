@@ -562,7 +562,7 @@ describe("site sign-in by WhatsApp code (DEC-196)", () => {
             await api.verify(relay(host), {
                 email,
                 code: emails.at(-1)?.code ?? "",
-                phoneProof: `${phone}.${Date.now() + 600_000}.${"ab".repeat(32)}`,
+                phoneProof: `${phone}.${Date.now() + 600_000}.forged.${"ab".repeat(32)}`,
             });
             expect(
                 await prisma.customerAccount.findFirstOrThrow({
@@ -570,6 +570,81 @@ describe("site sign-in by WhatsApp code (DEC-196)", () => {
                     select: { phoneE164: true },
                 }),
             ).toEqual({ phoneE164: null });
+        });
+
+        it("a proof works once: sent again with another email, it adds no phone (security review)", async () => {
+            const { organizationId, host } = await business();
+            const phone = nextPhone();
+            await api.requestPhoneCode(relay(host), { phone, challenge: "ok" });
+            const first = await api.verifyPhone(relay(host), {
+                phone,
+                code: lastCode(phone),
+            });
+            if (!("phoneProof" in first)) throw new Error("expected a proof");
+            const withProof = async () => {
+                const email = nextEmail();
+                await api.requestCode(relay(host), { email });
+                await api.verify(relay(host), {
+                    email,
+                    code: emails.at(-1)?.code ?? "",
+                    phoneProof: first.phoneProof,
+                });
+                return prisma.customerAccount.findFirstOrThrow({
+                    where: { organizationId, email },
+                    select: { phoneE164: true },
+                });
+            };
+            expect(await withProof()).toEqual({ phoneE164: phone });
+            // The first account is gone, so only the spent proof stops it.
+            await prisma.customerAccount.updateMany({
+                where: { organizationId, phoneE164: phone },
+                data: { status: "REMOVED" },
+            });
+            expect(await withProof()).toEqual({ phoneE164: null });
+        });
+
+        it("a spent proof can't spend a later code's proof", async () => {
+            const { organizationId, host } = await business();
+            const phone = nextPhone();
+            const prove = async () => {
+                await api.requestPhoneCode(relay(host), {
+                    phone,
+                    challenge: "ok",
+                });
+                const out = await api.verifyPhone(relay(host), {
+                    phone,
+                    code: lastCode(phone),
+                });
+                if (!("phoneProof" in out)) throw new Error("expected a proof");
+                return out.phoneProof;
+            };
+            const signIn = async (phoneProof: string) => {
+                const email = nextEmail();
+                await api.requestCode(relay(host), { email });
+                await api.verify(relay(host), {
+                    email,
+                    code: emails.at(-1)?.code ?? "",
+                    phoneProof,
+                });
+                return prisma.customerAccount.findFirstOrThrow({
+                    where: { organizationId, email },
+                    select: { phoneE164: true },
+                });
+            };
+            const first = await prove();
+            expect(await signIn(first)).toEqual({ phoneE164: phone });
+            await prisma.customerAccount.updateMany({
+                where: { organizationId, phoneE164: phone },
+                data: { status: "REMOVED" },
+            });
+            // Past the wait between two codes to one number.
+            await prisma.phoneVerification.updateMany({
+                where: { organizationId, phoneE164: phone },
+                data: { createdAt: new Date(Date.now() - 5 * 60_000) },
+            });
+            const second = await prove();
+            expect(await signIn(first)).toEqual({ phoneE164: null });
+            expect(await signIn(second)).toEqual({ phoneE164: phone });
         });
 
         it("the open verification endpoint refuses ACCOUNT codes", async () => {

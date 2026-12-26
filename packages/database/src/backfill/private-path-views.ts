@@ -24,7 +24,10 @@
 import type { PrismaClient } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 
-import { PRIVATE_PATH_PREFIXES } from "@saroh/block-contract";
+import {
+    BOOKING_LINK_PATH_PREFIX,
+    PRIVATE_PATH_PREFIXES,
+} from "@saroh/block-contract";
 
 /** Rows deleted per statement. */
 export const PRIVATE_PATH_PURGE_BATCH = 5000;
@@ -48,8 +51,11 @@ export interface PrivatePathPurgeReport {
  * fixed strings with no LIKE wildcard in them (checked by the test).
  */
 export function privatePathCondition(column: Prisma.Sql): Prisma.Sql {
-    const each = PRIVATE_PATH_PREFIXES.map(
-        (prefix) => Prisma.sql`(${column} = ${prefix}
+    const each = PRIVATE_PATH_PREFIXES.map((prefix) =>
+        // A merchant may have a page at `/b`; only `/b/<token>` is private.
+        prefix === BOOKING_LINK_PATH_PREFIX
+            ? Prisma.sql`(${column} LIKE ${`${prefix}/%`})`
+            : Prisma.sql`(${column} = ${prefix}
             OR ${column} LIKE ${`${prefix}/%`}
             OR ${column} LIKE ${`${prefix}?%`}
             OR ${column} LIKE ${`${prefix}#%`})`,

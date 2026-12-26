@@ -243,6 +243,12 @@ export async function removeDetailsInTx(
     await tx.customerThread.deleteMany({
         where: { organizationId, contactId },
     });
+    // Their conversations go with every message in them, and their places
+    // in broadcasts (DEC-306).
+    await tx.conversation.deleteMany({ where: { organizationId, contactId } });
+    await tx.broadcastRecipient.deleteMany({
+        where: { organizationId, contactId },
+    });
 
     // Their "Ask to remove my data" requests read done, before the account
     // they were asked from goes (DEC-172).
@@ -290,6 +296,7 @@ export async function removeDetailsInTx(
             firstName: null,
             lastName: null,
             phone: null,
+            phoneTrusted: false,
             company: null,
             gstin: null,
             addressLine1: null,

@@ -2,10 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import type { LookId, RenderedTimetable } from "@saroh/block-contract";
+import type {
+    LookId,
+    RenderedTimetable,
+    SiteLookId,
+} from "@saroh/block-contract";
 import { resolveVariant } from "@saroh/block-contract";
 
 import { DEFAULT_API_URL } from "../api-url";
+import { BatchesSection } from "../batches/batches-section";
+import type { BatchActions, PublicBatches } from "../batches/model";
 import type { CreditFor } from "../booking-flow/api";
 import { useBrowserNow } from "../lib/browser-now";
 import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
@@ -21,9 +27,11 @@ import { showsCount } from "../live/live-state";
 import { checkedWords } from "../live/live-words";
 import { refreshLiveRead, useLiveRead } from "../live/use-live-read";
 import type { LookProps } from "../look-context";
+import type { BusinessReach } from "../reach-links";
 import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
 import type { TimetablePacks } from "./timetable-by-class";
 import { TimetableByClass } from "./timetable-by-class";
+import { TimetableDays } from "./timetable-days";
 import { LookTimetable, LookTimetableNote } from "./timetable-look";
 import { TimetableToday } from "./timetable-today";
 import { WeekColumns, WeekRows, weekRange } from "./timetable-week";
@@ -112,6 +120,8 @@ function wordsOf(content: RenderedTimetable): {
 }
 
 type TimetableProps = LookProps & {
+    /** A gym look that lays the batches out itself (Ironworks, DEC-317). */
+    dress?: SiteLookId;
     /**
      * Under a look, the signed-in customer's class credit, read in the
      * browser with their session (the booking page's own read), so a row
@@ -132,6 +142,12 @@ type TimetableProps = LookProps & {
     timetable?: PublicTimetable;
     /** The moment Done and the now line are worked out for. Tests pin it. */
     now?: Date;
+    /** The `batches` look (DEC-315): sample batches to draw (catalog, gallery). */
+    batches?: PublicBatches;
+    /** The `batches` look on a live site: signing in and joining. */
+    batchActions?: BatchActions | null;
+    /** How to reach the business, for an empty batches list. */
+    reach?: BusinessReach | null;
 };
 
 /**
@@ -140,6 +156,22 @@ type TimetableProps = LookProps & {
  * only while fresh); otherwise it is read as it always was.
  */
 export default function TimetableSection(props: TimetableProps) {
+    if (resolveVariant("timetable", props.content) === "batches") {
+        return (
+            <BatchesSection
+                content={props.content}
+                look={props.look}
+                dress={props.dress}
+                siteId={props.siteId}
+                apiUrl={props.apiUrl}
+                bookHref={props.bookHref}
+                batches={props.batches}
+                actions={props.batchActions}
+                reach={props.reach}
+                now={props.now}
+            />
+        );
+    }
     if (props.look && typeof props.siteId === "string" && !props.timetable) {
         return (
             <LiveLookTimetable
@@ -225,7 +257,20 @@ function LiveLookTimetable({
         );
     }
     const { week, days } = shownWeek(content, read.data);
-    if (week.sessions.length === 0) return null;
+    if (week.sessions.length === 0) {
+        const empty = said(content.emptyText);
+        return empty ? (
+            <LookTimetableNote
+                content={content}
+                look={look}
+                title={title}
+                lede={said(content.intro)}
+                empty
+            >
+                {empty}
+            </LookTimetableNote>
+        ) : null;
+    }
     const counts = showsCount(read.status);
     const show = {
         trainer: content.showTrainer !== false,
@@ -261,8 +306,12 @@ function LiveLookTimetable({
             />
         );
     }
+    const Week =
+        resolveVariant("timetable", content) === "days"
+            ? TimetableDays
+            : LookTimetable;
     return (
-        <LookTimetable
+        <Week
             content={content}
             look={look}
             title={title}
@@ -379,7 +428,26 @@ function TimetableBlock({
     const look = resolveVariant("timetable", content);
     // Monday to Friday only (template polish): the weekend left off.
     const { week, days } = shownWeek(content, state.timetable);
-    if (week.sessions.length === 0) return null;
+    if (week.sessions.length === 0) {
+        // A Timetable page's own section says so, never a blank page.
+        const empty = said(content.emptyText);
+        if (!empty) return null;
+        return siteLook ? (
+            <LookTimetableNote
+                content={content}
+                look={siteLook}
+                title={title}
+                lede={intro}
+                empty
+            >
+                {empty}
+            </LookTimetableNote>
+        ) : (
+            <Frame title={title} intro={intro}>
+                <Note>{empty}</Note>
+            </Frame>
+        );
+    }
     const accent = look === "accent";
     const placesFrom = placesFromOf(content);
     const show: Show = {
@@ -426,8 +494,9 @@ function TimetableBlock({
     }
 
     if (siteLook) {
+        const Week = look === "days" ? TimetableDays : LookTimetable;
         return (
-            <LookTimetable
+            <Week
                 content={content}
                 look={siteLook}
                 title={title}

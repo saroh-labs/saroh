@@ -343,6 +343,17 @@ describe("What will you do first?", () => {
             },
         );
 
+        it("a gym starts on Take bookings, its classes (DEC-311)", async () => {
+            pickTrade("Gym or studio");
+            await toFirst();
+            await press();
+            expect(startWithGoalAction).toHaveBeenCalledWith(
+                "APPOINTMENTS",
+                "BUSINESS",
+                "GYM",
+            );
+        });
+
         it("another trade, or none, is Bookings as before", async () => {
             startWithGoalAction.mockResolvedValue({
                 href: "/services/new",

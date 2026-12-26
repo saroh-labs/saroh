@@ -154,6 +154,7 @@
         "NEXT_PUBLIC_DEVELOPERS",
         "NEXT_PUBLIC_DOCS",
         "NEXT_PUBLIC_WEBSITE_LIBRARY",
+        "NEXT_PUBLIC_GYMS_PAGE",
         "NEXT_PUBLIC_CLAIM_SOCIAL_POSTING",
         "NEXT_PUBLIC_CLAIM_SHARE_EVERY_PLAN",
         "NEXT_PUBLIC_CLAIM_ASK_AI_STOCK",
@@ -187,6 +188,8 @@
         // The customer account area's release switch, in the api and saroh.app
         // (round-2 A5): off until A6-A8 and A13 ship.
         "SITE_ACCOUNT_AREA",
+        // saroh.app draws the website chat button (WA13); off while Messages is WhatsApp only.
+        "SITE_CHAT",
         // saroh.app's template renders for the gallery's captures (industry
         // templates U14): off unless "on", never on a production deployment.
         "TEMPLATE_RENDERS",

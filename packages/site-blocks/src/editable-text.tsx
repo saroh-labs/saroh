@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { FieldText } from "./field-styles";
+import { Emphasised } from "./lib/emphasis";
 
 /**
  * Typing on the page in the editor (U47d, `fix/WXKText`): what the editor
@@ -55,6 +56,9 @@ export function EditableText({
         <FieldText field={field}>
             {host ? (
                 <EditableSpan field={field} text={children} host={host} />
+            ) : field === "heading" ? (
+                // A heading's starred words, set by a gym look (DEC-317).
+                <Emphasised text={children} />
             ) : (
                 children
             )}

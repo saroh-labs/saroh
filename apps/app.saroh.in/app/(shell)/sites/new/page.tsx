@@ -8,7 +8,7 @@ import { PageContainer } from "@/components/shared/page/page-container";
 import { NewSiteScreen } from "@/components/sites/new-site/new-site-screen";
 import { requireCan } from "@/lib/access/require-can";
 import { mayAddWebsite } from "@/lib/business-limits";
-import { kindDefaults } from "@/lib/organizations/kind";
+import { startTemplateFor } from "@/lib/organizations/kind";
 import { resolveActiveOrganization } from "@/lib/organizations/service";
 import { tradeOf } from "@/lib/organizations/trade";
 import { requireSession } from "@/lib/session";
@@ -116,8 +116,9 @@ export default async function NewSitePage({
     return (
         <NewSiteScreen
             choice={choice}
-            // The kind's template, picked to start with (DEC-070, K15).
-            defaultTemplateId={kindDefaults(kind).starterTemplate}
+            // The kind's template, or a gym's Ironworks, picked to start
+            // with (DEC-070, K15, DEC-317).
+            defaultTemplateId={startTemplateFor(kind, organization?.trade)}
             asked={asked}
             trade={tradeOf(organization?.trade)}
             tradeOther={organization?.tradeOther ?? null}

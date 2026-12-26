@@ -164,6 +164,8 @@ export const RAW_ALLOWED = {
     "components/customers/more-actions/merge-search.tsx": ["button"],
     // button: a control styled by its screen's own helper
     "components/customers/detail/overview.tsx": ["button"],
+    // button: a glance row on the phone (Next, the membership, a pack, Unpaid), pressed to open its card (DEC-316, FD-VG9-3A)
+    "components/customers/detail/person-all.tsx": ["button"],
     // button: a row or card that is one button
     "components/home/dashboard/first-run-jobs.tsx": ["button"],
     // button: Home's + on a phone, the 56px square floating over the tab bar
@@ -296,6 +298,14 @@ export const RAW_ALLOWED = {
     "components/sites/editor/phone/sections-sheet.tsx": ["button"],
     // button: the phone's page picker (page over site) and a reader's rows (U49)
     "components/sites/editor/phone/page-menu-sheet.tsx": ["button"],
+    // button: the email editor's rail rows, one button each, and Add's rows on a phone (U12)
+    "components/emails/editor/email-rail.tsx": ["button"],
+    // button: the envelope's Subject and Preview rows, each pressed to edit it (U12)
+    "components/emails/editor/email-canvas.tsx": ["button"],
+    // button: the phone email editor's bar cells, icon over word (U12)
+    "components/emails/editor/email-editor.tsx": ["button"],
+    // button: the words toolbar's Bold, Italic and Link toggles (U12)
+    "components/emails/editor/runs-editor.tsx": ["button"],
     // button: a phone's floating pill, Blocks · + · Brand (DEC-185)
     "components/sites/editor/edit-pill.tsx": ["button"],
     // button: a bottom sheet's grip, pulled or pressed to make it taller
@@ -316,6 +326,21 @@ export const RAW_ALLOWED = {
     "components/sites/rich-text/rich-text-editor.tsx": ["button", "input"],
     // input: a slider
     "components/sites/section-fields/padding.tsx": ["input"],
+    // input: a slider (the email logo's size)
+    "components/emails/look/logo-size.tsx": ["input"],
+    // button: a setting's row, pressed to open its sheet (DEC-313)
+    "components/bookings/check-in/settings-screen.tsx": ["button"],
+    // button: a batch's row, pressed to open its sheet (DEC-315)
+    "components/bookings/batches/batches-screen.tsx": ["button"],
+    // button: a batch's row under Each batch, pressed to open its own settings
+    "components/bookings/batches/batch-settings-screen.tsx": ["button"],
+    // button: Today's "Check someone in" search row that opens the sheet (DEC-313)
+    "components/bookings/check-in/today-screen.tsx": ["button"],
+    // button: a person's row in the name-or-phone search, pressed to pick
+    // them (DEC-313; Check someone in and Link to a customer, DEC-316)
+    "components/customers/person-search.tsx": ["button"],
+    // button: a conversation row in the Messages inbox, pressed to open it (WA2)
+    "components/messages/inbox/inbox-screen.tsx": ["button"],
     // button: a block's name tag on the canvas
     "components/sites/canvas/section-preview.tsx": ["button"],
     // input: a file picker

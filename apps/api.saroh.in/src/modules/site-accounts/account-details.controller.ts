@@ -77,6 +77,9 @@ export class AccountDetailsController {
         @CurrentCustomer() customer: CustomerContext,
         @Body() dto: UpdateNoticesDto,
     ): Promise<AccountNotices> {
-        return writeNotices(customer, dto.email);
+        return writeNotices(customer, {
+            email: dto.email,
+            checkIn: dto.checkIn,
+        });
     }
 }

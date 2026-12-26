@@ -29,6 +29,7 @@ import { CommunicationsService } from "../communications/communications.service"
 import type { NoticeKind } from "../communications/notice-settings";
 import { noticeOn } from "../communications/notice-settings";
 import type { InvoiceTemplate } from "../communications/transactional";
+import { queueWhatsAppNotice } from "../messages/automatic/whatsapp-notice";
 import {
     businessPayInstructionsOf,
     payWaysWords,
@@ -727,6 +728,23 @@ export class InvoiceSendService {
                 : "INVOICE_SENT";
             let email: InvoiceSendResult["email"] = null;
             let messageId: string | null = null;
+            // One fresh link for the email and its WhatsApp copy: a second
+            // would stop the first.
+            let payUrl: string | null = null;
+            const makePayLink = async (): Promise<string> => {
+                if (payUrl) return payUrl;
+                const link = { requireProvider: view.payOnline };
+                const made = ctx
+                    ? await this.invoices.createPayLinkInTx(tx, ctx, id, link)
+                    : await this.invoices.payLinkForJobInTx(
+                          tx,
+                          organizationId,
+                          id,
+                          link,
+                      );
+                payUrl = await payLinkUrlFor(organizationId, made.token, tx);
+                return payUrl;
+            };
             if (view.channels.includes("email")) {
                 const org = await tx.organization.findUnique({
                     where: { id: organizationId },
@@ -737,6 +755,12 @@ export class InvoiceSendService {
                     organizationId,
                     {
                         template,
+                        // A renewal Saroh sent by itself, or an overdue
+                        // reminder: switchable, so the customer can stop it
+                        // (DEC-305). One sent by hand is always on.
+                        stopKind:
+                            claim?.switchKind ??
+                            (!ctx && !reminder ? "RENEWAL_INVOICE" : null),
                         vars: {
                             business: org?.name ?? "",
                             firstName: firstName(row),
@@ -775,27 +799,7 @@ export class InvoiceSendService {
                         // link: the same page, without a Pay button. On the
                         // business's own address (DEC-069, L7), read on
                         // this transaction as the message is composed.
-                        secretLink: async () => {
-                            const link = { requireProvider: view.payOnline };
-                            const made = ctx
-                                ? await this.invoices.createPayLinkInTx(
-                                      tx,
-                                      ctx,
-                                      id,
-                                      link,
-                                  )
-                                : await this.invoices.payLinkForJobInTx(
-                                      tx,
-                                      organizationId,
-                                      id,
-                                      link,
-                                  );
-                            return payLinkUrlFor(
-                                organizationId,
-                                made.token,
-                                tx,
-                            );
-                        },
+                        secretLink: makePayLink,
                         invoiceId: id,
                         // Its PDF goes with it (DEC-083): drawn by the send
                         // job, where the business's provider takes
@@ -822,6 +826,43 @@ export class InvoiceSendService {
                     actorUserId: userId,
                 });
                 thread = true;
+            }
+            // Fee due and fee overdue on WhatsApp too (DEC-314): an automatic
+            // renewal invoice or overdue reminder, where the business turned
+            // its WhatsApp copy on and the customer said yes to WhatsApp.
+            if (!ctx && row.contactId) {
+                await queueWhatsAppNotice(tx, {
+                    organizationId,
+                    kind: template,
+                    rowKey: claim ? "OVERDUE_REMINDERS" : "RENEWAL_INVOICE",
+                    eventKey: claim?.eventKey ?? `invoice-sent:${id}`,
+                    contactId: row.contactId,
+                    names: {
+                        business:
+                            (
+                                await tx.organization.findUnique({
+                                    where: { id: organizationId },
+                                    select: { name: true },
+                                })
+                            )?.name ?? "",
+                        firstName: firstName(row),
+                    },
+                    sentence: "",
+                    vars: {
+                        invoice: {
+                            number: row.number ?? "",
+                            amount: moneyWordsMinor(
+                                leftToPayCents(row),
+                                row.currency,
+                            ),
+                            dueOn: row.dueAt
+                                ? dayWords(row.dueAt, zone, { weekday: true })
+                                : undefined,
+                        },
+                    },
+                    link: () => makePayLink().catch(() => null),
+                    now,
+                });
             }
             // On the invoice's history, in the send's own transaction:
             // who, where, and whether the customer had turned email off.

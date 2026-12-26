@@ -374,7 +374,8 @@ describe("a business's module state (U1)", () => {
         await switchModule(org, "AUTOMATIONS", "ENABLED");
 
         const keys = (await read(org)).modules.map((m) => m.moduleKey);
-        expect(keys).not.toContain("CLASS_PACKS");
+        // Class packs are offered again (DEC-320); Automations stay hidden.
+        expect(keys).toContain("CLASS_PACKS");
         expect(keys).not.toContain("AUTOMATIONS");
         expect(keys).toContain("APPOINTMENTS");
     });

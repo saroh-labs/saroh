@@ -53,7 +53,10 @@ import * as messages from "../app/[domain]/account/messages/actions";
 import * as orders from "../app/[domain]/account/orders/actions";
 import * as plan from "../app/[domain]/account/plan/actions";
 import * as autopay from "../app/[domain]/autopay/actions";
+import * as bookingLink from "../app/[domain]/b/actions";
 import * as book from "../app/[domain]/book/actions";
+import * as batches from "../app/[domain]/book/batches/actions";
+import * as checkIn from "../app/[domain]/in/actions";
 import * as paid from "../app/[domain]/paid/actions";
 import * as shop from "../app/[domain]/shop/actions";
 
@@ -68,19 +71,27 @@ const READS = new Set([
     "findMyBooking",
     "loadSignInOptions",
     "moveTimes",
+    // A reminder's link for one booking (DEC-314): its free times.
+    "linkTimes",
     "visitTimes",
     "packPayment",
+    // What Renew now comes to (DEC-316); the renew itself is a write.
+    "renewPlanQuote",
     "planJoinStanding",
     "readAutopay",
     "readPaid",
     "backInStockOffer",
     // Order again reads the order; the bag is the browser's (U13).
     "orderAgainItems",
+    // A member's batches and what pays for them (DEC-315).
+    "batchStanding",
 ]);
 
 const LINE = { listingId: "lst_1", variantId: null, quantity: 1 };
 const AT = "2026-10-04T05:30:00.000Z";
 const KEY = "key_1";
+const LINK_TOKEN =
+    "v1.ckbooking0001.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
 /** Every write, called with arguments it would accept. */
 const WRITES: Record<string, () => Promise<unknown>> = {
@@ -93,6 +104,8 @@ const WRITES: Record<string, () => Promise<unknown>> = {
             email: "asha@example.com",
         }),
     stopWaiting: () => shop.stopWaiting("v1.watch1abc.sig"),
+    linkMove: () => bookingLink.linkMove(LINK_TOKEN, AT),
+    linkCancel: () => bookingLink.linkCancel(LINK_TOKEN),
     bookSignedIn: () =>
         book.bookSignedIn({
             serviceId: "svc_1",
@@ -111,6 +124,20 @@ const WRITES: Record<string, () => Promise<unknown>> = {
     verifyPhoneSignInCode: () =>
         account.verifyPhoneSignInCode("+91 98450 12345", "123456"),
     saveSignInName: () => account.saveSignInName("Asha Rao"),
+    checkInNow: () => checkIn.checkInNow({ k: "key_1" }),
+    joinBatch: () =>
+        batches.joinBatch(
+            "bat_1",
+            {
+                days: [1],
+                startsOn: "2026-12-22",
+                pay: "MEMBERSHIP",
+                creditId: "sub_1",
+            },
+            false,
+        ),
+    takeBatchPlace: () => batches.takeBatchPlace("bat_1"),
+    leaveBatch: () => batches.leaveBatch("bat_1"),
     signOut: () => account.signOut(),
     signOutEverywhere: () => account.signOutEverywhere(),
     moveBooking: () => bookings.moveBooking("bkg_1", AT),
@@ -134,6 +161,7 @@ const WRITES: Record<string, () => Promise<unknown>> = {
     resumePlan: () => plan.resumePlan("sub_1"),
     cancelPlan: () => plan.cancelPlan("sub_1"),
     payPlanNow: () => plan.payPlanNow("sub_1"),
+    renewPlan: () => plan.renewPlan("sub_1"),
     buyPack: () => plan.buyPack("pack_1", KEY),
     joinPlan: () => plan.joinPlan("plan_1", KEY),
     startPlanAutopay: () => plan.startPlanAutopay("sub_1", "UPI", KEY),
@@ -146,6 +174,7 @@ const BARE = new Set(["signOut", "signOutEverywhere"]);
 const MODULES: Record<string, Record<string, unknown>> = {
     "shop/actions.ts": shop,
     "book/actions.ts": book,
+    "in/actions.ts": checkIn,
     "account/actions.ts": account,
     "account/bookings/actions.ts": bookings,
     "account/me/actions.ts": me,
@@ -154,6 +183,8 @@ const MODULES: Record<string, Record<string, unknown>> = {
     "account/plan/actions.ts": plan,
     "autopay/actions.ts": autopay,
     "paid/actions.ts": paid,
+    "b/actions.ts": bookingLink,
+    "book/batches/actions.ts": batches,
 };
 
 function onHost(host: string) {

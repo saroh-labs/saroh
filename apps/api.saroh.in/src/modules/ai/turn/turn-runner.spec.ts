@@ -547,6 +547,37 @@ describe("TurnRunner", () => {
         });
     });
 
+    it("drafts every change one round asks for, as one plan (DEC-308)", async () => {
+        let n = 0;
+        const t = setup({
+            rounds: [
+                [
+                    call("draft_booking", "c1"),
+                    call("list_bookings", "c2"),
+                    call("draft_booking", "c3"),
+                    done(),
+                ],
+                [text("never"), done()],
+            ],
+            toolRun: (name) => ({
+                output: "Drafted.",
+                card: { kind: "draft", data: { draftId: `d${++n}`, name } },
+            }),
+        });
+        const events = await collect(t.turn());
+        const cards = events.filter((e) => e.type === "card");
+        expect(cards).toHaveLength(2);
+        // The read after a draft is never run: the turn ends on the drafts.
+        expect(t.toolbox.run).toHaveBeenCalledTimes(2);
+        expect(t.provider.requests).toHaveLength(1);
+        expect(last(events)).toMatchObject({ outcome: "DRAFT" });
+        expect(t.store.finished[0]).toMatchObject({
+            outcome: "DRAFT",
+            card: { kind: "draft", data: { draftId: "d1" } },
+            cards: [{ kind: "draft", data: { draftId: "d2" } }],
+        });
+    });
+
     it("keeps the model's own words before a draft, with no fixed line", async () => {
         const t = setup({
             rounds: [[text("Drafting it now."), call("draft_booking"), done()]],

@@ -18,6 +18,7 @@ import { BookingsV1Controller } from "./bookings.v1.controller";
 import { CatalogueV1Controller } from "./catalogue.v1.controller";
 import { CustomersV1Controller } from "./customers.v1.controller";
 import { EnquiriesV1Controller } from "./enquiries.v1.controller";
+import { MessagesV1Controller } from "./messages.v1.controller";
 import { OrdersV1Controller } from "./orders.v1.controller";
 import { StorefrontTokenGuard } from "./storefront-token.guard";
 import { StorefrontTokensService } from "./storefront-tokens.service";
@@ -57,6 +58,7 @@ import { StorefrontService } from "./storefront.service";
         OrdersV1Controller,
         CustomersV1Controller,
         EnquiriesV1Controller,
+        MessagesV1Controller,
     ],
     providers: [
         StorefrontService,

@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { pinClock } from "@/lib/format/test-clock";
+import { MONEY, OWED, ROWS } from "@/lib/home/cards.fixture";
 import type {
     HomeGoing,
     HomeModel,
@@ -406,5 +407,68 @@ describe("Home A at a desk", () => {
         // Fixed words may be read; figures and names never carry the mark.
         expect(html).not.toMatch(/data-ph-unmask=""[^>]*>₹/);
         expect(html).not.toMatch(/data-ph-unmask=""[^>]*>Aditya/);
+    });
+});
+
+describe("Home B + C (DEC-310)", () => {
+    const withCards = (over: Partial<HomeModel> = {}) =>
+        home({
+            money: MONEY,
+            needsRanked: ROWS,
+            going: { ...GOING, owed: OWED },
+            ...over,
+        });
+
+    it("adds the money row under the tiles and keeps everything", () => {
+        const html = desk(render(withCards()));
+        const at = (s: string) => html.indexOf(s);
+        // Kept: the tiles, Today, How it's going and its link.
+        expect(at("Today at a glance")).toBeGreaterThan(-1);
+        expect(html).toContain("See how the month went");
+        expect(html).toContain("1 booking, 1 pick-up");
+        // Added, in the board's order.
+        expect(at("Money in this week")).toBeGreaterThan(
+            at("Today at a glance"),
+        );
+        expect(at("Owed to you")).toBeGreaterThan(at("Money in this week"));
+        expect(html).toContain("How you were paid this week");
+        // Each column stacks on its own: Needs you under Money, Owed to you
+        // heading the side column, so a short Money card leaves no gap.
+        expect(at('data-ranked-needs="desk"')).toBeGreaterThan(
+            at("Money in this week"),
+        );
+        // The ranked list replaces the groups; their code stays for an older API.
+        expect(html).not.toContain("data-need-group=");
+        expect(html).toContain("Show 1 more · not urgent");
+        expect(html).toContain("The late ones are at the top of Needs you.");
+    });
+
+    it("falls back to the groups without a ranked list", () => {
+        const html = desk(render(withCards({ needsRanked: undefined })));
+        expect(html).toContain("data-need-group=");
+        expect(html).not.toContain("data-ranked-needs");
+        expect(html).toContain("Money in this week");
+    });
+
+    it("draws no money for a role the API sent none", () => {
+        const html = render(withCards({ money: undefined }));
+        expect(html).not.toContain("Money in this week");
+        expect(html).not.toContain("How you were paid");
+        expect(html).not.toContain("Paid this week");
+    });
+
+    it("says money couldn't load, apart from the rest", () => {
+        const html = desk(render(withCards({ money: null })));
+        expect(html).toMatch(/Couldn(&#x27;|.)t load money in/);
+        expect(html).toContain('data-ranked-needs="desk"');
+    });
+
+    it("puts the cards and the ranked list on a phone, keeping the group lines", () => {
+        const html = phone(render(withCards()));
+        expect(html).toContain("Money in this week");
+        expect(html).toContain("Paid this week");
+        expect(html).toContain('data-ranked-needs="phone"');
+        expect(html).toContain("By kind");
+        expect(html).toContain("data-phone-needs");
     });
 });

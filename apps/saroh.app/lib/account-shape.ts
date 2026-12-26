@@ -2,6 +2,7 @@ import type {
     AccountBlock,
     AccountBooking,
     AccountClasses,
+    AccountEndedPlan,
     AccountHomeData,
     AccountMessage,
     AccountNote,
@@ -13,12 +14,15 @@ import type {
     AccountPlan,
     AccountPlanTab,
     AccountReceipt,
+    AccountRenewQuote,
     AccountSubscription,
     AccountTab,
     AccountTabKey,
     AccountThread,
     AccountTrackStep,
     AccountView,
+    AccountVisits,
+    JoinablePlan,
 } from "@saroh/site-blocks";
 import {
     autopayChecksOf,
@@ -225,7 +229,24 @@ export function homeResult(v: unknown): AccountHomeData | null {
         plan: block(v.plan, orNull(isPlan)),
         // What changed, invoices to pay, a class's line, courses (DEC-142).
         ...homeDetails(v),
+        // Their visits (DEC-316): null when the business hides them,
+        // absent from an older API; neither draws a card.
+        ...(v.visits === undefined
+            ? {}
+            : { visits: v.visits === null ? null : block(v.visits, isVisits) }),
     };
+}
+
+function isVisits(v: unknown): v is AccountVisits {
+    return (
+        isRecord(v) &&
+        typeof v.last30 === "number" &&
+        typeof v.timezone === "string" &&
+        Array.isArray(v.visits) &&
+        v.visits.every(
+            (at) => typeof at === "string" && !Number.isNaN(Date.parse(at)),
+        )
+    );
 }
 
 /** The Orders tab's list (A7), or null when it isn't one. */
@@ -383,6 +404,19 @@ function isPack(v: unknown): v is AccountPack {
     );
 }
 
+/** The plan an ended membership's Renew now joins; its GST is narrowed where read. */
+function isJoinable(v: unknown): v is JoinablePlan {
+    return (
+        isRecord(v) &&
+        isString(v.id) &&
+        isString(v.name) &&
+        (v.description === null || isString(v.description)) &&
+        isString(v.price) &&
+        isString(v.currency) &&
+        isString(v.interval)
+    );
+}
+
 /**
  * The Plan tab, or null when it came back in a shape we don't know. Each
  * part that failed, or came back strange, stays "couldn't be loaded".
@@ -404,6 +438,28 @@ export function planTabResult(v: unknown): AccountPlanTab | null {
             (x): x is AccountPack[] => Array.isArray(x) && x.every(isPack),
         ),
         pauseWeeks: v.pauseWeeks,
+        ...(typeof v.membership === "boolean"
+            ? { membership: v.membership }
+            : {}),
+        // Ended memberships to renew (DEC-316); none from an older API.
+        ...(Array.isArray(v.ended)
+            ? {
+                  ended: v.ended
+                      .filter(
+                          (e): e is AccountEndedPlan =>
+                              isRecord(e) &&
+                              isString(e.ref) &&
+                              isString(e.name) &&
+                              isString(e.endedOn) &&
+                              isString(e.timezone),
+                      )
+                      // A plan in a shape we don't know: renew at the desk.
+                      .map((e) => ({
+                          ...e,
+                          plan: isJoinable(e.plan) ? e.plan : null,
+                      })),
+              }
+            : {}),
         // Autopay (D12): the provider's own list; none from an older API.
         autopayMethods: autopayMethodsOf(v.autopayMethods),
         // The ₹1 check each takes with nothing owed (D12B); none from an
@@ -420,6 +476,7 @@ function withAutopay(s: AccountSubscription): AccountSubscription {
     const nextCharge = r.autopayNextCharge;
     return {
         ...s,
+        ...(typeof r.canRenew === "boolean" ? { canRenew: r.canRenew } : {}),
         // A charge under way (D13); anything strange reads as none.
         autopayCharging:
             isRecord(charging) && isString(charging.at)
@@ -476,6 +533,53 @@ export function payNowAnswer(
         }
     }
     return { ok: false, message: planRefusal(status, body, fallback) };
+}
+
+/** What Renew now would do, checked; anything strange is a refusal. */
+export function renewQuoteAnswer(
+    status: number,
+    body: unknown,
+    fallback: string,
+): { ok: true; quote: AccountRenewQuote } | { ok: false; message: string } {
+    if (
+        status === 200 &&
+        isRecord(body) &&
+        (body.kind === "RESTART" || body.kind === "NEXT") &&
+        isString(body.planName) &&
+        isString(body.periodStart) &&
+        isString(body.periodEnd) &&
+        isString(body.nextRenewal) &&
+        isString(body.amount) &&
+        isString(body.currency) &&
+        isString(body.timezone)
+    ) {
+        return {
+            ok: true,
+            quote: {
+                kind: body.kind,
+                planName: body.planName,
+                periodStart: body.periodStart,
+                periodEnd: body.periodEnd,
+                nextRenewal: body.nextRenewal,
+                amount: body.amount,
+                currency: body.currency,
+                timezone: body.timezone,
+            },
+        };
+    }
+    return { ok: false, message: planRefusal(status, body, fallback) };
+}
+
+/** Renewed: the pay page to go to, or none (nothing left to pay). */
+export function renewAnswer(
+    status: number,
+    body: unknown,
+    fallback: string,
+): { ok: true; url: string | null } | { ok: false; message: string } {
+    if (status === 200 && isRecord(body) && body.url === null) {
+        return { ok: true, url: null };
+    }
+    return payNowAnswer(status, body, fallback);
 }
 
 /**

@@ -80,3 +80,31 @@ describe("domainOf", () => {
         expect(performance.now() - start).toBeLessThan(200);
     });
 });
+
+describe("EmailCommsProvider sender (ADR-012)", () => {
+    const realFetch = global.fetch;
+    afterAll(() => {
+        global.fetch = realFetch;
+    });
+
+    it("sends a quoted display name and reply_to", async () => {
+        const fetchMock = jest.fn().mockResolvedValue({
+            ok: true,
+            json: () => Promise.resolve({ id: "em_1" }),
+        });
+        global.fetch = fetchMock as unknown as typeof fetch;
+        await new EmailCommsProvider().send({
+            to: "asha@example.com",
+            from: "hi@example.com",
+            fromName: "Kavi Studio",
+            replyTo: "desk@example.com",
+            body: "<p>hi</p>",
+            credentials: { apiKey: "re_test" },
+        });
+        const sent = JSON.parse(
+            (fetchMock.mock.calls[0][1] as { body: string }).body,
+        ) as Record<string, unknown>;
+        expect(sent.from).toBe('"Kavi Studio" <hi@example.com>');
+        expect(sent.reply_to).toBe("desk@example.com");
+    });
+});

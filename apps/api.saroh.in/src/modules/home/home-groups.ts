@@ -34,6 +34,7 @@ const KIND_OF: Partial<Record<string, HomeNeedKind>> = {
     COMMERCE_UNCOLLECTED_ORDERS: "ORDERS",
     PAYMENTS_OVERDUE_INVOICES: "BILLS",
     APPOINTMENTS_AWAITING_PAYMENT: "AWAITING_PAYMENT",
+    APPOINTMENTS_BOOKING_REQUESTS: "REQUESTS",
     CRM_UNANSWERED_MESSAGES: "ENQUIRIES",
     APPOINTMENTS_BOOKING_NOTES: "ENQUIRIES",
     CRM_OVERDUE_FOLLOWUPS: "ENQUIRIES",
@@ -61,6 +62,7 @@ const GROUP_HREF: Partial<Record<HomeNeedKind, string>> = {
     ORDERS: "/commerce/orders",
     BILLS: WEEK_PATHS.OVERDUE,
     AWAITING_PAYMENT: "/bookings",
+    REQUESTS: "/bookings",
     STOCK: "/commerce/stock?show=needs",
 };
 
@@ -111,7 +113,7 @@ export interface GroupMoney {
 }
 
 /** A need with its amounts taken off, for a viewer without `payment:read`. */
-function withoutMoney(need: HomeNeed): HomeNeed {
+export function withoutMoney(need: HomeNeed): HomeNeed {
     const kept: HomeNeed = {
         ...need,
         amountMinor: null,

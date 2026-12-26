@@ -212,14 +212,18 @@ export async function payInvoiceNow(ref: string): Promise<PayNowResult> {
  * no, and nothing else. A real boolean only: anything else is refused here,
  * and the API takes no other field.
  */
-export async function saveEmailChoice(email: boolean): Promise<NoticesResult> {
+export async function saveEmailChoice(
+    email: boolean,
+    /** `checkIn`: the email after a check-in instead (DEC-321). */
+    which: "email" | "checkIn" = "email",
+): Promise<NoticesResult> {
     if (!(await siteOrigin())) return { ok: false, message: OFFLINE };
     if (await testMode()) return TEST_RELEASE_REFUSAL;
     if (!accountAreaOn()) return { ok: false, message: OFFLINE };
     if (typeof email !== "boolean") return { ok: false, message: OFFLINE };
     const call = await accountFetch("me/notifications", {
         method: "PATCH",
-        body: { email },
+        body: which === "checkIn" ? { checkIn: email } : { email },
     });
     if (!call?.ok) return { ok: false, message: OFFLINE };
     const body: unknown = await call.res.json().catch(() => null);

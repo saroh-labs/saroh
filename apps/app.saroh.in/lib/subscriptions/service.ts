@@ -5,6 +5,7 @@ import { toFailure } from "@/lib/api/failure";
 import type { GstOnPrice } from "@/lib/gst/on-price";
 import type { CappedList } from "@/lib/lists/capped";
 import { withLive } from "@/lib/lists/capped";
+import type { PlanSiteCard } from "./site-card";
 
 import type {
     AutopayChargeTiming,
@@ -693,6 +694,19 @@ export function setPlanChargeTiming(
     );
 }
 
+/** A plan's card on the business's site (DEC-318). */
+export function setPlanSiteCard(
+    planId: string,
+    card: Partial<PlanSiteCard>,
+): Promise<ApiResult<PlanSiteCard>> {
+    return send<PlanSiteCard>(
+        `${plan(planId)}/site-card`,
+        "PATCH",
+        card,
+        "Couldn't save what your website says about this plan. Try again.",
+    );
+}
+
 async function send<T>(
     path: string,
     method: "POST" | "PATCH" | "DELETE",
@@ -823,6 +837,43 @@ export function cancelAutopay(id: string) {
         "POST",
         {},
         "Couldn't cancel autopay. Nothing changed. Try again.",
+    );
+}
+
+/** What Renew now would do (DEC-316): the plan, the period, the amount. */
+export interface RenewQuote {
+    kind: "RESTART" | "NEXT";
+    planName: string;
+    periodStart: string;
+    periodEnd: string;
+    nextRenewal: string;
+    amount: string;
+    currency: string;
+    timezone: string;
+}
+
+export async function getRenewQuote(
+    id: string,
+): Promise<ApiResult<RenewQuote>> {
+    const base = await orgBase();
+    if (!base) return { ok: false, error: "No active business." };
+    const res = await apiFetch(`${base}${sub(id)}/renew`);
+    const data: unknown = await res.json().catch(() => null);
+    if (res.ok) return { ok: true, data: data as RenewQuote };
+    return toFailure(data, "Couldn't work out the renewal. Try again.");
+}
+
+/** Renew now: the next period invoiced, or an ended one started again. */
+export function renewSubscription(id: string) {
+    return send<{
+        subscriptionId: string;
+        invoiceId: string | null;
+        already: boolean;
+    }>(
+        `${sub(id)}/renew`,
+        "POST",
+        {},
+        "Couldn't renew that. Nothing was charged.",
     );
 }
 

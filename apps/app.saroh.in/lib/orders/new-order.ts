@@ -265,7 +265,7 @@ export function sheetProblem(input: {
     looseAddress?: boolean;
 }): string | null {
     if (input.lines === 0) return "Add at least one item.";
-    if (!input.pick) return "Pick a customer, or take a walk-in's name.";
+    if (!input.pick) return "Pick who it's for, or No one, walk-in.";
     if (!input.way) return "Pick how it leaves.";
     if (goesToAddress(input.way)) {
         const a = input.address;

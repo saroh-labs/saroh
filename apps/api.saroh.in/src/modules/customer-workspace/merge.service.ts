@@ -37,6 +37,7 @@ import {
     defaultSurvivor,
     fieldOptions,
     keptAddresses,
+    keptPhoneTrust,
     mergeRefusals,
     moveCounts,
     survivorFields,
@@ -76,6 +77,7 @@ const CONTACT_SELECT = {
     lastName: true,
     email: true,
     phone: true,
+    phoneTrusted: true,
     company: true,
     addressLine1: true,
     addressLine2: true,
@@ -317,6 +319,7 @@ export class MergeService {
                     firstName: null,
                     lastName: null,
                     phone: null,
+                    phoneTrusted: false,
                     company: null,
                     gstin: null,
                     addressLine1: null,
@@ -336,6 +339,10 @@ export class MergeService {
                 where: { id: survivor.id },
                 data: {
                     ...fields,
+                    phoneTrusted: keptPhoneTrust(fields.phone, [
+                        survivor,
+                        other,
+                    ]),
                     ...survivorVerification({
                         email: fields.email,
                         account: plan.seesCombined,
@@ -649,7 +656,11 @@ async function countMoves(
             tx.customerThreadMessage.count({
                 where: { thread: { contactId: from } },
             }),
-        ]).then(([emails, thread]) => emails + thread),
+            // And their WhatsApp and other channels' messages (DEC-306).
+            tx.conversationMessage.count({
+                where: { conversation: { contactId: from } },
+            }),
+        ]).then(([emails, thread, chats]) => emails + thread + chats),
         tx.lead.count({ where: { contactId: from } }),
         tx.submission.count({ where: { contactId: from } }),
         tx.customerIdentityLink.count({
@@ -687,11 +698,36 @@ async function moveRelations(tx: Tx, pair: Pair): Promise<void> {
     await tx.message.updateMany(move);
     await tx.invoice.updateMany(move);
     await tx.packPurchase.updateMany(move);
+    await tx.visit.updateMany(move);
+    // A batch both are in keeps the survivor's place; the other's ends.
+    const theirs = await tx.batchEnrollment.findMany({
+        where: { contactId: to, status: { not: "ENDED" } },
+        select: { batchId: true },
+    });
+    await tx.batchEnrollment.updateMany({
+        where: {
+            contactId: from,
+            status: { not: "ENDED" },
+            batchId: { in: theirs.map((e) => e.batchId) },
+        },
+        data: { status: "ENDED", endedAt: new Date() },
+    });
+    await tx.batchEnrollment.updateMany(move);
     // Refused above while both are live on one plan or active in one course,
     // so the partial uniques hold.
     await tx.customerSubscription.updateMany(move);
     await tx.courseEnrollment.updateMany(move);
     await tx.contactNote.updateMany(move);
+    // Messages (DEC-306): their conversations follow them; a broadcast both
+    // were in keeps the survivor's place, the other's stays on the tombstone.
+    await tx.conversation.updateMany(move);
+    await tx.broadcastRecipient.updateMany({
+        where: {
+            contactId: from,
+            broadcast: { recipients: { none: { contactId: to } } },
+        },
+        data: { contactId: to },
+    });
     // "Ask to remove my data" follows the person (DEC-172).
     await tx.customerDataRequest.updateMany({
         where: {

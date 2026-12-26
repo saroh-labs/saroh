@@ -25,6 +25,9 @@ export const NOTICE_KINDS = {
     "booking.new": "booking",
     "booking.moved": "booking",
     "booking.cancelled": "booking",
+    // A customer's booking waiting for the team (DEC-307): Home, where it
+    // is confirmed or turned down.
+    "booking.request": "home",
     // Given to someone else (#1157): in the two people's own alerts.
     "booking.reassigned": "booking",
     // A booking with you made, moved or cancelled (#1138): in that
@@ -70,6 +73,10 @@ export const NOTICE_KINDS = {
     // A customer asked to remove their data (DEC-172): the customer, when
     // the request names one; else the Customers requests list.
     "customer.data-request": "customer-request",
+    // A site sign-in matched more than one customer and linked none
+    // (DEC-319): the oldest of them, to check and merge. Written by
+    // `site-accounts/account-linking.service.ts`.
+    "customer.same-person": "customer-request",
     // A Member asked to change their own booking rules (#1038): Hours and
     // time off on that person, where the request is reviewed.
     "hours.rule-request": "hours",
@@ -103,6 +110,13 @@ export const NOTICE_KINDS = {
     // Social's page: Channels, or the post by the address's `post`.
     "social.attention": "social",
     "social.failed": "social",
+    // An AI app made a change (DEC-308): Settings › API and AI apps, where
+    // its activity and its switch are.
+    "ai.change": "developers",
+    // Messages' WhatsApp health (WA15): its health page.
+    "whatsapp.attention": "whatsapp",
+    // A chat nobody answered in the set minutes (WA16): the inbox.
+    "message.waiting": "inbox",
 } as const;
 
 export type NoticeType = keyof typeof NOTICE_KINDS;
@@ -128,6 +142,10 @@ interface TargetColumns {
     member: { contactId: string };
     developers: Record<never, never>;
     social: Record<never, never>;
+    // Home, for a booking request (DEC-307): the row keeps its booking.
+    home: { bookingId: string };
+    whatsapp: Record<never, never>;
+    inbox: Record<never, never>;
 }
 
 /** What a notice of type `T` must point at. */
@@ -264,6 +282,9 @@ const ID_OF: Record<NoticeKind, (n: StoredNotice) => string | null> = {
     member: (n) => n.contactId ?? null,
     developers: () => null,
     social: () => null,
+    home: () => null,
+    whatsapp: () => null,
+    inbox: () => null,
 };
 
 /**

@@ -12,6 +12,7 @@
  * client components can share it.
  */
 import {
+    BOOKING_LINK_PATH_PREFIX,
     isPrivateSitePath,
     PRIVATE_PATH_PREFIXES,
     QR_PATH_PREFIX,
@@ -26,7 +27,10 @@ export { isPrivateSitePath, PRIVATE_PATH_PREFIXES, QR_PATH_PREFIX };
  * its slash, which matches only `/q/<code>`.
  */
 export const ROBOTS_DISALLOW: readonly string[] = PRIVATE_PATH_PREFIXES.map(
-    (prefix) => (prefix === QR_PATH_PREFIX ? `${QR_PATH_PREFIX}/` : prefix),
+    (prefix) =>
+        prefix === QR_PATH_PREFIX || prefix === BOOKING_LINK_PATH_PREFIX
+            ? `${prefix}/`
+            : prefix,
 );
 
 /**

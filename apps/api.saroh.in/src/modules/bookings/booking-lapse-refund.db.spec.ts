@@ -308,7 +308,7 @@ describe("a hold that runs out is a lapse (#1137)", () => {
         );
         expect(subject?.serviceId).toBe(service);
         expect(subject && noticeSentence(subject.vars)).toMatch(
-            /^Your hold on Root canal, .+ has lapsed because it wasn't paid\.$/,
+            /^We released your Root canal on .+ because it wasn't paid in time\.$/,
         );
 
         // A second sweep finds nothing to release, and tells nobody again.

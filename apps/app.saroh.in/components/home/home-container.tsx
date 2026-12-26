@@ -10,6 +10,7 @@ import type { HomeNew } from "@/components/shared/navigation/quick-actions";
 import { Moment } from "@/components/shared/notices/moment";
 import { PageLoading } from "@/components/shared/page/page-loading";
 import { businessPage } from "@/lib/ask-ai/page-hints";
+import { greetingSummary } from "@/lib/home/ranked";
 import { storesOnly } from "@/lib/home/staff";
 import {
     HomeReadAgain,
@@ -128,6 +129,7 @@ export function HomeContainer({
                     newMenu={menu}
                     // The phone Home says it in the day sheet (U17).
                     sinceOnPhone={!home.hasAnyModule}
+                    summary={greetingSummary(home)}
                 />
             );
             body = (
@@ -161,6 +163,7 @@ export function HomeContainer({
                     newMenu={menu}
                     // The phone Home says it in the day sheet (U17).
                     sinceOnPhone={!home.hasAnyModule}
+                    summary={greetingSummary(home)}
                 />
             );
             body = (

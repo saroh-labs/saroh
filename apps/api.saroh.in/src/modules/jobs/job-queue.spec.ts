@@ -89,4 +89,14 @@ describe("laneOf", () => {
         expect(laneOf("webhook.process")).toBe("main");
         expect(laneOf("booking.notify")).toBe("main");
     });
+
+    it("runs Messages jobs on their own lane (DEC-306)", () => {
+        expect(laneOf("messages.webhook")).toBe("messages");
+        expect(laneOf("messaging.send")).toBe("main");
+    });
+
+    it("runs the class batches' jobs on their own lane, never ahead of a payment", () => {
+        expect(laneOf("batches.book")).toBe("batches");
+        expect(laneOf("batches.offer")).toBe("batches");
+    });
 });

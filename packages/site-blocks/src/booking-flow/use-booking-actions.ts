@@ -355,7 +355,9 @@ export function useBookingActions(ctx: FlowActionsContext) {
         // Only a booking that stands is a success. A replay of a hold that
         // was let go answers RELEASED or CANCELLED, and one still held but
         // with no token to pay it by cannot be paid from here (#508).
-        if (booking.state !== "CONFIRMED") {
+        // A request (DEC-307) stands too: it holds the time until the
+        // business confirms it.
+        if (booking.state !== "CONFIRMED" && booking.state !== "REQUESTED") {
             timeGone(service.id, TIME_GONE);
             return;
         }

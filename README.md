@@ -1,20 +1,36 @@
-# Saroh
+# Saroh: small business software for salons, gyms, clinics and shops
 
-**Small business software for shops, studios and clinics, wherever they are:
-your website, bookings, orders and invoices in one place.**
+**Your website, online bookings, orders and invoices in one place. Use it
+hosted, or run your own copy.**
 
-**सारोह** (_saaroh_): _sa_, "with", and _aaroh_, "rising". Let's rise together.
+[Start free in India](https://www.saroh.in) ·
+[Start free anywhere else](https://saroh.tech) ·
+[Watch the tour](#watch-it) ·
+[Run it yourself](setup-instructions.md#running-your-own-copy) ·
+[API docs](https://docs.saroh.in/api)
 
-Saroh is built for businesses like a shop or bakery, a salon, a gym or yoga
-studio, or a clinic: one login instead of four tools. It is **source-available**,
-so you can use, modify and self-host it, including to run your own business
-([licence](#licence)).
+Made for [salons](https://www.saroh.in/for/salons),
+[gyms](https://www.saroh.in/for/gyms),
+[yoga studios](https://www.saroh.in/for/yoga-studios),
+[clinics](https://www.saroh.in/for/clinics),
+[shops](https://www.saroh.in/for/shops) and
+[home bakers](https://www.saroh.in/for/home-bakers): one login instead of four
+tools. Outside India, see
+[who it is for on saroh.tech](https://saroh.tech/solutions). Customers' payments
+go to the business's own account, and Claude or ChatGPT can work in it through
+[Saroh's MCP server](#from-your-ai-assistant).
+
+| The owner's Home                                                                                                                        | The website customers book on                                                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| ![Home at Rye & Co. (demo bakery): what needs doing today, from late orders to unpaid bills](apps/saroh.in/public/shots/v2/s-home.webp) | ![The site of Pulse Fitness (demo gym): what's on today and Book a free trial](apps/saroh.in/public/shots/v2/g-site.webp) |
 
 > **Where it stands:** live in production and built in the open, full-time.
-> Start free at **[saroh.in](https://www.saroh.in)** for a business in India, or
-> **[saroh.tech](https://saroh.tech)** for one anywhere else. You can also run
-> your own copy; that works but has no step-by-step guide yet
+> Saroh is **source-available**: you can use, modify and self-host it, including
+> to run your own business ([licence](#licence)). Running your own copy works
+> but has no step-by-step guide yet
 > ([what it takes](setup-instructions.md#running-your-own-copy)).
+
+**सारोह** (_saaroh_): _sa_, "with", and _aaroh_, "rising". Let's rise together.
 
 **Jump to:** [two editions](#two-editions) ·
 [watch the tour](#watch-it) · [what it does](#what-it-does) ·

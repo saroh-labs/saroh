@@ -38,6 +38,7 @@ import {
     PlanChargeTimingDto,
     PlanDraftDto,
     PlanInputDto,
+    PlanSiteCardDto,
     RetryPaymentDto,
     SkipCollectionDto,
     SubscribeDto,
@@ -185,6 +186,21 @@ export class SubscriptionPlansController {
             id,
             dto.autopayChargeTiming,
         );
+    }
+
+    /**
+     * The plan's card on the business's site (DEC-318): its feature lines
+     * and "Most members pick this". Straight onto the plan, not its draft.
+     */
+    @Patch(":planId/site-card")
+    @RequireModule("PAYMENTS")
+    @IgnoreModuleReadiness()
+    setSiteCard(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("planId") id: string,
+        @Body() dto: PlanSiteCardDto,
+    ) {
+        return this.subscriptions.setPlanSiteCard(ctx, id, dto);
     }
 
     /**
@@ -364,6 +380,29 @@ export class SubscriptionsController {
         @Param("subscriptionId") id: string,
     ) {
         return this.subscriptions.keep(ctx, id);
+    }
+
+    /** What Renew now would do: the plan, the period and the amount. */
+    @Get(":subscriptionId/renew")
+    @RequireModule("PAYMENTS")
+    @IgnoreModuleReadiness()
+    renewQuote(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("subscriptionId") id: string,
+    ) {
+        return this.subscriptions.renewQuote(ctx, id);
+    }
+
+    /** Renew now: invoice the next period, or start an ended one again. */
+    @Post(":subscriptionId/renew")
+    @RequireModule("PAYMENTS")
+    @IgnoreModuleReadiness()
+    @HttpCode(200)
+    renew(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("subscriptionId") id: string,
+    ) {
+        return this.subscriptions.renewNow(ctx, id);
     }
 
     /** Set or stop the collection schedule (weekday and what is collected). */

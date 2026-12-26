@@ -25,6 +25,10 @@ import type { GstPriceMode } from "../invoices/gst-price";
 import { GST_PRICE_MODES } from "../invoices/gst-price";
 import type { DatePreset } from "../orders/date-presets";
 import { DATE_PRESETS } from "../orders/date-presets";
+import type { ServiceLevel } from "./class-level";
+import { SERVICE_CATEGORY_MAX, SERVICE_LEVELS } from "./class-level";
+import type { UndoAction } from "./booking-request";
+import { UNDO_ACTIONS, UNDO_NOT_ALLOWED } from "./booking-request";
 import type { DeskMethod } from "./desk-take";
 import { DESK_METHODS } from "./desk-take";
 
@@ -257,6 +261,21 @@ export class CreateServiceDto {
     @IsIn(DEPOSIT_MODES)
     depositMode?: DepositMode;
 
+    /** A class's level (DEC-318); null: not said. */
+    @IsOptional()
+    @ValidateIf((_o, v) => v !== null)
+    @IsIn(SERVICE_LEVELS, { message: "Choose a level from the list" })
+    level?: ServiceLevel | null;
+
+    /** A class's discipline, e.g. "Strength" (DEC-318); null or blank: none. */
+    @IsOptional()
+    @ValidateIf((_o, v) => v !== null)
+    @IsString()
+    @MaxLength(SERVICE_CATEGORY_MAX, {
+        message: `Keep the discipline to ${SERVICE_CATEGORY_MAX} characters`,
+    })
+    category?: string | null;
+
     /** Whether the booking page and services lists offer it (E1). */
     @IsOptional()
     @IsBoolean()
@@ -269,6 +288,14 @@ export class CreateServiceDto {
     @IsOptional()
     @IsBoolean()
     bookableByTeam?: boolean;
+
+    /**
+     * "I approve each booking" (DEC-307): a customer's own booking waits as
+     * a request until the team confirms it. Never with a deposit.
+     */
+    @IsOptional()
+    @IsBoolean()
+    approveEachBooking?: boolean;
 }
 
 /** Update a Service (PATCH semantics — every field optional). */
@@ -407,6 +434,21 @@ export class UpdateServiceDto {
     @IsIn(DEPOSIT_MODES)
     depositMode?: DepositMode;
 
+    /** A class's level (DEC-318); null: not said. */
+    @IsOptional()
+    @ValidateIf((_o, v) => v !== null)
+    @IsIn(SERVICE_LEVELS, { message: "Choose a level from the list" })
+    level?: ServiceLevel | null;
+
+    /** A class's discipline, e.g. "Strength" (DEC-318); null or blank: none. */
+    @IsOptional()
+    @ValidateIf((_o, v) => v !== null)
+    @IsString()
+    @MaxLength(SERVICE_CATEGORY_MAX, {
+        message: `Keep the discipline to ${SERVICE_CATEGORY_MAX} characters`,
+    })
+    category?: string | null;
+
     /** Whether the booking page and services lists offer it (E1). */
     @IsOptional()
     @IsBoolean()
@@ -419,6 +461,14 @@ export class UpdateServiceDto {
     @IsOptional()
     @IsBoolean()
     bookableByTeam?: boolean;
+
+    /**
+     * "I approve each booking" (DEC-307): a customer's own booking waits as
+     * a request until the team confirms it. Never with a deposit.
+     */
+    @IsOptional()
+    @IsBoolean()
+    approveEachBooking?: boolean;
 }
 
 /**
@@ -750,4 +800,10 @@ export class CancelBookingDto {
         message: `A reason can be at most ${CLASS_CANCEL_REASON_MAX} characters`,
     })
     reason?: string;
+}
+
+/** Undo until midnight (DEC-307): which of today's changes to reverse. */
+export class UndoBookingDto {
+    @IsIn(UNDO_ACTIONS, { message: UNDO_NOT_ALLOWED })
+    action!: UndoAction;
 }

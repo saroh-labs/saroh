@@ -1981,6 +1981,10 @@ options, items, more }` and a sentence with the count, the first
     - A VOID or CREDITED invoice is not a period's live invoice (`renewOne`,
       and the `Invoice_one_live_per_period` index), so a subscription kept
       after its early invoice was dropped is invoiced on the renewal date.
+    - A member's own Renew now never takes back a booked end by itself
+      (DEC-316): `keepPaidRenewalInTx` (`subscriptions/renew-paid.ts`) does,
+      once that invoice is paid. Unpaid, `renewOne` ends it and drops the
+      invoice.
     - The customer's "Next autopay charge" (`subscriptions/next-autopay-charge.ts`)
       is a queued charge's planned debit, else the next renewal's projected
       from the renewal date, the timing and the mandate's method.

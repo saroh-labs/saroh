@@ -55,7 +55,7 @@ import {
     useToastsAboveFoot,
 } from "@saroh/ui/overlay-form";
 
-import { bookedOf, endWords } from "./booked";
+import { bookedOf, endWords, membershipOffer } from "./booked";
 import { CheckStep } from "./check-step";
 import type { Booked } from "./done-step";
 import { DoneStep } from "./done-step";
@@ -63,7 +63,11 @@ import type { Crumb, RailStep } from "./flow-frame";
 import { DeskHeader, FlowFoot, PhoneHeader, StepRail } from "./flow-frame";
 import type { NewBookingPrefill, NewBookingSetup } from "./setup";
 import { NextVisitDay, ServiceStep, serviceSub, WithStep } from "./steps";
-import { useHeldPacks, useNextFree } from "./use-flow-reads";
+import {
+    useHeldPacks,
+    useMembershipCredit,
+    useNextFree,
+} from "./use-flow-reads";
 
 /** The front desk's line, where money is out of their reach (DEC-170). */
 export const FRONT_DESK =
@@ -149,6 +153,7 @@ export function NewBookingFlow({
     const [pay, setPay] = useState<Choice>("DESK");
     const [paidBy, setPaidBy] = useState<PaidBy | null>(null);
     const [usePack, setUsePack] = useState(true);
+    const [useMember, setUseMember] = useState(true);
     const [packId, setPackId] = useState("");
     const [packRefusal, setPackRefusal] = useState<string | null>(null);
     const [refusal, setRefusal] = useState<string | null>(null);
@@ -192,9 +197,20 @@ export function NewBookingFlow({
         reload,
     );
     const usable = startAt ? usablePacks(heldPacks, startAt) : [];
-    const pack = usable.find((p) => p.id === packId) ?? usable.at(0);
+    // A membership that includes the class comes first, as on the site
+    // (DEC-315): its class, else the pack, else how they pay.
+    const membership = useMembershipCredit(
+        contactId && service && isClass(service) && startAt
+            ? { serviceId: service.id, contactId, startAt }
+            : null,
+    );
     // A free service (DEC-261): nothing to pay, and no pack spent on it.
     const free = service?.priceCents === 0;
+    const member = !free && useMember && membership ? membership : null;
+    const pack =
+        membership && !free
+            ? undefined
+            : (usable.find((p) => p.id === packId) ?? usable.at(0));
     const paying = !free && usePack && pack !== undefined;
 
     // Money, as far as the viewer sees it.
@@ -242,7 +258,7 @@ export function NewBookingFlow({
     };
     const problem = stepProblem(step, draft);
     const missing = bookProblem(draft);
-    const payGap = paying || free ? null : payProblem(payNow, paidBy);
+    const payGap = paying || member || free ? null : payProblem(payNow, paidBy);
 
     const whoName = who ? pickName(who) : "";
     const first = firstName(whoName);
@@ -277,7 +293,15 @@ export function NewBookingFlow({
                         idempotencyKey: attempt,
                         ...(staffId ? { staffId } : {}),
                         ...(paying ? { packPurchaseId: pack.id } : {}),
-                        ...(paying || free ? {} : payInput(payNow, paidBy)),
+                        ...(member
+                            ? {
+                                  paidWith: "MEMBERSHIP" as const,
+                                  subscriptionId: member.id,
+                              }
+                            : {}),
+                        ...(paying || member || free
+                            ? {}
+                            : payInput(payNow, paidBy)),
                         ...(meet && offerMeet
                             ? { meetingLink: "GOOGLE_MEET" as const }
                             : {}),
@@ -297,6 +321,15 @@ export function NewBookingFlow({
             if (res.plan) {
                 // At the plan's bookings-a-month limit: its notice.
                 showPlanRefusal(res.plan);
+                return;
+            }
+            if (res.field === "subscriptionId") {
+                // The month's classes went while this was open: read it again.
+                setPackRefusal(
+                    `${res.error} Nothing has been booked. Book it paid another way.`,
+                );
+                setReload((n) => n + 1);
+                setUseMember(false);
                 return;
             }
             if (res.field === "packPurchaseId") {
@@ -321,7 +354,7 @@ export function NewBookingFlow({
             setRefusal(res.error);
             return;
         }
-        const linkAsked = !paying && !free && payNow === "LINK";
+        const linkAsked = !paying && !member && !free && payNow === "LINK";
         const link = linkAsked ? await makePayLink(res.data.id) : null;
         setSaving(false);
         const person = isClass(service)
@@ -345,9 +378,14 @@ export function NewBookingFlow({
                 amount,
                 pay: free
                     ? { kind: "free" }
-                    : paying
-                      ? { kind: "pack", left: classesLeft(pack) - 1 }
-                      : { kind: payNow, paidBy, link },
+                    : member
+                      ? {
+                            kind: "membership",
+                            left: member.left === null ? null : member.left - 1,
+                        }
+                      : paying
+                        ? { kind: "pack", left: classesLeft(pack) - 1 }
+                        : { kind: payNow, paidBy, link },
                 business: setup.business ?? null,
             }),
         );
@@ -398,13 +436,15 @@ export function NewBookingFlow({
     const whenValue = startAt ? whenWords(startAt, zone) : "Not picked yet";
     const payValue = free
         ? BOOKING_WORDS.free
-        : paying
-          ? "Class pack"
-          : payNow === "LINK"
-            ? "Send a payment link"
-            : payNow === "PAID"
-              ? "Paid now"
-              : "Pays at the visit";
+        : member
+          ? "Membership"
+          : paying
+            ? "Class pack"
+            : payNow === "LINK"
+              ? "Send a payment link"
+              : payNow === "PAID"
+                ? "Paid now"
+                : "Pays at the visit";
     const rail: RailStep[] = (
         [
             [1, who ? whoName : "Not picked yet"],
@@ -433,7 +473,11 @@ export function NewBookingFlow({
                   whoName,
                   service.name,
                   `with ${withName}`,
-                  paying ? "from the class pack" : payValue.toLowerCase(),
+                  member
+                      ? "from the membership"
+                      : paying
+                        ? "from the class pack"
+                        : payValue.toLowerCase(),
               ].join(" · ")
             : null;
     const message = tried
@@ -626,14 +670,29 @@ export function NewBookingFlow({
                                 canTakePayment: canTake,
                                 amount,
                                 invalid: tried && payGap !== null,
-                                pack: pack
-                                    ? {
-                                          title: `Use ${first}'s class pack`,
-                                          note: `${packOffer(pack, zone)}. ${classesLeft(pack) - 1} after this. Cancelling gives it back.`,
-                                          on: usePack,
-                                          onChange: setUsePack,
-                                      }
-                                    : null,
+                                pack:
+                                    membership && !free
+                                        ? {
+                                              title: `Use ${first}'s membership`,
+                                              note: membershipOffer(
+                                                  membership,
+                                                  {
+                                                      startAt: startAt ?? "",
+                                                      zone,
+                                                      now,
+                                                  },
+                                              ),
+                                              on: useMember,
+                                              onChange: setUseMember,
+                                          }
+                                        : pack
+                                          ? {
+                                                title: `Use ${first}'s class pack`,
+                                                note: `${packOffer(pack, zone)}. ${classesLeft(pack) - 1} after this. Cancelling gives it back.`,
+                                                on: usePack,
+                                                onChange: setUsePack,
+                                            }
+                                          : null,
                             }}
                             packs={
                                 paying

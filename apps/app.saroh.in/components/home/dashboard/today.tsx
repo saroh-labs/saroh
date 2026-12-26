@@ -10,6 +10,8 @@ import type { ReactNode } from "react";
 import { useId, useMemo, useState } from "react";
 
 import { useHold } from "@/components/shared/undo/use-hold";
+import { recordDone } from "@/lib/home/actions";
+import { doneLabel } from "@/lib/home/inline-actions";
 import type { HomeToday, HomeTodayItem } from "@/lib/home/service";
 import type { TodayRow } from "@/lib/home/today";
 import { laterTodayLabel, todayView } from "@/lib/home/today";
@@ -208,6 +210,27 @@ export function useTodayMarks(zone: string): TodayMarks {
                 } else if (!res.ok) {
                     showError(res.error);
                     put(row.id, was);
+                } else {
+                    // Done today (DEC-307), undone from its list until
+                    // midnight. A miss leaves only the counter short.
+                    await save(
+                        (...org) =>
+                            recordDone(
+                                {
+                                    action: "OUTCOME",
+                                    needId: `APPOINTMENTS_TODAY:${row.id}`,
+                                    recordId: row.id,
+                                    label: doneLabel(
+                                        outcome === "ATTENDED"
+                                            ? `${who} came`
+                                            : `${who} didn't come`,
+                                        row.what,
+                                    ),
+                                },
+                                ...org,
+                            ),
+                        { reread: true, quiet: true },
+                    );
                 }
             },
             () => put(row.id, was),
@@ -275,10 +298,10 @@ function TodayLine({
                         <span className="mt-1.5 text-[13px] text-foreground">
                             {`This was earlier today. Did ${firstName(row)} come?`}
                         </span>
-                        <span className="relative z-10 mt-2.5 grid grid-cols-2 gap-2">
+                        <span className="relative z-10 mt-2.5 flex flex-wrap gap-2">
                             <Button
                                 type="button"
-                                className="h-11"
+                                className="h-11 flex-1"
                                 onClick={() => onMark("ATTENDED")}
                             >
                                 {BOOKING_WORDS.came}
@@ -286,7 +309,7 @@ function TodayLine({
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="h-11"
+                                className="h-11 flex-1"
                                 onClick={() => onMark("NO_SHOW")}
                             >
                                 {BOOKING_WORDS.didntCome}

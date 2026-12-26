@@ -405,6 +405,7 @@ describe("what each person sees of the inbox (F14)", () => {
                 // A team order paid by its link (#1139).
                 "order.paid_by_link",
                 "booking.new",
+                "booking.request",
                 "booking.moved",
                 "booking.cancelled",
                 "payment.failed",
@@ -447,11 +448,20 @@ describe("what each person sees of the inbox (F14)", () => {
                 // No lead:read or message:read (audit 2026-11-12 #3).
                 "enquiry.new",
                 "message.new",
+                // A chat nobody answered in time (WA16).
+                "message.waiting",
                 // Saroh Social's, to who reads posts.
                 "social.attention",
                 "social.failed",
+                // An AI app's change, to owners and admins (DEC-308).
+                "ai.change",
+                // WhatsApp's health, to who manages messaging (WA15).
+                "whatsapp.attention",
                 // A rules request, only to who may approve it (#1138).
                 "hours.rule-request",
+                // A sign-in that matched several customers, only to who
+                // may merge them (DEC-319).
+                "customer.same-person",
             ],
         });
     });

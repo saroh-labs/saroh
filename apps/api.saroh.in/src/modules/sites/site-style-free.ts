@@ -12,7 +12,7 @@ import {
 import { prisma } from "@saroh/database";
 import type { FreeStyles } from "@saroh/pricing-catalog";
 import { freeStylesOf } from "@saroh/pricing-catalog";
-import type { LookId, TemplateManifest } from "@saroh/templates";
+import type { SiteLookId, TemplateManifest } from "@saroh/templates";
 import { editionOf } from "../../common/app-url";
 
 import { CatalogueAccessService } from "../billing/catalogue-access.service";
@@ -76,7 +76,7 @@ export function paidStyleParts(
         /** The draft's style before this save. */
         stored: SiteStyle | undefined;
         /** The live site's look, when it has one. */
-        liveLook?: LookId;
+        liveLook?: SiteLookId;
         template: SiteTemplate | null | undefined;
         free: SiteFreeStyles;
     },
@@ -156,12 +156,20 @@ export async function assertStyleChoicesAllowed(
     siteId: string,
     next: SiteStyle,
     now: Date = new Date(),
+    /**
+     * The template the site is switching to (DEC-216) and its colourway,
+     * in place of its recorded ones: a site switched to it is in it.
+     */
+    switchingTo?: { template: SiteTemplate; styleId: string | null },
 ): Promise<void> {
-    const site = await readSite(organizationId, siteId);
-    if (!site) return;
-    const template = recordedTemplate(site);
+    const found = await readSite(organizationId, siteId);
+    if (!found) return;
+    const site = switchingTo
+        ? { ...found, templateStyleId: switchingTo.styleId }
+        : found;
+    const template = switchingTo?.template ?? recordedTemplate(site);
     const stored = storedStyle(site.style);
-    const parts = (lists: FreeStyles, liveLook?: LookId) =>
+    const parts = (lists: FreeStyles, liveLook?: SiteLookId) =>
         paidStyleParts(next, {
             stored,
             liveLook,

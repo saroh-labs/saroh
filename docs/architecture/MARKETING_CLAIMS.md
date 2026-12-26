@@ -1065,6 +1065,22 @@ admin switch's state.
 | ST8 | "Several locations", "Staff and their hours", "Team roles", "Ask AI, on paid plans" (rows, every page)                                                  | `Store`, `StaffHours`, `staff/`; AK5                                                                                                                      | Backed | `NEXT_PUBLIC_CLAIM_ASK_AI_PLANS` is on in production (7 Dec); the rows do not read it, so they must go if it is ever turned off                                                                                                                                                                            |
 | ST9 | The example businesses, people, amounts and the calculator's result (every page)                                                                        | —                                                                                                                                                         | Backed | Samples, said so on each page ("…are examples", "Your numbers, not ours"); no customer or figure is real                                                                                                                                                                                                   |
 
+### 18.1 The gyms page as redrawn (`gyms-page`, DEC-323)
+
+saroh.in `/for/gyms` and saroh.tech `/solutions/gyms`, words in each site's
+`content/gyms-page.ts`. Shown while `NEXT_PUBLIC_GYMS_PAGE` is on. ST1 to ST5
+and ST7 to ST9 back the rest of the page.
+
+| ID  | Claim                                                                                                                      | Backed by                                                                 | Status     | What's missing                                              |
+| --- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------- |
+| GP1 | "Check-in with one QR at the desk"; attendance without a machine                                                           | `modules/check-in` (DEC-313)                                              | Backed     | Its release                                                 |
+| GP2 | "A reminder before every class", with move and cancel                                                                      | `modules/bookings`, `modules/communications` (DEC-314)                    | Backed     | Its release                                                 |
+| GP3 | "Batches, joined in one go"                                                                                                | `modules/batches` (DEC-315)                                               | Backed     | Its release                                                 |
+| GP4 | "The waitlist offers the place to the next person by email"                                                                | `bookings/waitlist.service.ts`, `site-accounts/waitlist-claim.service.ts` | Backed     | —                                                           |
+| GP5 | "One tap opens your own number with the message ready": WhatsApp is never sent by Saroh                                    | ST7                                                                       | Backed     | —                                                           |
+| GP6 | Every plan's price, limit and offer                                                                                        | The published catalogue (`gyms/plans.ts`)                                 | Backed     | —                                                           |
+| GP7 | Global: a walk-in joining a plan, renewals that bill themselves, an invoice for every renewal, members checking their plan | `NOT_ON_GLOBAL_YET`                                                       | Not backed | Each says "Coming soon" until Subscriptions works on Global |
+
 The story pages' words are in `content/*.ts`, so `search-pages/src/claims.ts`
 (`NOT_AVAILABLE`: orders on the site, reminders going out) never reads them.
 That list predates the shop and DEC-174 and is now stricter than the product.

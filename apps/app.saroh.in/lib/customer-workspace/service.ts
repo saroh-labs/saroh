@@ -1,32 +1,28 @@
 import type { ApiResult } from "@/lib/api/failure";
 import { toFailure } from "@/lib/api/failure";
 import type { CrmResult } from "@/lib/api/http";
-import { apiFetch, destroy, mutate, orgBase } from "@/lib/api/http";
+import { apiFetch, destroy, getJson, mutate, orgBase } from "@/lib/api/http";
 
 import type {
     AttentionEntry,
     AttentionInput,
     SuggestionInput,
 } from "./attention";
+import type { ContactTimeline } from "./contact-timeline";
 import type { MergeBody, MergePreview, MergeResult } from "./merge";
 import type { UnlinkPreview } from "./site-account";
 import type { CustomerThread, ThreadMessage } from "./thread";
+import type {
+    ConsentChannel,
+    CustomerConsents,
+    TimelinePage,
+} from "./timeline";
 
 /**
  * Unified customer workspace data access (#120). Server-only. The workspace
  * *connects* a person's CRM + commerce records without merging them; links are
  * explicit and reversible, and only exact email/phone produce a suggestion.
  */
-export type TimelineEventType =
-    "LEAD" | "BOOKING" | "ORDER" | "MESSAGE" | "LINK" | "MERGE" | "DETAILS";
-
-export interface TimelineEvent {
-    type: TimelineEventType;
-    at: string;
-    title: string;
-    moduleKey: string;
-}
-
 /** A store customer to link (#120). */
 export interface IdentitySuggestion {
     kind: "customer";
@@ -52,15 +48,23 @@ export type Suggestion = IdentitySuggestion | DuplicateSuggestion;
 
 export type WorkspaceResult = { ok: true } | { ok: false; error: string };
 
-export async function getTimeline(contactId: string): Promise<TimelineEvent[]> {
+/**
+ * One customer page's timeline (DEC-316): a month before `before`, a kind
+ * at a time with `kinds`. Null when the contact isn't there.
+ */
+export async function getContactTimeline(
+    contactId: string,
+    ask: { before?: string; kinds?: string },
+): Promise<ContactTimeline | null> {
     const base = await orgBase();
-    if (!base) return [];
-    const res = await apiFetch(
-        `${base}/customers/${encodeURIComponent(contactId)}/timeline`,
+    if (!base) return null;
+    const q = new URLSearchParams();
+    if (ask.before) q.set("before", ask.before);
+    if (ask.kinds) q.set("kinds", ask.kinds);
+    const tail = q.size > 0 ? `?${q.toString()}` : "";
+    return getJson<ContactTimeline>(
+        `${base}/customers/${encodeURIComponent(contactId)}/timeline${tail}`,
     );
-    if (res.status === 404) return [];
-    if (!res.ok) throw new Error(`GET timeline failed: ${res.status}`);
-    return ((await res.json()) as { events: TimelineEvent[] }).events;
 }
 
 /**
@@ -411,5 +415,49 @@ export function replyToThread(
         "POST",
         { text },
         "Couldn't send your reply. Nothing was sent.",
+    );
+}
+
+const customerPath = (contactId: string) =>
+    `/customers/${encodeURIComponent(contactId)}`;
+
+/** A page of their messages on every channel (WA14); null: no such customer. */
+export async function getCustomerMessages(
+    contactId: string,
+    ask: { before?: string; channel?: string } = {},
+): Promise<TimelinePage | null> {
+    const base = await orgBase();
+    if (!base) return null;
+    const q = new URLSearchParams();
+    if (ask.before) q.set("before", ask.before);
+    if (ask.channel) q.set("channel", ask.channel);
+    const query = q.size ? `?${q}` : "";
+    return getJson<TimelinePage>(
+        `${base}${customerPath(contactId)}/messages${query}`,
+    );
+}
+
+/** How they hear from you (WA14); null: no such customer. */
+export async function getCustomerConsents(
+    contactId: string,
+): Promise<CustomerConsents | null> {
+    const base = await orgBase();
+    if (!base) return null;
+    return getJson<CustomerConsents>(
+        `${base}${customerPath(contactId)}/consents`,
+    );
+}
+
+/** The team records a yes or a no; the customer's own stop stays (409). */
+export function putCustomerConsent(
+    contactId: string,
+    channel: ConsentChannel,
+    status: "GRANTED" | "REVOKED",
+): Promise<CrmResult<CustomerConsents>> {
+    return mutate<CustomerConsents>(
+        `${customerPath(contactId)}/consents`,
+        "PUT",
+        { channel, status },
+        "Couldn't save that. Try again.",
     );
 }

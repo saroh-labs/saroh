@@ -1070,6 +1070,8 @@ describe("one home per thing (DEC-262)", () => {
         "COMMERCE",
         "PAYMENTS",
         "INSIGHTS",
+        "EMAILS",
+        "MESSAGES",
     ];
     const ownerGroups = () =>
         navFor({ role: "OWNER", moduleKeys: EVERY, stockTracked: true });
@@ -1078,7 +1080,10 @@ describe("one home per thing (DEC-262)", () => {
         expect(
             ownerGroups().map((g) => [g.label, g.items.map((i) => i.label)]),
         ).toEqual([
-            ["Today", ["Home", "Business calendar", "Orders", "Bookings"]],
+            [
+                "Today",
+                ["Home", "Business calendar", "Orders", "Bookings", "Messages"],
+            ],
             ["People", ["Customers", "Leads", "Contacts"]],
             ["Money", ["Invoices", "Memberships"]],
             [
@@ -1092,10 +1097,42 @@ describe("one home per thing (DEC-262)", () => {
                     "Discount codes",
                 ],
             ],
-            ["Online", ["Website", "Social"]],
+            ["Online", ["Website", "Social", "Emails"]],
             ["Insights", ["Insights"]],
             ["Setup", ["Location", "Hours and time off", "Settings"]],
         ]);
+    });
+
+    it("offers Emails only while its module is on, to who may read messages (DEC-303)", () => {
+        const emails = (role: NavRole, moduleKeys: string[]) =>
+            navFor({ role, moduleKeys, stockTracked: true })
+                .flatMap((g) => g.items)
+                .some((i) => i.href === "/emails");
+        expect(emails("OWNER", EVERY)).toBe(true);
+        expect(emails("ADMIN", EVERY)).toBe(true);
+        expect(emails("MEMBER", EVERY)).toBe(false);
+        expect(
+            emails(
+                "OWNER",
+                EVERY.filter((k) => k !== "EMAILS"),
+            ),
+        ).toBe(false);
+    });
+
+    it("offers Messages after Bookings only while its module is on, to who may read messages (DEC-306)", () => {
+        const messages = (role: NavRole, moduleKeys: string[]) =>
+            navFor({ role, moduleKeys, stockTracked: true })
+                .flatMap((g) => g.items)
+                .some((i) => i.href === "/messages");
+        expect(messages("OWNER", EVERY)).toBe(true);
+        expect(messages("ADMIN", EVERY)).toBe(true);
+        expect(messages("MEMBER", EVERY)).toBe(false);
+        expect(
+            messages(
+                "OWNER",
+                EVERY.filter((k) => k !== "MESSAGES"),
+            ),
+        ).toBe(false);
     });
 
     it("draws each row once, with no sections in the rail", () => {

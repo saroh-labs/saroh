@@ -6,6 +6,7 @@ import { planMeter } from "../billing/metering.service";
 import type { GstOnPrice, PriceTerms } from "../invoices/gst-price";
 import { NO_GST_TERMS } from "../invoices/gst-price";
 import { loadPriceTerms } from "../invoices/price-terms";
+import { whatsappConnected } from "../messages/opt-in-consent";
 import { siteTakingBookings } from "../orders/checkout-paused";
 import { SITE_ONLINE_ORGANIZATION } from "../organizations/organization-lifecycle.policy";
 import { APPOINTMENTS_OPEN, appointmentsOpen } from "./appointments-open";
@@ -35,6 +36,8 @@ import {
     loadStaffing,
     toAvailabilityService,
 } from "./booking-slots";
+import type { ServiceLevel } from "./class-level";
+import { levelOf } from "./class-level";
 import { businessClosedOn } from "./closed-days";
 import { nobodyTaking, pausedDiaryIds, splitPaused } from "./diary-paused";
 import type { BookingLocationType, LocationType } from "./dto";
@@ -65,6 +68,9 @@ export interface PublicService {
     name: string;
     description: string | null;
     durationMinutes: number;
+    /** A class's level and discipline (DEC-318); null: not said. */
+    level: ServiceLevel | null;
+    category: string | null;
     /** The price the business typed. */
     priceCents: number | null;
     currency: string | null;
@@ -180,6 +186,12 @@ export interface PublicDays {
 /** What a site's booking page opens with (U19). No internal fields. */
 export interface PublicBookingPage {
     businessName: string;
+    /**
+     * The business has WhatsApp connected (DEC-306): the page offers "Send
+     * me updates on WhatsApp". Only on the site's own read, not the
+     * storefront API's.
+     */
+    whatsappConnected?: boolean;
     /** False when the business has Appointments switched off. */
     open: boolean;
     /**
@@ -208,6 +220,9 @@ export interface PublicBookingPage {
         name: string;
         description: string | null;
         durationMinutes: number;
+        /** A class's level and discipline (DEC-318); null: not said. */
+        level: ServiceLevel | null;
+        category: string | null;
         kind: "one" | "class";
         capacity: number;
         /** The price the business typed. */
@@ -568,7 +583,11 @@ export async function publicBookingPage(
         },
     });
     if (!site) throw new NotFoundException("Site not found");
-    return bookingPageFor(site.organizationId, siteId, site.organization);
+    const [page, whatsapp] = await Promise.all([
+        bookingPageFor(site.organizationId, siteId, site.organization),
+        whatsappConnected(site.organizationId),
+    ]);
+    return { ...page, whatsappConnected: whatsapp };
 }
 
 /**
@@ -604,6 +623,8 @@ export async function bookingPageFor(
                       name: true,
                       description: true,
                       durationMinutes: true,
+                      level: true,
+                      category: true,
                       capacity: true,
                       priceCents: true,
                       currency: true,
@@ -611,6 +632,7 @@ export async function bookingPageFor(
                       gstPriceMode: true,
                       locationType: true,
                       depositMode: true,
+                      approveEachBooking: true,
                       visits: true,
                       staffServices: {
                           where: { staff: { status: "ACTIVE" } },
@@ -658,6 +680,8 @@ export async function bookingPageFor(
             name: svc.name,
             description: svc.description,
             durationMinutes: svc.durationMinutes,
+            level: levelOf(svc.level),
+            category: svc.category,
             kind: svc.capacity > 1 ? "class" : "one",
             capacity: svc.capacity,
             priceCents: svc.priceCents,
@@ -672,6 +696,9 @@ export async function bookingPageFor(
                 ? depositCents(svc.charge.payCents, svc.depositMode)
                 : null,
             visits: svc.visits,
+            // Booked on request (DEC-307): the page asks for the time,
+            // offers no pay now, and says the business will confirm it.
+            onRequest: svc.approveEachBooking,
             online: svc.locationType === "ONLINE",
             // The page asks Where for EITHER (E7); anything unknown reads
             // as in person, which asks nothing and shows no link.
@@ -754,6 +781,8 @@ export async function publicServices(
             name: true,
             description: true,
             durationMinutes: true,
+            level: true,
+            category: true,
             priceCents: true,
             currency: true,
             gstRate: true,
@@ -775,6 +804,8 @@ export async function publicServices(
                 name: row.name,
                 description: row.description,
                 durationMinutes: row.durationMinutes,
+                level: levelOf(row.level),
+                category: row.category,
                 priceCents: row.priceCents,
                 currency: row.currency,
                 gst: serviceCharge(

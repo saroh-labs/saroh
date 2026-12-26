@@ -84,14 +84,19 @@ describe("maskEmail", () => {
 
 describe("waitlistTemplate (industry templates U13)", () => {
     it("saves exactly the gallery's templates: those with kinds and a sample", () => {
-        // saroh.in's content test pins the same nine (`content/templates.test.ts`).
+        // saroh.in's content test pins the same (`content/templates.test.ts`).
         expect([...WAITLIST_TEMPLATES].sort()).toEqual([
             "bakery",
             "blogs",
             "clinic",
+            "club",
             "developer",
             "dietician",
+            "flow",
             "gym",
+            "ironworks",
+            "pulse",
+            "ring",
             "salon",
             "store",
             "studio",

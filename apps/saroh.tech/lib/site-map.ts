@@ -14,6 +14,7 @@ import {
     UPDATED as FEATURES_UPDATED,
 } from "@/content/features";
 
+import { GYMS_SEO, gymsPage } from "@/content/gyms-page";
 import { HELP } from "@/content/help";
 
 import { DEVELOPERS } from "@/content/developers";
@@ -238,9 +239,13 @@ export const PAGES: SitePage[] = [
     ...solutionList.map((s): SitePage => ({
         path: solutionHref(s.slug),
         type: "solution",
-        title: `${s.seoTitle} | Saroh`,
-        description: s.seoDescription,
-        h1: s.headline,
+        ...(s.slug === "gyms" && !featuresOff().includes("gyms-page")
+            ? { ...GYMS_SEO, h1: gymsPage(false).hero.title }
+            : {
+                  title: `${s.seoTitle} | Saroh`,
+                  description: s.seoDescription,
+                  h1: s.headline,
+              }),
         crumb: [{ name: "Solutions", path: HUB_PATH }, { name: s.name }],
         updated: SOLUTIONS_UPDATED,
     })),

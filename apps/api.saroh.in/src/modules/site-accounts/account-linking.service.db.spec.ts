@@ -19,6 +19,7 @@ import { prisma } from "@saroh/database";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import type { ModuleAvailabilityService } from "../capabilities/module-availability.service";
 import { isReservedContactEmail } from "../contacts/contact-email";
+import { ContactsService } from "../contacts/contacts.service";
 import { CustomerDetailService } from "../customer-workspace/customer-detail.service";
 import { CustomerWorkspaceService } from "../customer-workspace/customer-workspace.service";
 import { AccountLinkingService } from "./account-linking.service";
@@ -109,7 +110,7 @@ beforeAll(async () => {
     ).id;
 });
 
-describe("who a first sign-in is (DEC-049)", () => {
+describe("who a first sign-in is (DEC-049, as DEC-319 amends it)", () => {
     it("links to Farah when her email is verified, restamps it, and shows the badge", async () => {
         const { ctx } = await business();
         const who = email();
@@ -149,7 +150,11 @@ describe("who a first sign-in is (DEC-049)", () => {
         const { ctx } = await business();
         const who = email();
 
-        const account = await signedIn(ctx.organizationId, who);
+        const identity = await signIn(ctx.organizationId, who);
+        if (identity.kind !== "signed-in") throw new Error(identity.kind);
+        const account = identity.account;
+        // A new customer: nobody was found.
+        expect(identity.found).toBeUndefined();
 
         const contact = await prisma.contact.findUniqueOrThrow({
             where: { id: account.contactId },
@@ -164,7 +169,7 @@ describe("who a first sign-in is (DEC-049)", () => {
         expect(detail.siteAccount?.canUnlink).toBe(false);
     });
 
-    it("keeps an unverified Farah apart: a separate contact, the pair suggested, nothing of hers reachable", async () => {
+    it("links to Farah though her email was only typed: the code just proved it (DEC-319)", async () => {
         const { ctx } = await business();
         const who = email();
         const farah = await prisma.contact.create({
@@ -174,42 +179,30 @@ describe("who a first sign-in is (DEC-049)", () => {
                 firstName: "Farah",
             },
         });
-        await prisma.contactNote.create({
-            data: {
-                organizationId: ctx.organizationId,
-                contactId: farah.id,
-                body: "Prefers mornings",
-            },
-        });
+        const now = new Date("2026-12-22T09:00:00Z");
 
-        const account = await signedIn(ctx.organizationId, who);
+        const identity = await signIn(ctx.organizationId, who, now);
 
-        expect(account.contactId).not.toBe(farah.id);
-        const separate = await prisma.contact.findUniqueOrThrow({
-            where: { id: account.contactId },
-        });
-        expect(isReservedContactEmail(separate.email)).toBe(true);
-        expect(separate.firstName).toBeNull();
-        expect(separate.emailVerifiedAt).toBeNull();
-
-        const unchanged = await prisma.contact.findUniqueOrThrow({
+        if (identity.kind !== "signed-in") throw new Error(identity.kind);
+        expect(identity.account.contactId).toBe(farah.id);
+        // No membership: the site says it found her details.
+        expect(identity.found).toBe("details");
+        const after = await prisma.contact.findUniqueOrThrow({
             where: { id: farah.id },
         });
-        expect(unchanged.email).toBe(who);
-        expect(unchanged.emailVerifiedAt).toBeNull();
-        expect(unchanged.firstName).toBe("Farah");
+        expect(after.emailVerifiedAt).toEqual(now);
+        expect(after.emailVerifiedVia).toBe("SIGN_IN_CODE");
+        expect(
+            await prisma.contact.count({
+                where: { organizationId: ctx.organizationId },
+            }),
+        ).toBe(1);
 
-        // The pair shows from either side (C2 pairs the account's email).
-        expect(await contactSuggestions(ctx, separate.id)).toContain(farah.id);
-        expect(await contactSuggestions(ctx, farah.id)).toContain(separate.id);
-
-        // Customer Detail shows the account's email, never the placeholder,
-        // and nothing of Farah's (her note) is on the account's contact.
-        const detail = await details.detail(ctx, separate.id);
-        expect(detail.contact.email).toBe(who);
-        expect(detail.notes?.rows).toEqual([]);
-        expect(JSON.stringify(detail)).not.toContain("account.invalid");
-        expect(detail.siteAccount?.canUnlink).toBe(false);
+        // The next sign-in is an ordinary one: nothing is "found" again.
+        const again = await signIn(ctx.organizationId, who);
+        expect(again).toEqual(
+            expect.not.objectContaining({ found: expect.anything() }),
+        );
     });
 
     it("makes a separate contact when the one holding the email already has an account under another email", async () => {
@@ -300,6 +293,533 @@ describe("who a first sign-in is (DEC-049)", () => {
         expect(await signIn(ctx.organizationId, who)).toEqual({
             kind: "blocked",
         });
+    });
+});
+
+describe("linking on sign-in (DEC-319)", () => {
+    const phone = () =>
+        `+9198${String(Date.now() % 100_000).padStart(5, "0")}${String(++seq % 1000).padStart(3, "0")}`;
+
+    function signInWithPhone(
+        organizationId: string,
+        who: string,
+        provedPhone: string | null,
+    ) {
+        return prisma.$transaction(async (tx) => {
+            const identity = await linking.linkOrCreate(
+                tx,
+                organizationId,
+                who,
+                new Date(),
+                provedPhone,
+            );
+            if (identity.kind !== "signed-in") throw new Error(identity.kind);
+            // As the sign-in route does, in the same transaction.
+            if (provedPhone) {
+                await linking.addPhone(
+                    tx,
+                    organizationId,
+                    identity.account.id,
+                    provedPhone,
+                    new Date(),
+                );
+            }
+            return identity;
+        });
+    }
+
+    const notices = (organizationId: string) =>
+        prisma.notification.findMany({
+            where: { organizationId, type: "customer.same-person" },
+        });
+
+    it("says it found a membership when the linked customer is on one", async () => {
+        const { ctx } = await business();
+        const who = email();
+        const farah = await prisma.contact.create({
+            data: { organizationId: ctx.organizationId, email: who },
+        });
+        const plan = await prisma.subscriptionPlan.create({
+            data: {
+                organizationId: ctx.organizationId,
+                name: "Open gym",
+                price: "1200",
+                currency: "INR",
+                interval: "MONTH",
+            },
+        });
+        const start = new Date("2026-12-01T00:00:00Z");
+        await prisma.customerSubscription.create({
+            data: {
+                organizationId: ctx.organizationId,
+                contactId: farah.id,
+                planId: plan.id,
+                price: "1200",
+                currency: "INR",
+                interval: "MONTH",
+                timezone: "Asia/Kolkata",
+                anchorAt: start,
+                currentPeriodStart: start,
+                currentPeriodEnd: new Date("2027-01-01T00:00:00Z"),
+            },
+        });
+
+        const identity = await signIn(ctx.organizationId, who);
+
+        expect(identity).toEqual(
+            expect.objectContaining({ kind: "signed-in", found: "membership" }),
+        );
+    });
+
+    it("links by the phone they proved when no customer has the email, and exactly one has the phone", async () => {
+        const { ctx } = await business();
+        const number = phone();
+        const farah = await prisma.contact.create({
+            data: {
+                organizationId: ctx.organizationId,
+                email: email(),
+                firstName: "Farah",
+                // As the desk typed it: no +91.
+                phone: number.slice(3),
+                phoneTrusted: true,
+            },
+        });
+        const who = email();
+
+        const identity = await signInWithPhone(ctx.organizationId, who, number);
+
+        expect(identity.account.contactId).toBe(farah.id);
+        expect(identity.found).toBe("details");
+        const account = await prisma.customerAccount.findUniqueOrThrow({
+            where: { id: identity.account.id },
+        });
+        expect(account.email).toBe(who);
+        expect(account.phoneE164).toBe(number);
+        expect(account.phoneVerifiedAt).not.toBeNull();
+        // Her own email, typed by the desk, is left as it was.
+        const after = await prisma.contact.findUniqueOrThrow({
+            where: { id: farah.id },
+        });
+        expect(after.email).toBe(farah.email);
+        expect(await notices(ctx.organizationId)).toEqual([]);
+    });
+
+    it("never links by a phone nobody proved: a typed number finds nobody", async () => {
+        const { ctx } = await business();
+        const number = phone();
+        const farah = await prisma.contact.create({
+            data: {
+                organizationId: ctx.organizationId,
+                email: email(),
+                phone: number,
+            },
+        });
+
+        // No proof came with the sign-in (a forged or stale one reads as
+        // none, `phone-proof.ts`).
+        const identity = await signInWithPhone(
+            ctx.organizationId,
+            email(),
+            null,
+        );
+
+        expect(identity.account.contactId).not.toBe(farah.id);
+        expect(identity.found).toBeUndefined();
+        expect(
+            await prisma.customerAccount.count({
+                where: { contactId: farah.id },
+            }),
+        ).toBe(0);
+    });
+
+    it("links nobody when two customers have the phone, and tells staff once", async () => {
+        const { ctx } = await business();
+        const number = phone();
+        const [first] = await Promise.all(
+            [0, 1].map((n) =>
+                prisma.contact.create({
+                    data: {
+                        organizationId: ctx.organizationId,
+                        email: email(),
+                        phone: number,
+                        createdAt: new Date(2026, 0, 1 + n),
+                    },
+                }),
+            ),
+        );
+
+        const identity = await signInWithPhone(
+            ctx.organizationId,
+            email(),
+            number,
+        );
+
+        const mine = await prisma.contact.findUniqueOrThrow({
+            where: { id: identity.account.contactId },
+        });
+        expect(mine.source).toBe("site-account");
+        expect(identity.found).toBeUndefined();
+        const told = await notices(ctx.organizationId);
+        expect(told).toHaveLength(1);
+        expect(told[0]).toEqual(
+            expect.objectContaining({
+                contactId: first.id,
+                userId: null,
+                title: "Two customers may be the same person",
+            }),
+        );
+        // Masked: the last four digits, never the number.
+        expect(told[0].body).toContain(`ending ${number.slice(-4)}`);
+        expect(told[0].body).not.toContain(number);
+    });
+
+    it("links nobody when two customers hold the email, and tells staff", async () => {
+        const { ctx } = await business();
+        const who = email();
+        const older = await prisma.contact.create({
+            data: {
+                organizationId: ctx.organizationId,
+                email: who,
+                createdAt: new Date(2026, 0, 1),
+            },
+        });
+        const other = await prisma.contact.create({
+            data: {
+                organizationId: ctx.organizationId,
+                // The same mailbox, typed with a capital.
+                email: who.replace("person", "Person"),
+            },
+        });
+
+        const account = await signedIn(ctx.organizationId, who);
+
+        expect([older.id, other.id]).not.toContain(account.contactId);
+        const told = await notices(ctx.organizationId);
+        expect(told.map((n) => n.contactId)).toEqual([older.id]);
+        expect(told[0].body).not.toContain(who);
+    });
+
+    it("never links across businesses: another business's customer with the same email and phone is not found", async () => {
+        const { ctx: theirs } = await business();
+        const { ctx: mine } = await business();
+        const who = email();
+        const number = phone();
+        const farah = await prisma.contact.create({
+            data: {
+                organizationId: theirs.organizationId,
+                email: who,
+                phone: number,
+            },
+        });
+
+        const identity = await signInWithPhone(
+            mine.organizationId,
+            who,
+            number,
+        );
+
+        expect(identity.found).toBeUndefined();
+        const made = await prisma.contact.findUniqueOrThrow({
+            where: { id: identity.account.contactId },
+        });
+        expect(made.organizationId).toBe(mine.organizationId);
+        expect(made.id).not.toBe(farah.id);
+        expect(
+            await prisma.customerAccount.count({
+                where: { contactId: farah.id },
+            }),
+        ).toBe(0);
+        expect(await notices(theirs.organizationId)).toEqual([]);
+    });
+
+    it("keeps a pair staff split apart, whatever the code proves", async () => {
+        const { ctx } = await business();
+        const who = email();
+        const farah = await prisma.contact.create({
+            data: {
+                organizationId: ctx.organizationId,
+                email: who,
+                firstName: "Farah",
+            },
+        });
+        await signedIn(ctx.organizationId, who);
+        await unlinking.unlink(ctx, farah.id);
+        // The moved account is later removed, freeing its email.
+        await prisma.customerAccount.updateMany({
+            where: { organizationId: ctx.organizationId, email: who },
+            data: { status: "REMOVED" },
+        });
+
+        const again = await signedIn(ctx.organizationId, who);
+
+        expect(again.contactId).not.toBe(farah.id);
+    });
+
+    it("signs up by phone alone onto the one customer with that phone", async () => {
+        const { ctx } = await business();
+        const number = phone();
+        const farah = await prisma.contact.create({
+            data: {
+                organizationId: ctx.organizationId,
+                email: email(),
+                phone: number,
+                phoneTrusted: true,
+            },
+        });
+
+        const identity = await prisma.$transaction((tx) =>
+            linking.linkOrCreateByPhone(
+                tx,
+                ctx.organizationId,
+                number,
+                new Date(),
+            ),
+        );
+
+        expect(identity).toEqual(
+            expect.objectContaining({ kind: "signed-in", found: "details" }),
+        );
+        if (identity.kind !== "signed-in") throw new Error(identity.kind);
+        expect(identity.account.contactId).toBe(farah.id);
+    });
+
+    it("links nobody on a phone a visitor only typed, by email with a proved phone or by phone alone, and tells staff once", async () => {
+        const { ctx } = await business();
+        const number = phone();
+        // As a guest booking, a checkout or a form leaves it (the default).
+        const farah = await prisma.contact.create({
+            data: {
+                organizationId: ctx.organizationId,
+                email: email(),
+                firstName: "Farah",
+                phone: number,
+            },
+        });
+        expect(farah.phoneTrusted).toBe(false);
+
+        const identity = await signInWithPhone(
+            ctx.organizationId,
+            email(),
+            number,
+        );
+        expect(identity.account.contactId).not.toBe(farah.id);
+        expect(identity.found).toBeUndefined();
+
+        const { ctx: other } = await business();
+        const typed = await prisma.contact.create({
+            data: {
+                organizationId: other.organizationId,
+                email: email(),
+                phone: number,
+            },
+        });
+        const alone = await prisma.$transaction((tx) =>
+            linking.linkOrCreateByPhone(
+                tx,
+                other.organizationId,
+                number,
+                new Date(),
+            ),
+        );
+        if (alone.kind !== "signed-in") throw new Error(alone.kind);
+        expect(alone.account.contactId).not.toBe(typed.id);
+        expect(alone.found).toBeUndefined();
+
+        for (const [org, id] of [
+            [ctx.organizationId, farah.id],
+            [other.organizationId, typed.id],
+        ]) {
+            const told = await notices(org);
+            expect(told.map((n) => n.contactId)).toEqual([id]);
+            expect(told[0].body).toContain("only typed");
+            expect(told[0].body).not.toContain(number);
+            expect(
+                await prisma.customerAccount.count({
+                    where: { contactId: id },
+                }),
+            ).toBe(0);
+        }
+    });
+
+    it("links on a phone the team typed: adding a customer and editing one both trust it", async () => {
+        const { ctx } = await business();
+        const contacts = new ContactsService();
+        const added = await contacts.create(ctx, {
+            email: email(),
+            phone: phone(),
+        });
+        expect(added.phoneTrusted).toBe(true);
+        // A phone a guest typed, then corrected by the team.
+        const typed = await prisma.contact.create({
+            data: {
+                organizationId: ctx.organizationId,
+                email: email(),
+                phone: "98450 00000",
+            },
+        });
+        const number = phone();
+        const edited = await contacts.update(ctx, typed.id, { phone: number });
+        expect(edited.phoneTrusted).toBe(true);
+        // A save that leaves the phone as it was proves nothing new.
+        const other = await prisma.contact.create({
+            data: {
+                organizationId: ctx.organizationId,
+                email: email(),
+                phone: "98450 00001",
+            },
+        });
+        const renamed = await contacts.update(ctx, other.id, {
+            firstName: "Asha",
+            phone: "98450 00001",
+        });
+        expect(renamed.phoneTrusted).toBe(false);
+
+        const identity = await prisma.$transaction((tx) =>
+            linking.linkOrCreateByPhone(
+                tx,
+                ctx.organizationId,
+                number,
+                new Date(),
+            ),
+        );
+        if (identity.kind !== "signed-in") throw new Error(identity.kind);
+        expect(identity.account.contactId).toBe(typed.id);
+    });
+
+    it("links on a phone its own code proved: the contact a phone sign-up made, found again", async () => {
+        const { ctx } = await business();
+        const number = phone();
+        const byPhone = () =>
+            prisma.$transaction((tx) =>
+                linking.linkOrCreateByPhone(
+                    tx,
+                    ctx.organizationId,
+                    number,
+                    new Date(),
+                ),
+            );
+        const first = await byPhone();
+        if (first.kind !== "signed-in") throw new Error(first.kind);
+        const made = await prisma.contact.findUniqueOrThrow({
+            where: { id: first.account.contactId },
+        });
+        expect(made).toMatchObject({ phone: number, phoneTrusted: true });
+        // Their account is removed; the customer stays, and is found again.
+        await prisma.customerAccount.update({
+            where: { id: first.account.id },
+            data: { status: "REMOVED" },
+        });
+
+        const again = await byPhone();
+        if (again.kind !== "signed-in") throw new Error(again.kind);
+        expect(again.account.contactId).toBe(made.id);
+        expect(again.found).toBe("details");
+    });
+
+    it("a phone typed in their own details is trusted once their account proves it", async () => {
+        const { ctx } = await business();
+        const number = phone();
+        const account = await signedIn(ctx.organizationId, email());
+        await prisma.contact.update({
+            where: { id: account.contactId },
+            data: { phone: number.slice(3) },
+        });
+        await prisma.$transaction((tx) =>
+            linking.addPhone(
+                tx,
+                ctx.organizationId,
+                account.id,
+                number,
+                new Date(),
+            ),
+        );
+        await expect(
+            prisma.contact.findUniqueOrThrow({
+                where: { id: account.contactId },
+                select: { phoneTrusted: true },
+            }),
+        ).resolves.toEqual({ phoneTrusted: true });
+    });
+
+    it("outside India a number with no country code is never read as Indian (security review)", async () => {
+        const { ctx } = await business();
+        await prisma.organization.update({
+            where: { id: ctx.organizationId },
+            data: { edition: "GLOBAL" },
+        });
+        const number = phone();
+        // Ten digits with no code: some other country's number here.
+        const bare = await prisma.contact.create({
+            data: {
+                organizationId: ctx.organizationId,
+                email: email(),
+                phone: number.slice(3),
+                phoneTrusted: true,
+            },
+        });
+        const byPhone = () =>
+            prisma.$transaction((tx) =>
+                linking.linkOrCreateByPhone(
+                    tx,
+                    ctx.organizationId,
+                    number,
+                    new Date(),
+                ),
+            );
+        const first = await byPhone();
+        if (first.kind !== "signed-in") throw new Error(first.kind);
+        expect(first.account.contactId).not.toBe(bare.id);
+        expect(first.found).toBeUndefined();
+
+        // Written with its code, it is the same number.
+        await prisma.customerAccount.update({
+            where: { id: first.account.id },
+            data: { status: "REMOVED" },
+        });
+        await prisma.contact.delete({ where: { id: first.account.contactId } });
+        const coded = await prisma.contact.create({
+            data: {
+                organizationId: ctx.organizationId,
+                email: email(),
+                phone: `+91 ${number.slice(3, 8)} ${number.slice(8)}`,
+                phoneTrusted: true,
+            },
+        });
+        const second = await byPhone();
+        if (second.kind !== "signed-in") throw new Error(second.kind);
+        expect(second.account.contactId).toBe(coded.id);
+    });
+
+    it("never merges: an account that proves a phone later stays on its own contact, and staff are told", async () => {
+        const { ctx } = await business();
+        const number = phone();
+        const farah = await prisma.contact.create({
+            data: {
+                organizationId: ctx.organizationId,
+                email: email(),
+                phone: number,
+            },
+        });
+        const account = await signedIn(ctx.organizationId, email());
+
+        await prisma.$transaction((tx) =>
+            linking.addPhone(
+                tx,
+                ctx.organizationId,
+                account.id,
+                number,
+                new Date(),
+            ),
+        );
+
+        const after = await prisma.customerAccount.findUniqueOrThrow({
+            where: { id: account.id },
+        });
+        expect(after.contactId).toBe(account.contactId);
+        expect(after.phoneE164).toBe(number);
+        expect(
+            (await notices(ctx.organizationId)).map((n) => n.contactId),
+        ).toEqual([farah.id]);
     });
 });
 

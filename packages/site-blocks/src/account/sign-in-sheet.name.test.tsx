@@ -8,16 +8,22 @@ import {
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { NameResult, SignedInCustomer, SignInApi } from "./api";
-import { NameAsk } from "./name-ask";
-import { askNameOf } from "./name-step";
+import type { FoundAs, NameResult, SignedInCustomer, SignInApi } from "./api";
+import { NameAsk, onScanPage } from "./name-ask";
+import { askNameOf, tellFound } from "./name-step";
 import { SignInSheet } from "./sign-in-sheet";
 
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+let pathname = "/";
+vi.mock("next/navigation", () => ({
+    useRouter: () => ({ refresh }),
+    usePathname: () => pathname,
+}));
 
 afterEach(() => {
     askNameOf(null);
+    tellFound(null);
+    pathname = "/";
     refresh.mockClear();
 });
 
@@ -36,6 +42,7 @@ function setup(
         customer?: SignedInCustomer;
         save?: NameResult | "throws" | "none";
         purpose?: "book" | "sign-in" | "change-email";
+        found?: FoundAs;
     } = {},
 ) {
     const updateName = vi.fn<NonNullable<SignInApi["updateName"]>>();
@@ -54,6 +61,7 @@ function setup(
         verifyCode: vi.fn<SignInApi["verifyCode"]>().mockResolvedValue({
             ok: true,
             customer: input.customer ?? NEW,
+            ...(input.found ? { found: input.found } : {}),
         }),
         ...(input.save === "none" ? {} : { updateName }),
     };
@@ -117,6 +125,27 @@ function formOf(field: HTMLElement): HTMLFormElement {
 const nameField = () => screen.getByLabelText("Your name");
 const save = () => screen.getByRole("button", { name: "Save and continue" });
 
+describe("a sign-in that found them (DEC-319)", () => {
+    it("says once that the business already had their membership, and Close takes it away", async () => {
+        setup({ customer: NAMED, found: "membership" });
+        await signIn();
+        const line = screen.getByRole("status");
+        expect(line.textContent).toContain(
+            "We found your membership at Kavi Dental.",
+        );
+        await settle(() =>
+            fireEvent.click(screen.getByRole("button", { name: "Close" })),
+        );
+        expect(screen.queryByRole("status")).toBeNull();
+    });
+
+    it("says nothing for a new customer or a later sign-in", async () => {
+        setup({ customer: NAMED });
+        await signIn();
+        expect(screen.queryByText(/We found your/)).toBeNull();
+    });
+});
+
 describe("the name after a first sign-in", () => {
     it("signs them in and closes, then asks a customer with no name, focused and labelled", async () => {
         const { onSignedIn, onClose } = setup();
@@ -142,6 +171,19 @@ describe("the name after a first sign-in", () => {
         expect(updateName).toHaveBeenCalledWith("Farah Khan");
         expect(refresh).toHaveBeenCalledTimes(1);
         expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("never asks over the desk poster's scan page, which has its own Not you?", async () => {
+        pathname = "/in";
+        setup();
+        await signIn();
+        expect(
+            screen.queryByRole("dialog", { name: "What's your name?" }),
+        ).not.toBeInTheDocument();
+        expect(onScanPage("/in/tablet")).toBe(true);
+        expect(onScanPage("/in/")).toBe(true);
+        expect(onScanPage("/inside")).toBe(false);
+        expect(onScanPage("/classes/in-person")).toBe(false);
     });
 
     it("never asks a customer who has a name", async () => {

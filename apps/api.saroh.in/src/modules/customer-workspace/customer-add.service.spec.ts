@@ -61,6 +61,7 @@ describe("CustomerAddService.add", () => {
                 firstName: "Asha",
                 lastName: null,
                 phone: "+91 98450 12345",
+                phoneTrusted: true,
                 company: null,
                 source: ADDED_AS_CUSTOMER,
             },

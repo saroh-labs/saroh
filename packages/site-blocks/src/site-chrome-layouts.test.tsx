@@ -3,6 +3,7 @@ import type {
     ChromeHeader,
     LookId,
     SiteChrome,
+    SiteLookId,
 } from "@saroh/block-contract";
 import { CHROME_FOOTERS, CHROME_HEADERS } from "@saroh/block-contract";
 import { act, render, within } from "@testing-library/react";
@@ -53,7 +54,7 @@ const CONTACT: SiteContact = {
 const SESSION = { signedIn: true, bookings: true, orders: true };
 const NOW = new Date("2026-12-08T06:00:00Z");
 
-function header(look: LookId | undefined, chrome?: SiteChrome | null) {
+function header(look: SiteLookId | undefined, chrome?: SiteChrome | null) {
     return render(
         <SiteHeader
             name="Marigold Lane"
@@ -70,7 +71,7 @@ function header(look: LookId | undefined, chrome?: SiteChrome | null) {
     );
 }
 
-function footer(look: LookId | undefined, chrome?: SiteChrome | null) {
+function footer(look: SiteLookId | undefined, chrome?: SiteChrome | null) {
     return render(
         <SiteFooter
             footer={{ format: "markdown", value: "Flowers cut this morning." }}
@@ -365,5 +366,36 @@ describe("which look draws a chosen layout", () => {
         expect(footerLookOf(undefined, { footer: "band" })).toBe("folio");
         expect(footerLookOf(undefined, { header: "split" })).toBeNull();
         expect(chromeOf({ header: "nope" })).toBeUndefined();
+    });
+});
+
+describe("a gym look's header and footer (DEC-317)", () => {
+    it("keeps its filled main button under the split layout, the name as its mark", () => {
+        const { container } = header("ironworks", { header: "split" });
+        const action = container.querySelector("[data-site-header-action]");
+        expect(action?.textContent).toBe(BOOK.label);
+        expect(action?.className).toContain("!bg-site-accent");
+        expect(
+            container.querySelector("[data-site-header] [data-site-wordmark]")
+                ?.textContent,
+        ).toBe("Marigold");
+        expect(
+            container.querySelector(
+                "[data-site-footer] [data-site-wordmark-tag]",
+            ),
+        ).toBeNull();
+        expect(
+            footer("ironworks").container.querySelector(
+                "[data-site-footer-name] [data-site-wordmark-tag]",
+            )?.textContent,
+            // The line, then the town of the business's address, as
+            // the board's footer says it.
+        ).toBe("Lane · Pune");
+    });
+
+    it("leaves the frame look's split header as it was", () => {
+        const { container } = header("live", { header: "split" });
+        expect(container.querySelector("[data-site-header-action]")).toBeNull();
+        expect(container.querySelector("[data-site-wordmark]")).toBeNull();
     });
 });

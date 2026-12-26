@@ -8,6 +8,7 @@ import { EmailPromptBlock } from "@/components/communications/email-prompt";
 import { AccountUpdatesBlock } from "@/components/providers/account-updates/account-updates-row";
 import { ProviderList } from "@/components/providers/connections/provider-list";
 import { CustomerEmailsBlock } from "@/components/providers/customer-emails/customer-emails-row";
+import { EmailsMovedNote } from "@/components/providers/customer-emails/emails-moved-note";
 import { GoogleCalendarRow } from "@/components/providers/google-calendar/google-calendar-row";
 import { SettingsLoading } from "@/components/settings/page/settings-loading";
 import {
@@ -102,8 +103,10 @@ export function ProvidersContainer() {
                             payments={p.payments}
                             messaging={p.messaging}
                             webhooks={p.webhooks}
+                            emailsOn={p.emailsOn}
                         />
                     )}
+                    {p.emailsOn && !p.denied ? <EmailsMovedNote /> : null}
                     {p.calendarRow ? (
                         <GoogleCalendarRow row={p.calendarRow} />
                     ) : null}

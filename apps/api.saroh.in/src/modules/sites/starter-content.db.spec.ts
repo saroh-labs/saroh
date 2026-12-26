@@ -27,7 +27,12 @@ import {
 } from "@saroh/database";
 import type { Catalog } from "@saroh/pricing-catalog";
 import { planRows } from "@saroh/pricing-catalog";
-import { PRANA_GALLERY_SAMPLE, PRANA_TEMPLATE_ID } from "@saroh/templates";
+import {
+    GYM_LOOK_GALLERY_SAMPLES,
+    PRANA_GALLERY_SAMPLE,
+    PRANA_TEMPLATE_ID,
+    ringTemplate,
+} from "@saroh/templates";
 
 import { fakeMeteredCatalog } from "../../../test/fixtures/pricing-catalog";
 import type { OrganizationContext } from "../../common/types/organization-context";
@@ -666,5 +671,46 @@ describe("who changed the draft (KTD-4, R2 21 Nov 2026)", () => {
                 v.userId === owner.userId,
         );
         expect(removed.length).toBeGreaterThan(0);
+    });
+});
+
+describe("switching to a gym look's template (DEC-216, DEC-317)", () => {
+    it("carries the template's look with SITE_LOOKS off, takes its colours, and fills in placeholders, never the gallery's samples", async () => {
+        const { owner, siteId, homeId } = await business("pro");
+        await prisma.featureFlagOverride.deleteMany({
+            where: {
+                organizationId: owner.organizationId,
+                flagKey: FlagKey.SITE_LOOKS,
+            },
+        });
+        const colourway = ringTemplate.styles?.[0];
+        if (!colourway) throw new Error("Ring has a colourway");
+        const result = await asOrg(owner, () =>
+            copyStarterContent(owner, siteId, "classic", true, {
+                templateId: "ring",
+                styleId: colourway.id,
+            }),
+        );
+        expect(result.templateId).toBe("ring");
+        expect(result.look).toBe("ring");
+        const style = (await styleOf(siteId)) as {
+            look?: string;
+            palette?: { accent?: string };
+        };
+        expect(style.look).toBe("ring");
+        expect(style.palette?.accent).toBe(
+            (colourway.style as { palette?: { accent?: string } }).palette
+                ?.accent,
+        );
+        const text = JSON.stringify((await draftOf(homeId)).sections);
+        const sample = GYM_LOOK_GALLERY_SAMPLES.ring;
+        for (const words of [
+            sample.coaches[0].name,
+            sample.numbers[0].title,
+            sample.quotes[0].quote,
+        ]) {
+            expect(text).not.toContain(words);
+        }
+        expect(text).toContain("Your head coach");
     });
 });

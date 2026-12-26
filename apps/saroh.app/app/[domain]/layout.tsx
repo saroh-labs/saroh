@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
-import { accountOf } from "@saroh/block-contract";
+import { accountOf, isGymLook } from "@saroh/block-contract";
 import type { SiteContact, SiteSession } from "@saroh/site-blocks";
 import {
     AccountEntry,
+    CheckInBar,
     chromeAction,
     chromeOf,
     footerLookOf,
+    fullLookOf,
     headerLookOf,
     lookOf,
     lookScope,
@@ -22,10 +24,12 @@ import {
     TestReleaseProvider,
 } from "@saroh/site-blocks";
 
+import { SiteChat } from "@/components/site-chat";
 import { SiteTrackers } from "@/components/site-trackers";
 import { SiteViewBeacon } from "@/components/site-view-beacon";
 import { TestReleaseBar } from "@/components/test-release-bar";
 import { TestReleaseGate } from "@/components/test-release-gate";
+import { env } from "@/env";
 import { accountAreaOn } from "@/lib/account-area";
 import { publicApiUrl } from "@/lib/api-url";
 import { getBookingPage } from "@/lib/booking-page";
@@ -369,6 +373,8 @@ export default async function SiteLayout({
      * customer accounts.
      */
     const look = lookOf(snapshot.site.look);
+    // The look itself, a gym look included (DEC-317): the header and footer.
+    const dress = fullLookOf(snapshot.site.look);
     // The owner's header and footer layouts (KTD-6); none is today's. A
     // Classic site with one is drawn in a look's parts, with its one bar.
     const chrome = chromeOf(snapshot.site.style?.chrome);
@@ -496,6 +502,14 @@ export default async function SiteLayout({
                         // its header and footer (DEC-172, U12).
                         look={look}
                         accountLayout={accountLayout}
+                        // The scan page and the tablet: the business's
+                        // name alone, in its look (FD-VG2-2).
+                        checkInBar={
+                            <CheckInBar
+                                name={snapshot.site.name}
+                                logo={resolved.icon}
+                            />
+                        }
                         header={
                             <SiteHeader
                                 name={snapshot.site.name}
@@ -515,8 +529,9 @@ export default async function SiteLayout({
                                 bag={bag}
                                 // Folio, Quiet or Live draw their own header
                                 // and phone menu (DEC-172, U5); absent is
-                                // Classic, unchanged.
-                                look={look}
+                                // Classic, unchanged. A gym look dresses its
+                                // frame's (DEC-317).
+                                look={dress}
                                 chrome={chrome}
                                 contact={siteContact}
                                 session={session}
@@ -525,7 +540,7 @@ export default async function SiteLayout({
                         footer={
                             <>
                                 <SiteFooter
-                                    look={look}
+                                    look={dress}
                                     chrome={chrome}
                                     // The menu again, for the footer layouts
                                     // that list the pages (band, line, address).
@@ -586,6 +601,11 @@ export default async function SiteLayout({
                                 {barLook ? (
                                     <StickyActions
                                         look={barLook}
+                                        // A gym look's own bar: the next
+                                        // class beside Book (DEC-317).
+                                        dress={
+                                            isGymLook(dress) ? dress : undefined
+                                        }
                                         // The merchant's words for it (`chrome.words`).
                                         action={chromeAction(action, chrome)}
                                         // Next free beside Book, read in the
@@ -617,6 +637,15 @@ export default async function SiteLayout({
                     >
                         {children}
                     </SiteChromeFrame>
+                    {/* Website chat (WA13): live hosts only, never a test
+                release; draws nothing unless the business has it on. Off
+                with SITE_CHAT: no request for it on any page. */}
+                    {env.SITE_CHAT === "on" &&
+                    siteId &&
+                    test.mode !== "test" &&
+                    !resolved.release ? (
+                        <SiteChat siteId={siteId} apiUrl={publicApiUrl()} />
+                    ) : null}
                     {accountAreaOn() ? (
                         <NameAsk
                             businessName={snapshot.site.name}

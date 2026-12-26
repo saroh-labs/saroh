@@ -377,6 +377,54 @@ describe("Orders", () => {
         expect(block.value.map((r) => r.number)).toEqual(["1020", "1019"]);
     });
 
+    it("a link Saroh made on a phone alone shows its orders only once the account has proved that phone (review M1)", async () => {
+        const s = await shop();
+        const { token, account } = await signIn(s.host);
+        const byPhone = async (phone: string, orderId: string) => {
+            const customer = await prisma.customer.create({
+                data: {
+                    organizationId: s.organizationId,
+                    storeId: s.storeId,
+                    email: `phone-${next()}@example.in`,
+                    phone,
+                },
+            });
+            await prisma.customerIdentityLink.create({
+                data: {
+                    organizationId: s.organizationId,
+                    contactId: account.contactId,
+                    customerId: customer.id,
+                    reason: "PAYMENT",
+                    matchedOn: "PHONE",
+                },
+            });
+            return order(s, customer.id, { orderId });
+        };
+        await byPhone("+91 98765 43210", "2001");
+        const numbers = async () =>
+            (
+                (await call("GET", ORDERS, { host: s.host, token }))
+                    .body as Row[]
+            ).map((r) => r.number);
+
+        // Nothing proved: a stranger's phone order is not the member's.
+        expect(await numbers()).toEqual([]);
+
+        // The account proves the same phone (another spelling of it).
+        await prisma.customerAccount.update({
+            where: { id: account.id },
+            data: {
+                phoneE164: "+919876543210",
+                phoneVerifiedAt: new Date(),
+            },
+        });
+        expect(await numbers()).toEqual(["2001"]);
+
+        // A phone link on some other number stays hidden.
+        await byPhone("+91 91234 56789", "2002");
+        expect(await numbers()).toEqual(["2001"]);
+    });
+
     it("an order of another customer in the same business, or of another business, is a 404", async () => {
         const s = await shop();
         const other = await shop("Other bakery");

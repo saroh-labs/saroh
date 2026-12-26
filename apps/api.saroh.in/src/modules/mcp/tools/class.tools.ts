@@ -3,6 +3,7 @@ import { Injectable } from "@nestjs/common";
 import type { RangePeriod } from "@saroh/api-contract";
 import {
     getClassFillTool,
+    listBatchesTool,
     listClassPacksTool,
     listWaitlistTool,
 } from "@saroh/api-contract";
@@ -446,6 +447,17 @@ export function classTools(): McpTool[] {
             run: async (input, { ctx }: McpCall) => waitlist(ctx, input),
         }),
         defineTool({
+            name: "list_batches",
+            title: "Weekly batches",
+            description:
+                'Use this when the person asks about their weekly batches (a class at one time on set days that members join once): days, time, coach, places, how many joined, who waits and joins waiting for approval. Example: "how full is Morning strength?" Not for one date\'s class (get_class_fill). Making or changing a batch is done in Bookings › Batches.',
+            contract: listBatchesTool,
+            capability: "booking:read",
+            module: "APPOINTMENTS",
+            hints: READ_ONLY,
+            run: async (_input, { ctx }: McpCall) => batchesRead(ctx),
+        }),
+        defineTool({
             name: "list_class_packs",
             title: "Class packs held",
             description: `Use this when the person asks about class packs people hold: who has one, classes used and left, and which run out (use-by date) in a period. Example: "how many packs expire this month?" → period this_month; "who has packs?" → no period. Not for making or selling a pack (done in Class packs).`,
@@ -456,6 +468,43 @@ export function classTools(): McpTool[] {
             run: async (input, { ctx }: McpCall) => classPacks(ctx, input),
         }),
     ];
+}
+
+const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** The batches as Bookings › Batches lists them (DEC-315). */
+export async function batchesRead(ctx: OrganizationContext) {
+    // Loaded on use: the batch service reaches the booking path and its env.
+    const { BatchesService } = await import("../../batches/batches.service");
+    const view = await new BatchesService().list(ctx);
+    const data = {
+        batches: view.batches.map((b) => ({
+            batch_id: b.id,
+            name: untrusted(b.name),
+            description:
+                b.description === null ? null : untrusted(b.description),
+            class: untrusted(b.serviceName),
+            days: b.days.map((d) => DAY[d]).join(", "),
+            time: `${String(Math.floor(b.startMinute / 60)).padStart(2, "0")}:${String(b.startMinute % 60).padStart(2, "0")}`,
+            coach: b.staffName === null ? null : untrusted(b.staffName),
+            places: b.places,
+            joined: b.joined,
+            waiting: b.waiting,
+            waiting_for_approval: b.pending,
+            stopped: b.status === "STOPPED",
+            included_in: b.plans.map((p) => untrusted(p.name)),
+        })),
+    };
+    const text =
+        view.batches.length === 0
+            ? "No batches yet. They are made in Bookings › Batches."
+            : view.batches
+                  .map(
+                      (b) =>
+                          `${quoteUntrusted("Batch", b.name)}: ${b.days.map((d) => DAY[d]).join(", ")} at ${data.batches.find((x) => x.batch_id === b.id)?.time}, ${b.joined + b.pending} of ${b.places} joined${b.waiting ? `, ${b.waiting} waiting` : ""}${b.status === "STOPPED" ? " (stopped)" : ""}.`,
+                  )
+                  .join("\n");
+    return { text, data };
 }
 
 /** Registers the class reads at boot. */

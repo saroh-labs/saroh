@@ -31,6 +31,8 @@ jest.mock("@saroh/database", () => {
         // Google Calendar (#1047): nobody here is connected.
         googleCalendarEvent: { count: jest.fn().mockResolvedValue(0) },
         googleCalendarConnection: { count: jest.fn().mockResolvedValue(0) },
+        // Messages (DEC-306): no WhatsApp connected, so no opt-in box.
+        messageChannel: { count: jest.fn().mockResolvedValue(0) },
         invoice: {
             create: jest.fn().mockResolvedValue({ id: "inv_1" }),
             findUnique: jest.fn(),
@@ -806,6 +808,7 @@ describe("pay at the desk (U19)", () => {
         expect(db.booking.count.mock.calls[0][0].where).toMatchObject({
             OR: [
                 { status: "CONFIRMED" },
+                { status: "REQUESTED" },
                 { status: "PENDING", holdExpiresAt: { gt: expect.any(Date) } },
             ],
         });
@@ -858,6 +861,7 @@ describe("the next two weeks (U19)", () => {
         expect(db.booking.findMany.mock.calls[0][0].where).toMatchObject({
             OR: [
                 { status: "CONFIRMED" },
+                { status: "REQUESTED" },
                 { status: "PENDING", holdExpiresAt: { gt: expect.any(Date) } },
             ],
         });

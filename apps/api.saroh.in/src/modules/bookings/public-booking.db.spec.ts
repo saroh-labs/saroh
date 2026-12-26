@@ -19,7 +19,7 @@ jest.mock("../../env", () => ({
 }));
 
 import { ConflictException } from "@nestjs/common";
-import { prisma } from "@saroh/database";
+import { prisma, runInOrgContext } from "@saroh/database";
 import { createHmac } from "node:crypto";
 
 import { giveBusinessDetails } from "../../../test/business-details";
@@ -31,6 +31,8 @@ import {
     FakeProviderFactory,
 } from "../payments/providers/fake.provider";
 import { PublicInvoicesService } from "../payments/public-invoices.service";
+import { AccountLinkingService } from "../site-accounts/account-linking.service";
+import { CustomerAccountRepository } from "../site-accounts/customer-account.repository";
 import {
     FakeWebhookProvider,
     FakeWebhookProviderFactory,
@@ -455,6 +457,75 @@ describe("the booking page (real database)", () => {
             lastName: "Rao",
             phone: "+91 98450 88888",
         });
+    });
+
+    it("a phone a guest typed beside a customer's email never links a sign-in that proves it (DEC-319, security review)", async () => {
+        const organizationId = owner.organizationId;
+        const email = `victim-${process.pid}@example.in`;
+        const victim = await prisma.contact.create({
+            data: { organizationId, email, firstName: "Meera" },
+        });
+        // Anyone can book as a guest with her email and their own phone.
+        await publicBookings.bookOnline(
+            oneToOne,
+            {
+                ...booker(email, "DESK", nextMonday(8, 6)),
+                bookerPhone: "+91 98450 77777",
+            },
+            "ip_1",
+        );
+        await expect(
+            prisma.contact.findUniqueOrThrow({
+                where: { id: victim.id },
+                select: { phone: true, phoneTrusted: true },
+            }),
+        ).resolves.toEqual({ phone: "+91 98450 77777", phoneTrusted: false });
+
+        // They prove that phone by its code: not her, and staff are told.
+        const linking = new AccountLinkingService(
+            new CustomerAccountRepository(),
+        );
+        const byPhone = await runInOrgContext(organizationId, () =>
+            prisma.$transaction((tx) =>
+                linking.linkOrCreateByPhone(
+                    tx,
+                    organizationId,
+                    "+919845077777",
+                    new Date(),
+                ),
+            ),
+        );
+        if (byPhone.kind !== "signed-in") throw new Error(byPhone.kind);
+        expect(byPhone.account.contactId).not.toBe(victim.id);
+        expect(byPhone.found).toBeUndefined();
+        // The same with an email of their own beside the proved phone.
+        const byEmail = await runInOrgContext(organizationId, () =>
+            prisma.$transaction((tx) =>
+                linking.linkOrCreate(
+                    tx,
+                    organizationId,
+                    `attacker-${process.pid}@example.in`,
+                    new Date(),
+                    "+919845077777",
+                ),
+            ),
+        );
+        if (byEmail.kind !== "signed-in") throw new Error(byEmail.kind);
+        expect(byEmail.account.contactId).not.toBe(victim.id);
+        expect(
+            await prisma.customerAccount.count({
+                where: { contactId: victim.id },
+            }),
+        ).toBe(0);
+        expect(
+            await prisma.notification.count({
+                where: {
+                    organizationId,
+                    type: "customer.same-person",
+                    contactId: victim.id,
+                },
+            }),
+        ).toBe(1);
     });
 
     it("pays now: the hold takes the place, the webhook confirms it and numbers the invoice", async () => {

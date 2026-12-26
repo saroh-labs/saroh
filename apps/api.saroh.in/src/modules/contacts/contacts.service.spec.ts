@@ -721,6 +721,7 @@ describe("ContactsService.create", () => {
                 firstName: "Meera",
                 lastName: null,
                 phone: null,
+                phoneTrusted: false,
                 company: null,
                 source: "manual",
             },

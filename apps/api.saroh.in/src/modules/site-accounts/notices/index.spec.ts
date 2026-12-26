@@ -11,6 +11,7 @@ import {
     secretLinkLead,
     withLink,
 } from ".";
+import { noticeSample } from "../../communications/customer-emails/notice-defaults";
 import {
     NOTICE_KINDS,
     NOTICE_SENDS,
@@ -29,6 +30,20 @@ import { MEMBERSHIP_NOTICE_KINDS } from "./membership";
 const AT = new Date("2026-10-06T05:30:00.000Z");
 
 /** One notice of every kind, with values a person typed. */
+function reminderSample(
+    kind: "BOOKING_REMINDER" | "BOOKING_REMINDER_SOON",
+): NoticeVars {
+    const v = noticeSample(kind, {
+        business: "Rye <&> Co.",
+        currency: "INR",
+        timeZone: "Asia/Kolkata",
+        now: AT,
+    });
+    return v.kind === kind
+        ? { ...v, reminder: { ...v.reminder, ownLine: "Bring <water>" } }
+        : v;
+}
+
 const SAMPLES: Record<(typeof NOTICE_TEMPLATES)[number], NoticeVars> = {
     BACK_IN_STOCK: {
         kind: "BACK_IN_STOCK",
@@ -87,12 +102,53 @@ const SAMPLES: Record<(typeof NOTICE_TEMPLATES)[number], NoticeVars> = {
             byCustomer: true,
         },
     },
+    BOOKING_REMINDER: reminderSample("BOOKING_REMINDER"),
+    BOOKING_REMINDER_SOON: reminderSample("BOOKING_REMINDER_SOON"),
     BOOKING_LAPSED: {
         kind: "BOOKING_LAPSED",
         booking: {
             business: "Rye <&> Co.",
             firstName: "Asha",
             service: "Haircut",
+            staff: null,
+            startAt: AT,
+            fromStartAt: null,
+            timeZone: "Asia/Kolkata",
+            byCustomer: false,
+        },
+    },
+    BOOKING_REQUESTED: {
+        kind: "BOOKING_REQUESTED",
+        booking: {
+            business: "Rye <&> Co.",
+            firstName: "Asha",
+            service: "Facial",
+            staff: null,
+            startAt: AT,
+            fromStartAt: null,
+            timeZone: "Asia/Kolkata",
+            byCustomer: true,
+        },
+    },
+    BOOKING_REQUEST_DECLINED: {
+        kind: "BOOKING_REQUEST_DECLINED",
+        booking: {
+            business: "Rye <&> Co.",
+            firstName: "Asha",
+            service: "Facial",
+            staff: null,
+            startAt: AT,
+            fromStartAt: null,
+            timeZone: "Asia/Kolkata",
+            byCustomer: false,
+        },
+    },
+    BOOKING_REQUEST_EXPIRED: {
+        kind: "BOOKING_REQUEST_EXPIRED",
+        booking: {
+            business: "Rye <&> Co.",
+            firstName: "Asha",
+            service: "Facial",
             staff: null,
             startAt: AT,
             fromStartAt: null,
@@ -218,6 +274,29 @@ const SAMPLES: Record<(typeof NOTICE_TEMPLATES)[number], NoticeVars> = {
             startAt: AT,
             heldUntil: AT,
             timeZone: "Asia/Kolkata",
+        },
+    },
+    BATCH_PLACE_OFFER: {
+        kind: "BATCH_PLACE_OFFER",
+        batchOffer: {
+            business: "Rye <&> Co.",
+            firstName: "Asha",
+            batch: "Morning <strength>",
+            heldUntil: AT,
+            timeZone: "Asia/Kolkata",
+            link: "https://rye.saroh.app/account/bookings",
+        },
+    },
+    // After a check-in (DEC-313), with an ended membership.
+    CHECK_IN: {
+        kind: "CHECK_IN",
+        checkIn: {
+            business: "Rye <&> Co.",
+            firstName: "Asha",
+            at: AT,
+            timeZone: "Asia/Kolkata",
+            ended: "Monthly <plan>",
+            link: "https://rye.saroh.app/account",
         },
     },
     // Courses and classes (U17, #1148).
@@ -394,21 +473,21 @@ describe("the notice registry", () => {
         expect(withLink(SAMPLES.ORDER_PLACED, null)).toBe(SAMPLES.ORDER_PLACED);
     });
 
-    it("back in stock links the product, names the option and says it is the last email (U23)", () => {
+    it("back in stock links the product, names the option and says it is the only email (U23)", () => {
         const email = renderNotice(SAMPLES.BACK_IN_STOCK);
         expect(email.subject).toBe(
             "Linen <shirt> (Blue / M) is back at Rye <&> Co.",
         );
         expect(email.body).toContain("Linen &lt;shirt&gt; (Blue / M) is back");
-        expect(email.body).toContain("last email you&#39;ll get about it");
-        expect(email.body).toContain("See it here:");
+        expect(email.body).toContain("only email you&#39;ll get about it");
+        expect(email.body).toContain("See it in the shop:");
         expect(email.body).toContain("https://rye.saroh.app/shop/linen-shirt");
         // No product page now: no link, still the email.
         const bare = renderNotice({
             kind: "BACK_IN_STOCK",
             stock: { ...SAMPLES.BACK_IN_STOCK.stock, link: null },
         } as NoticeVars);
-        expect(bare.body).not.toContain("See it here:");
+        expect(bare.body).not.toContain("See it in the shop:");
         expect(bare.body).not.toContain("Hi ");
     });
 
@@ -443,9 +522,9 @@ describe("the notice registry", () => {
             "We'll email you when Linen <shirt> (Blue / M) is back",
         );
         expect(noticeSentence(vars)).toBe(
-            "You asked Rye <&> Co. to tell you when Linen <shirt> (Blue / M) is back. We'll email you once when it is, and that's all.",
+            "You asked Rye <&> Co. to tell you when Linen <shirt> (Blue / M) is back. We'll email you once, when it's back.",
         );
-        expect(email.body).not.toContain("See it here:");
+        expect(email.body).not.toContain("See it in the shop:");
         expect(email.body).not.toContain("Hi ");
         // Every other kind with no secret link has no slot either.
         expect(secretLinkLead(SAMPLES.ORDER_PLACED)).toBeNull();
@@ -477,7 +556,7 @@ describe("an eMandate's pre-debit notice (DEC-180)", () => {
     it("says how much leaves their bank account, when, for what, and who to ask; no link, no switch", () => {
         const vars = SAMPLES.AUTOPAY_PRE_DEBIT;
         expect(noticeSentence(vars)).toBe(
-            "₹1,200.00 will be taken from your bank account on Tue 6 Oct for Monthly yoga: your membership's renewal, by the autopay you set up. If anything about it looks wrong, ask Rye <&> Co. before then.",
+            "On Tue 6 Oct, your autopay will take ₹1,200.00 from your bank account to renew Monthly yoga. If anything looks wrong, ask Rye <&> Co. before then.",
         );
         const email = renderNotice(vars);
         expect(email.subject).toBe(

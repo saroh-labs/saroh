@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "../lib/utils";
-import { LOOK_EASE, LOOK_RING } from "../look-header-parts";
+import { LOOK_EASE, LOOK_RING } from "../look-ring";
 
 /**
  * The − 1 + stepper under a look (DEC-172, plan U11, #1102). It has ONE

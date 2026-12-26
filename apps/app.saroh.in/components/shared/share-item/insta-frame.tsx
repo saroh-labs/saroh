@@ -178,9 +178,10 @@ export function DrawnCard({
         // eslint-disable-next-line @next/next/no-img-element -- a PNG the API draws
         <img
             ref={ref}
+            // Before `src`: Safari starts the fetch as soon as `src` is set.
+            loading={lazy ? "lazy" : undefined}
             src={src}
             alt=""
-            loading={lazy ? "lazy" : undefined}
             onError={() => setFailed(src)}
             className={cn("object-cover", className)}
         />

@@ -182,9 +182,9 @@ describe("a membership ending in 7 days (real database)", () => {
         const [email] = await emails(b);
         expect(email.toAddress).toBe("asha@example.com");
         expect(email.subject).toMatch(
-            /^Your membership at Rye Studio ends on /,
+            /^Your Monthly yoga at Rye Studio ends on /,
         );
-        expect(email.body).toContain("Your Monthly yoga membership ends on");
+        expect(email.body).toContain("Your membership ends on");
         expect(email.body).toContain("To keep it, let us know before then.");
 
         // The next day: told already, nothing more.

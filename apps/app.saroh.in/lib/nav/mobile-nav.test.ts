@@ -19,6 +19,8 @@ const EVERYTHING = [
     "COMMERCE",
     "PAYMENTS",
     "INSIGHTS",
+    "EMAILS",
+    "MESSAGES",
 ];
 
 const ownerNav = (moduleKeys: string[] | null = EVERYTHING) =>
@@ -134,7 +136,7 @@ describe("the sheet", () => {
             nav.groups
                 .find((g) => g.label === "Today")
                 ?.rows.map((r) => r.label),
-        ).toEqual(["Bookings"]);
+        ).toEqual(["Bookings", "Messages"]);
         const all = nav.groups.flatMap((g) => g.rows.map((r) => r.label));
         for (const seated of [
             "Home",
