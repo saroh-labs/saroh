@@ -53,9 +53,9 @@ const invoicePaper: Partial<Shot> = {
     clip: { selector: '[aria-label$="as it prints"]', pad: 8 },
 };
 /**
- * Home from its tiles down through Needs you, with Today beside it. It stops
- * above Finish setup, whose last step asks for bank details a foreign bank
- * can't fill in yet (the API requires an IFSC).
+ * Home from its tiles down through Needs you, with Today beside it. Look at
+ * its Finish setup row: a step that asks for bank details can't be filled in
+ * by a foreign bank yet (the API requires an IFSC).
  */
 const homeRegion: Partial<Shot> = {
     // Tall enough for a Home whose Today runs long (1,920px, 26 Dec 2026).

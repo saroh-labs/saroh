@@ -290,9 +290,13 @@ export function PageHeader({
                                 data-slot="page-actions"
                                 // On a phone the group is as wide as the
                                 // page and its buttons wrap. Held to their
-                                // own width there, they ran off the side;
-                                // held to it from `sm` up, over the name.
-                                className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end"
+                                // own width there, they ran off the side.
+                                // From `sm` up they hold it, except beside a
+                                // record's badges, which they ran over.
+                                className={cn(
+                                    "flex min-w-0 flex-wrap items-center gap-2",
+                                    lead ? "sm:justify-end" : "sm:shrink-0",
+                                )}
                             >
                                 {actions}
                             </div>

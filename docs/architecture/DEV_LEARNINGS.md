@@ -8221,6 +8221,8 @@ the last one, and stood 64px tall on a desk.
 **Cause**: the shared header held its buttons to their width while their column
 shrank, so they ran out over the name. The phone tile's `min-h-16` had no
 `sm:` reset beside `sm:h-9`.
-**Fix**: `PageHeader`: the buttons may wrap, and on a record page the badges
-wrap first.
+**Fix**: `PageHeader`: on a record page (one with a `lead`) the badges wrap
+first, then the buttons. Other headers are unchanged: a first version for all
+of them split an order's buttons over two lines, which the retaken help
+pictures showed.
 **Rule**: look at a record page with its longest badges, at 1280 as well as 1440. A phone-only `min-h` needs its `sm:min-h-0`.

@@ -208,10 +208,11 @@ describe("PageHeader", () => {
         );
     });
 
-    it("lets the actions wrap at any width, never over the name", () => {
+    it("lets the actions wrap on a phone, and on a record page at any width", () => {
         const { container } = render(
             <PageHeader
                 title="Priya Raman"
+                lead={<div aria-hidden>PR</div>}
                 actions={<button type="button">Edit details</button>}
             />,
         );
