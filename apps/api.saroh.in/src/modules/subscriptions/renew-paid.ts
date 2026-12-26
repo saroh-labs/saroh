@@ -20,13 +20,14 @@ export async function keepPaidRenewalInTx(
     organizationId: string,
     subscriptionId: string,
 ): Promise<boolean> {
-    const [sub] = await tx.$queryRaw<{ currentPeriodEnd: Date }[]>`
+    const rows = await tx.$queryRaw<{ currentPeriodEnd: Date }[]>`
         SELECT "currentPeriodEnd" FROM "CustomerSubscription"
         WHERE id = ${subscriptionId}
           AND "organizationId" = ${organizationId}
           AND status = 'ACTIVE'
           AND "cancelAtPeriodEnd"
         FOR NO KEY UPDATE SKIP LOCKED`;
+    const sub = rows[0] as (typeof rows)[number] | undefined;
     if (!sub) return false;
     const last = await tx.subscriptionEvent.findFirst({
         where: {
