@@ -249,7 +249,7 @@ describe("Join on the Plans block", () => {
 
         await press(
             within(sheet).getByRole("button", {
-                name: "Start Monthly unlimited · ₹2,500",
+                name: "Pay ₹2,500 and start",
             }),
         );
         expect(join).toHaveBeenCalledWith(
@@ -336,13 +336,15 @@ describe("Join on the Plans block", () => {
             <PlansSection content={PLANS} feed={plansFeed()} prices={prices} />,
         );
         await press(screen.getByRole("button", { name: /^Join/ }));
-        const start = screen.getByRole("button", { name: /^Start / });
+        const start = screen.getByRole("button", {
+            name: /^Pay .+ and start$/,
+        });
         await press(start);
         expect(await screen.findByRole("alert")).toHaveTextContent(
             "Ask them about joining.",
         );
 
-        await press(screen.getByRole("button", { name: /^Start / }));
+        await press(screen.getByRole("button", { name: /^Pay .+ and start$/ }));
         expect(join).toHaveBeenCalledTimes(2);
         expect(
             await screen.findByText(

@@ -153,7 +153,7 @@ describe("an ended membership", () => {
         await press(screen.getByRole("button", { name: "Renew now" }));
         const sheet = screen.getByRole("dialog");
         await press(
-            within(sheet).getByRole("button", { name: /Start Monthly 8/ }),
+            within(sheet).getByRole("button", { name: /^Pay .+ and start$/ }),
         );
         expect(join).toHaveBeenCalledWith(
             "plan_1",
