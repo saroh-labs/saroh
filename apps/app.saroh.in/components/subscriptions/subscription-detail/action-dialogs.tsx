@@ -69,6 +69,8 @@ export function ActionDialog({
         /** Ends with the period (Undo keeps it), or only today is possible. */
         canWaitForPeriodEnd: boolean;
         periodEndText: string;
+        /** The day they have paid up to, when ending today cuts it short. */
+        paidUpToText: string | null;
         /** The unpaid charge a failed renewal could void too. */
         unpaid: { id: string; label: string } | null;
         failed: boolean;
@@ -210,12 +212,14 @@ function SwitchBody({
 function CancelBody({
     canWaitForPeriodEnd,
     periodEndText,
+    paidUpToText,
     unpaid,
     failed,
     onCancel,
 }: {
     canWaitForPeriodEnd: boolean;
     periodEndText: string;
+    paidUpToText: string | null;
     unpaid: { id: string; label: string } | null;
     failed: boolean;
     onCancel: (when: "now" | "periodEnd", voidInvoiceId?: string) => void;
@@ -230,7 +234,7 @@ function CancelBody({
             ? `Ends on ${periodEndText}. Nothing more is charged. What's paid for still happens.`
             : failed
               ? "Nothing more is charged, and it ends today. Restarting makes a new subscription. This cannot be undone."
-              : "It ends today and nothing more is charged. Restarting makes a new subscription. This cannot be undone.";
+              : `It ends today and nothing more is charged. ${paidUpToText ? `They've paid up to ${paidUpToText}, and the rest isn't refunded on its own. ` : ""}Restarting makes a new subscription. This cannot be undone.`;
     const options: { value: "now" | "periodEnd"; label: string }[] = [
         ...(canWaitForPeriodEnd
             ? [

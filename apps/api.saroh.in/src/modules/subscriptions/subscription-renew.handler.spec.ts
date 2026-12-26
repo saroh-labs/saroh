@@ -201,8 +201,8 @@ describe("subscription.renew", () => {
             { id: "parked_2" },
         ]);
         await handler.handle(JOB);
-        // Once for the refused pauses; the second is D13B's early pass.
-        expect(queryRaw).toHaveBeenCalledTimes(2);
+        // The refused pauses, then periods paid ahead, then D13B's early pass.
+        expect(queryRaw).toHaveBeenCalledTimes(3);
         const ors = findMany.mock.calls[0]![0].where.OR;
         expect(ors[2]).toEqual({
             status: "PAUSED",
@@ -291,6 +291,7 @@ describe("subscription.renew", () => {
     it("invoices early the renewals that charge on the renewal date (D13B), one failing never stopping the rest", async () => {
         queryRaw
             .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([])
             .mockResolvedValueOnce([{ id: "early_1" }, { id: "early_2" }]);
         renewEarlyOne
             .mockRejectedValueOnce(new Error("deadlock"))
@@ -310,8 +311,23 @@ describe("subscription.renew", () => {
         error.mockRestore();
     });
 
+    it("a failed paid-ahead pass stops neither the early one nor the next run", async () => {
+        queryRaw
+            .mockResolvedValueOnce([])
+            .mockRejectedValueOnce(new Error("connection refused"))
+            .mockResolvedValueOnce([{ id: "early_1" }]);
+        const error = jest
+            .spyOn(Logger.prototype, "error")
+            .mockImplementation(() => undefined);
+        await handler.handle(JOB);
+        expect(renewEarlyOne).toHaveBeenCalledTimes(1);
+        expect(jobCreate).toHaveBeenCalled();
+        error.mockRestore();
+    });
+
     it("a failed early pass still leaves the next run waiting", async () => {
         queryRaw
+            .mockResolvedValueOnce([])
             .mockResolvedValueOnce([])
             .mockRejectedValueOnce(new Error("connection refused"));
         const error = jest

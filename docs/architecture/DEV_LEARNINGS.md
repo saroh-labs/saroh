@@ -8226,3 +8226,18 @@ first, then the buttons. Other headers are unchanged: a first version for all
 of them split an order's buttons over two lines, which the retaken help
 pictures showed.
 **Rule**: look at a record page with its longest badges, at 1280 as well as 1440. A phone-only `min-h` needs its `sm:min-h-0`.
+
+## 2026-12-26: A month paid early was lost by a cancel, a pause or a plan change
+
+**Symptom**: a test payment on dev. A member pays next month with Renew now,
+and every screen still names the old date. Cancelling then ended the
+membership on that date, with the paid month gone; a pause billed the month
+again; a plan change started inside it.
+**Cause**: the paid invoice was matched up only on the renewal day. Until then
+`currentPeriodEnd` said the old end, and cancel, pause, plan change and the
+screens all trust it. The tests stopped at "paid, and the renewal day bills
+nothing twice"; none did anything else in between.
+**Fix**: the end moves when the invoice is paid and back when it is undone
+(`subscriptions/renew-paid.ts`, `paid-ahead.db.spec.ts`).
+**Rule**: money that buys time changes the date in the same transaction. A new
+way to pay is tested with every other action taken after it, not only alone.

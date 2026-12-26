@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 
-import { destructiveAlertClasses } from "../alert";
 import { PayOption } from "../booking-flow/pay-option";
-import { cn } from "../lib/utils";
 import type { AccountSubscription } from "./model";
-import { pauseEndsOn } from "./model";
+import { accountDate, pauseEndsOn } from "./model";
 import type { PlanApi, PlanChangeResult } from "./plan-api";
 import { PLAN_OFFLINE } from "./plan-api";
-import { Sheet, sheetButton } from "./sheet";
+import { Sheet, sheetButton, SheetProblem } from "./sheet";
 
 /**
  * Pause a plan from the account (round-2 plan A, A8): 2, 4 or 8 weeks, and
@@ -69,6 +67,13 @@ function PauseChoice({
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
     const off = busy || chosen === null;
+    const [openedAt] = useState(() => Date.now());
+    // Past the period's end: it restarts as a new period, billed.
+    const endsAt = plan.renewsAt;
+    const past =
+        chosen !== null &&
+        endsAt !== null &&
+        openedAt + chosen * 7 * 86_400_000 > new Date(endsAt).getTime();
 
     async function submit() {
         if (chosen === null || busy) return;
@@ -99,11 +104,14 @@ function PauseChoice({
                     />
                 ))}
             </div>
-            {problem ? (
-                <p role="alert" className={cn(destructiveAlertClasses, "mt-3")}>
-                    {problem}
+            {past ? (
+                <p role="status" className="text-site-body mt-3 text-sm">
+                    Your period ends on {accountDate(endsAt, plan.timezone)}. A
+                    pause this long runs past it, so a new period starts, and is
+                    billed, on the day your plan starts again.
                 </p>
             ) : null}
+            <SheetProblem problem={problem} />
             <button
                 type="button"
                 disabled={off}

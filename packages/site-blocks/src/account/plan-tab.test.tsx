@@ -284,6 +284,19 @@ describe("PlanTab", () => {
         expect(screen.queryByRole("button", { name: "Pay now" })).toBeNull();
     });
 
+    it("says a pause that runs past the period's end starts a new, billed one", async () => {
+        const inWeeks = (n: number) =>
+            new Date(Date.now() + n * 7 * 86_400_000).toISOString();
+        const said = /A pause this long runs past it/;
+        const plan = { ...SUB, renewsAt: inWeeks(3) };
+        render(<PlanTab account={ACCOUNT} tab={tabOf([plan])} api={api()} />);
+        await press(screen.getByRole("button", { name: "Pause" }));
+        // 4 weeks is picked first.
+        expect(screen.getByText(said)).toBeTruthy();
+        await press(screen.getByRole("radio", { name: /2 weeks/ }));
+        expect(screen.queryByText(said)).toBeNull();
+    });
+
     it("with pausing off, there is no Pause button and Cancel offers no pause instead", async () => {
         render(
             <PlanTab
