@@ -149,6 +149,9 @@ export function changeWhat(
         case "COLLECTION_UNSKIPPED":
             return `Un-skipped ${day(data.date, true)}`;
         case "INVOICED":
+            if (data.renewNow === true) {
+                return `Invoiced ${periodText(data, sub.timezone, now)} early, by Renew now${invoice}`;
+            }
             // D13B: two days early, so autopay charges on the renewal date.
             return data.early === true
                 ? `Invoiced ${periodText(data, sub.timezone, now)} early, for autopay on the renewal date${invoice}`
@@ -208,6 +211,10 @@ export function changeWhat(
         case "EARLY_INVOICE_CANCELLED": {
             // D13B: the early renewal invoice, dropped before its period.
             const how = data.by === "CREDITED" ? "Credited" : "Voided";
+            // A member's Renew now, never paid (DEC-316).
+            if (data.reason === "ENDED") {
+                return `${how} the renewal invoice: the subscription ended before it was paid${invoice}`;
+            }
             const why =
                 data.reason === "PAUSED"
                     ? "paused"

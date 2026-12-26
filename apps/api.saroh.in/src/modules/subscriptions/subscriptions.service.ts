@@ -103,6 +103,7 @@ import { createPlanRow, setPlanStatusRow, updatePlanRow } from "./plan-writes";
 import type { PlanView } from "./plans";
 import { planViews, readPlan } from "./plans";
 import { SUBSCRIPTION_RENEW_TYPE } from "./renew-job";
+import { keepPaidRenewalInTx } from "./renew-paid";
 import { sendRenewalUnlessCharged } from "./renewal-send";
 import type {
     AutopayBadge,
@@ -1537,7 +1538,12 @@ export class SubscriptionsService {
                             "Your membership renews on its own. Renew now is for one that's ending.",
                         );
                     }
-                    if (sub.cancelAtPeriodEnd) {
+                    // The member's own press keeps it only once that invoice
+                    // is paid (`renew-paid.ts`): opening the pay page and
+                    // leaving never undoes an end the business booked.
+                    const keepsWhenPaid =
+                        scope.contactId !== undefined && toCents(t.price) > 0;
+                    if (sub.cancelAtPeriodEnd && !keepsWhenPaid) {
                         await tx.customerSubscription.update({
                             where: { id },
                             data: { cancelAtPeriodEnd: false },
@@ -1570,6 +1576,7 @@ export class SubscriptionsService {
                             periodEnd: t.period.end.toISOString(),
                             early: true,
                             renewNow: true,
+                            ...(keepsWhenPaid ? { keepsWhenPaid } : {}),
                         },
                     });
                     await sendRenewalUnlessCharged(
@@ -2353,7 +2360,10 @@ export class SubscriptionsService {
                 return "skipped";
             }
             const log = subscriptionEventLog(tx, sub.organizationId, id, JOB);
-            if (sub.cancelAtPeriodEnd) {
+            if (
+                sub.cancelAtPeriodEnd &&
+                !(await keepPaidRenewalInTx(tx, sub.organizationId, id))
+            ) {
                 await tx.customerSubscription.update({
                     where: { id },
                     data: {
@@ -2365,6 +2375,15 @@ export class SubscriptionsService {
                 });
                 await log("ENDED", {
                     data: { at: sub.currentPeriodEnd.toISOString() },
+                });
+                // A Renew now never paid: its period won't happen.
+                await dropEarlyRenewalInTx(tx, {
+                    organizationId: sub.organizationId,
+                    subscriptionId: id,
+                    periodStart: sub.currentPeriodEnd,
+                    reason: "ENDED",
+                    now,
+                    log,
                 });
                 await endMandates(tx, sub.organizationId, id);
                 return "ended";

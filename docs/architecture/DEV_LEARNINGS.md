@@ -8188,3 +8188,16 @@ found nothing. The unit test mocked the read, so it could not see this.
 a database test runs it inside a business's context.
 **Rule**: a read of a row no business owns, made in a business's request, goes
 through `outsideOrgContext` and selects only what that business may see.
+
+## 2026-12-26: Renew now undid an end the business had booked, with nothing paid
+
+**Symptom**: found by reading, before release. A business sets a member who
+doesn't pay to end with the period. The member presses Renew now on the site,
+closes the pay page, and the membership renews unpaid.
+**Cause**: the member's path shared the desk's code, which takes the end back
+and then invoices. At the desk a person decides that; a member's press is not
+a payment. The review before had fixed the same thing for ended memberships only.
+**Fix**: the end stays until the invoice is paid (`subscriptions/renew-paid.ts`);
+never paid, the renewal day ends it and drops the invoice.
+**Rule**: what a customer may do themselves takes effect when the money is in,
+never when a pay page opens. When one path is fixed for this, check the others.

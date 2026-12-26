@@ -36,6 +36,7 @@ export const EARLY_DROP_REASONS = [
     "CANCELLED",
     "PAUSED",
     "PLAN_CHANGED",
+    "ENDED",
 ] as const;
 export type EarlyDropReason = (typeof EARLY_DROP_REASONS)[number];
 
@@ -44,6 +45,7 @@ const VOID_REASON: Record<EarlyDropReason, string> = {
     PAUSED: "The subscription was paused before this period began.",
     PLAN_CHANGED:
         "The plan changed before this period began. The renewal invoices the new plan.",
+    ENDED: "The subscription ended before this period was paid.",
 };
 
 const logger = new Logger("EarlyRenewal");
@@ -63,8 +65,9 @@ export async function dropEarlyRenewalInTx(
     },
 ): Promise<"VOIDED" | "CREDITED" | null> {
     const { organizationId, subscriptionId, periodStart, reason, now } = input;
-    // Only an invoice for a period still to come is early.
-    if (periodStart <= now) return null;
+    // Only an invoice for a period still to come is early; one the
+    // subscription ended before is dropped as it ends.
+    if (periodStart <= now && reason !== "ENDED") return null;
     const invoice = await tx.invoice.findFirst({
         where: {
             organizationId,
@@ -73,6 +76,8 @@ export async function dropEarlyRenewalInTx(
             kind: "INVOICE",
             source: "SUBSCRIPTION",
             status: "ISSUED",
+            // Part paid: its payments are removed first, by hand (DEC-173).
+            paidCents: 0,
         },
         select: { id: true, sellerGstin: true },
     });
@@ -113,7 +118,12 @@ export async function dropEarlyRenewalInTx(
         by = "CREDITED";
     } else {
         const { count } = await tx.invoice.updateMany({
-            where: { id: invoice.id, organizationId, status: "ISSUED" },
+            where: {
+                id: invoice.id,
+                organizationId,
+                status: "ISSUED",
+                paidCents: 0,
+            },
             data: {
                 status: "VOID",
                 voidedAt: now,

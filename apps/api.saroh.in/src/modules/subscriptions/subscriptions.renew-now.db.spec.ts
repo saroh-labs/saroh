@@ -26,6 +26,10 @@ import { prisma } from "@saroh/database";
 
 import { renewalHarness } from "../../../test/fixtures/renewal-notices";
 import type { OrganizationContext } from "../../common/types/organization-context";
+import {
+    lockInvoiceForLedger,
+    recordLedgerPaymentInTx,
+} from "../invoices/invoice-ledger";
 
 const h = renewalHarness();
 
@@ -182,6 +186,101 @@ describe("Renew now from the member's account", () => {
         await expect(
             h.subscriptions.renewForCustomer(stranger, who.subscriptionId),
         ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    /** An ending membership whose member pressed Renew now, not yet paid. */
+    async function pressed() {
+        const biz = await h.business();
+        const who = await h.member(biz);
+        const { organizationId } = biz.owner;
+        await h.subscriptions.cancel(biz.owner, who.subscriptionId, {
+            when: "periodEnd",
+        });
+        const me = await account(organizationId, who.contactId);
+        const { invoiceId } = await h.subscriptions.renewForCustomer(
+            me,
+            who.subscriptionId,
+        );
+        if (!invoiceId) throw new Error("no renewal invoice");
+        const pay = (part = 1) =>
+            prisma.$transaction(async (tx) => {
+                const invoice = await lockInvoiceForLedger(
+                    tx,
+                    organizationId,
+                    invoiceId,
+                );
+                if (!invoice) throw new Error("no invoice");
+                await recordLedgerPaymentInTx(tx, invoice, {
+                    amountCents: Math.round(invoice.totalCents * part),
+                    method: "UPI",
+                    receivedAt: new Date(),
+                    actor: { userId: biz.owner.userId },
+                });
+            });
+        const sub = () =>
+            prisma.customerSubscription.findUniqueOrThrow({
+                where: { id: who.subscriptionId },
+            });
+        const invoice = () =>
+            prisma.invoice.findUniqueOrThrow({ where: { id: invoiceId } });
+        const kept = () =>
+            prisma.subscriptionEvent.count({
+                where: { subscriptionId: who.subscriptionId, kind: "KEPT" },
+            });
+        return { biz, who, me, pay, sub, invoice, kept };
+    }
+
+    it("stays ending until it is paid, then is kept and renews once", async () => {
+        const { who, pay, sub, kept } = await pressed();
+        expect((await sub()).cancelAtPeriodEnd).toBe(true);
+        expect(await kept()).toBe(0);
+        await pay();
+        expect((await sub()).cancelAtPeriodEnd).toBe(false);
+        expect(await kept()).toBe(1);
+        expect((await h.renew(who)).outcome).toBe("advanced");
+        expect((await sub()).status).toBe("ACTIVE");
+    });
+
+    it("never paid: it ends on its day and the invoice is void", async () => {
+        const { who, sub, invoice } = await pressed();
+        expect((await h.renew(who)).outcome).toBe("ended");
+        expect((await sub()).status).toBe("CANCELLED");
+        expect(await invoice()).toMatchObject({
+            status: "VOID",
+            payTokenHash: null,
+        });
+    });
+
+    it("part paid: still ends, and the invoice stays for the desk", async () => {
+        const { who, pay, sub, invoice } = await pressed();
+        await pay(0.5);
+        expect((await sub()).cancelAtPeriodEnd).toBe(true);
+        expect((await h.renew(who)).outcome).toBe("ended");
+        expect((await invoice()).status).toBe("ISSUED");
+    });
+
+    it("paid while the membership was locked: the renewal day keeps it", async () => {
+        const { who, pay, sub } = await pressed();
+        await prisma.$transaction(async (tx) => {
+            await tx.$queryRaw`SELECT id FROM "CustomerSubscription" WHERE id = ${who.subscriptionId} FOR NO KEY UPDATE`;
+            await pay();
+        });
+        expect((await sub()).cancelAtPeriodEnd).toBe(true);
+        expect((await h.renew(who)).outcome).toBe("advanced");
+        expect(await sub()).toMatchObject({
+            status: "ACTIVE",
+            cancelAtPeriodEnd: false,
+        });
+    });
+
+    it("set to end again by the business: the invoice is void, nothing to pay", async () => {
+        const { biz, who, pay, sub, invoice } = await pressed();
+        await h.subscriptions.cancel(biz.owner, who.subscriptionId, {
+            when: "periodEnd",
+        });
+        expect((await invoice()).status).toBe("VOID");
+        await expect(pay()).rejects.toBeInstanceOf(ConflictException);
+        expect((await sub()).cancelAtPeriodEnd).toBe(true);
     });
 
     it("never starts an ended one before it is paid: no membership, no invoice", async () => {

@@ -51,7 +51,10 @@ export const SUBSCRIPTION_EVENT_KINDS = [
     "COLLECTION_CHANGED",
     "COLLECTION_SKIPPED",
     "COLLECTION_UNSKIPPED",
-    /** A period invoiced outside its renewal (a skip undone, a new day). */
+    /**
+     * A period invoiced outside its renewal (a skip undone, a new day).
+     * `data.keepsWhenPaid`: a member's Renew now, kept once paid (`renew-paid.ts`).
+     */
     "INVOICED",
     /** The renewal job moved it to a new period, with its invoice or `data.uncharged`. */
     "RENEWED",
@@ -93,7 +96,8 @@ export const SUBSCRIPTION_EVENT_KINDS = [
     /**
      * An early renewal invoice (D13B, "Charge on the renewal date") dropped
      * before its period began, its autopay charge cancelled: `data.reason`
-     * CANCELLED, PAUSED or PLAN_CHANGED, `data.by` VOIDED or CREDITED.
+     * CANCELLED, PAUSED or PLAN_CHANGED, or ENDED (a member's Renew now
+     * never paid), `data.by` VOIDED or CREDITED.
      */
     "EARLY_INVOICE_CANCELLED",
 ] as const;
