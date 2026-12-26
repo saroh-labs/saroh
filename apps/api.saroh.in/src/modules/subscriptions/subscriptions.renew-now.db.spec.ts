@@ -237,7 +237,8 @@ describe("Renew now from the member's account", () => {
         await pay();
         expect((await sub()).cancelAtPeriodEnd).toBe(false);
         expect(await kept()).toBe(1);
-        expect((await h.renew(who)).outcome).toBe("advanced");
+        // It runs on to the end of the paid period: nothing due before it.
+        expect((await h.renew(who)).outcome).toBe("skipped");
         expect((await sub()).status).toBe("ACTIVE");
     });
 

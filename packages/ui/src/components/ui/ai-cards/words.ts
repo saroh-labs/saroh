@@ -348,7 +348,7 @@ export function valueText(value: unknown, field?: string): string {
         // shown exactly as written, tags and all (drawn as text, never markup).
         return field && RICH_TEXT.has(field)
             ? value
-                  .replace(/<[^>]*>/g, " ")
+                  .replace(/<[^<>]*>/g, " ")
                   .replace(/\s+/g, " ")
                   .trim()
             : value;

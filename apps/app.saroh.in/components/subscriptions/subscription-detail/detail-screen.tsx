@@ -483,6 +483,11 @@ export function SubscriptionDetail({
                     canWaitForPeriodEnd:
                         sub.status === "ACTIVE" && tab !== "failed",
                     periodEndText,
+                    paidUpToText:
+                        sub.latestInvoice?.status === "PAID" &&
+                        new Date(sub.currentPeriodEnd) > now
+                            ? periodEndText
+                            : null,
                     unpaid,
                     failed: tab === "failed",
                 }}

@@ -103,7 +103,11 @@ import { createPlanRow, setPlanStatusRow, updatePlanRow } from "./plan-writes";
 import type { PlanView } from "./plans";
 import { planViews, readPlan } from "./plans";
 import { SUBSCRIPTION_RENEW_TYPE } from "./renew-job";
-import { keepPaidRenewalInTx } from "./renew-paid";
+import {
+    extendPaidAheadInTx,
+    keepPaidRenewalInTx,
+    paidAhead,
+} from "./renew-paid";
 import { sendRenewalUnlessCharged } from "./renewal-send";
 import type {
     AutopayBadge,
@@ -937,6 +941,7 @@ export class SubscriptionsService {
                     : "A cancelled subscription cannot be paused.",
             );
         }
+        await this.assertNewPlanNotPaid(tx, sub, "paused");
         const now = new Date();
         const pausedUntil = pauseEnd(dto, now, sub.timezone);
         await tx.customerSubscription.update({
@@ -1205,7 +1210,7 @@ export class SubscriptionsService {
             });
             const log = this.log(tx, ctx, id);
             await log("CANCEL_SCHEDULED", {
-                data: { endsAt: sub.currentPeriodEnd.toISOString() },
+                data: { endsAt: (await this.endsOn(tx, sub)).toISOString() },
             });
             await this.dropEarly(tx, sub, "CANCELLED", log);
         });
@@ -1235,7 +1240,7 @@ export class SubscriptionsService {
                 member.contactId,
             );
             const said = {
-                endsAt: sub.currentPeriodEnd,
+                endsAt: await this.endsOn(tx, sub),
                 timezone: sub.timezone,
             };
             if (sub.status === "CANCELLED") {
@@ -1266,7 +1271,7 @@ export class SubscriptionsService {
                 data: { cancelAtPeriodEnd: true },
             });
             await log("CANCEL_SCHEDULED", {
-                data: { endsAt: sub.currentPeriodEnd.toISOString() },
+                data: { endsAt: said.endsAt.toISOString() },
             });
             await this.dropEarly(tx, sub, "CANCELLED", log);
             return { outcome: "scheduled", ...said };
@@ -1914,6 +1919,7 @@ export class SubscriptionsService {
                     "This subscription ends with its period. Keep it before changing its plan.",
                 );
             }
+            await this.assertNewPlanNotPaid(tx, sub, "changed");
             const plan = await tx.subscriptionPlan.findFirst({
                 where: { id: dto.planId, organizationId: ctx.organizationId },
                 select: {
@@ -1977,6 +1983,7 @@ export class SubscriptionsService {
                     "No plan change is waiting for this subscription.",
                 );
             }
+            await this.assertNewPlanNotPaid(tx, sub, "changed");
             await tx.customerSubscription.update({
                 where: { id },
                 data: { pendingPlanId: null },
@@ -2360,9 +2367,12 @@ export class SubscriptionsService {
                 return "skipped";
             }
             const log = subscriptionEventLog(tx, sub.organizationId, id, JOB);
+            // Set to end, but the next period is paid: it has that first,
+            // and ends with it.
             if (
                 sub.cancelAtPeriodEnd &&
-                !(await keepPaidRenewalInTx(tx, sub.organizationId, id))
+                !(await keepPaidRenewalInTx(tx, sub.organizationId, id)) &&
+                !(await paidAhead(tx, sub))
             ) {
                 await tx.customerSubscription.update({
                     where: { id },
@@ -2434,6 +2444,22 @@ export class SubscriptionsService {
                         ...(uncharged ? { uncharged: true } : {}),
                     },
                 });
+            const queueCharge = async (invoiceId: string) =>
+                this.charges?.queueInTx(tx, {
+                    organizationId: sub.organizationId,
+                    subscriptionId: id,
+                    invoiceId,
+                    now,
+                    schedule: {
+                        timing: await effectiveChargeTiming(
+                            tx,
+                            sub.organizationId,
+                            terms.planId,
+                        ),
+                        periodStart: period.start,
+                        timezone: sub.timezone,
+                    },
+                });
             // An early renewal invoice (D13B) is this period's; one voided
             // or credited before the period began is not (DEC-065).
             const live = await tx.invoice.findFirst({
@@ -2446,6 +2472,19 @@ export class SubscriptionsService {
             });
             if (live) {
                 await renewed(live.id);
+                // Invoiced by Renew now with a pay link, and still unpaid:
+                // autopay takes it today, as it would any renewal. (An
+                // early autopay invoice has its charge already.)
+                const byHand = await tx.subscriptionEvent.count({
+                    where: {
+                        organizationId: sub.organizationId,
+                        subscriptionId: id,
+                        kind: "INVOICED",
+                        invoiceId: live.id,
+                        data: { path: ["renewNow"], equals: true },
+                    },
+                });
+                if (byHand > 0) await queueCharge(live.id);
                 return "advanced";
             }
             if (await this.allSkipped(tx, sub, period)) {
@@ -2470,21 +2509,7 @@ export class SubscriptionsService {
             // (D13): its intent and first step, or MANDATE_LIMIT_LOW. With
             // none, or its provider's charging off, the pay link as before.
             // Its debit follows the merchant's timing (D13B).
-            const charge = await this.charges?.queueInTx(tx, {
-                organizationId: sub.organizationId,
-                subscriptionId: id,
-                invoiceId,
-                now,
-                schedule: {
-                    timing: await effectiveChargeTiming(
-                        tx,
-                        sub.organizationId,
-                        terms.planId,
-                    ),
-                    periodStart: period.start,
-                    timezone: sub.timezone,
-                },
-            });
+            const charge = await queueCharge(invoiceId);
             // Nobody has to press Send (DEC-174 R3, U10).
             await sendRenewalUnlessCharged(tx, sub.organizationId, invoiceId, {
                 charge,
@@ -2601,6 +2626,17 @@ export class SubscriptionsService {
         });
     }
 
+    /** The job's catch-up for a payment that found the row locked. */
+    async extendPaidAhead(
+        organizationId: string,
+        id: string,
+        now: Date,
+    ): Promise<boolean> {
+        return prisma.$transaction((tx) =>
+            extendPaidAheadInTx(tx, organizationId, id, now),
+        );
+    }
+
     /** Drop the next period's early renewal invoice, if any (D13B). */
     private dropEarly(
         tx: Tx,
@@ -2620,6 +2656,30 @@ export class SubscriptionsService {
     }
 
     // — internals —————————————————————————————————————————————————
+
+    /** When a cancel at period end ends it: after a next period it has paid. */
+    private async endsOn(tx: Tx, sub: SubscriptionRow): Promise<Date> {
+        return (await paidAhead(tx, sub))?.end ?? sub.currentPeriodEnd;
+    }
+
+    /**
+     * The next period is paid on the plan booked for it: until it starts,
+     * nothing may move it or its plan from under that payment. (Paid on
+     * the plan they are on, the end has moved already: `renew-paid.ts`.)
+     */
+    private async assertNewPlanNotPaid(
+        tx: Tx,
+        sub: SubscriptionRow,
+        doing: "paused" | "changed",
+    ): Promise<void> {
+        if (!sub.pendingPlan || !(await paidAhead(tx, sub))) return;
+        const on = DateTime.fromJSDate(sub.currentPeriodEnd, {
+            zone: sub.timezone,
+        }).toFormat("d LLL yyyy");
+        throw new ConflictException(
+            `The move to ${sub.pendingPlan.name} is already paid. It can be ${doing} once that starts on ${on}.`,
+        );
+    }
 
     /**
      * The terms the next period is billed at: the booked plan's current
@@ -2988,6 +3048,8 @@ export class SubscriptionsService {
         } else {
             await tx.$queryRaw`SELECT id FROM "CustomerSubscription" WHERE id = ${id} AND "organizationId" = ${organizationId} AND "contactId" = ${contactId} FOR UPDATE`;
         }
+        // A payment that found the row locked left its paid period to us.
+        await extendPaidAheadInTx(tx, organizationId, id);
         const sub = await tx.customerSubscription.findFirst({
             where: {
                 id,

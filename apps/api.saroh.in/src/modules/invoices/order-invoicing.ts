@@ -4,6 +4,7 @@ import { ensureContactForPaidOrder } from "../customer-workspace/ensure-contact"
 import { resolveContact } from "../customer-workspace/resolve-contact";
 import { zoneOf } from "../organizations/business-zone";
 import { SUPERSEDED_INTENT } from "../payments/intent-state";
+import { retractPaidAheadInTx } from "../subscriptions/renew-paid";
 import { contactBillToGst } from "./contact-gstin";
 import { bpsToRate, rateToBps } from "./gst";
 import { businessPriceMode } from "./gst-price";
@@ -796,6 +797,7 @@ export async function issueCreditNote(
                 payLinkCreatedAt: null,
             },
         });
+        await retractPaidAheadInTx(tx, original.id);
     }
     return note;
 }

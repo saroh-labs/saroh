@@ -55,6 +55,7 @@ jest.mock("@saroh/database", () => {
         subscriptionPlanEvent: { create: jest.fn() },
         subscriptionEvent: {
             create: jest.fn(),
+            count: jest.fn(),
             findFirst: jest.fn(),
             // D13: autopay's failures, read with a subscription's invoices.
             findMany: jest.fn(),
@@ -234,6 +235,7 @@ beforeEach(() => {
     tx.invoice!.findMany!.mockResolvedValue([]);
     tx.$queryRaw.mockResolvedValue([]);
     tx.subscriptionEvent!.create!.mockResolvedValue({});
+    tx.subscriptionEvent!.count!.mockResolvedValue(0);
     tx.organizationModule!.findFirst!.mockResolvedValue(null);
     tx.organization!.findUnique!.mockResolvedValue({
         lifecycleStatus: "ACTIVE",
@@ -2192,7 +2194,8 @@ describe("a failed charge", () => {
         );
         await service.retryPayment(owner, "sub_1");
         expect(db.$transaction).toHaveBeenCalledTimes(1);
-        expect(order).toEqual(["lock", "link in tx", "RETRIED"]);
+        // The second lock is the look for a period paid ahead.
+        expect(order).toEqual(["lock", "lock", "link in tx", "RETRIED"]);
     });
 
     it("records no RETRIED when the link is refused", async () => {

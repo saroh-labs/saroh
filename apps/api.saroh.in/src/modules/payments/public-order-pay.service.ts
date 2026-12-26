@@ -31,6 +31,7 @@ import {
 import { assertOrganizationWindingDown } from "../organizations/organization-lifecycle.gate";
 import type { WindowLimiter } from "../rate-limits/shared-window";
 import { SharedRateLimiter } from "../rate-limits/shared-window";
+import { siteOriginOf } from "../sites/site-origin";
 import { parseSiteStyle, siteStyleVariables } from "../sites/site-style";
 import { orderPayOnline } from "./order-pay-online";
 import type { CreateIntentResult } from "./payments.service";
@@ -90,6 +91,8 @@ export interface PublicOrderPayView {
      * a pay page opened on another host here.
      */
     payUrl: string;
+    /** The business's own site, once paid: the way back. Null: none live. */
+    siteUrl?: string | null;
     /**
      * "How to pay us" (R32): the business's UPI ID, bank details and note,
      * while the order is DUE — the customer's own order, read by its link.
@@ -236,6 +239,9 @@ export class PublicOrderPayService {
                     ? siteStyleVariables(parseSiteStyle(site.style))
                     : null,
                 payUrl: await orderPayLinkUrlFor(found.organizationId, token),
+                ...(status === "PAID"
+                    ? { siteUrl: await siteOriginOf(found.organizationId) }
+                    : {}),
                 payInstructions,
                 ...(status === "DUE" && (payOnline || payInstructions === null)
                     ? {
