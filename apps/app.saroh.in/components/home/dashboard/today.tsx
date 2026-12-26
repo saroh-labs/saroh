@@ -298,10 +298,10 @@ function TodayLine({
                         <span className="mt-1.5 text-[13px] text-foreground">
                             {`This was earlier today. Did ${firstName(row)} come?`}
                         </span>
-                        <span className="relative z-10 mt-2.5 grid grid-cols-2 gap-2">
+                        <span className="relative z-10 mt-2.5 flex flex-wrap gap-2">
                             <Button
                                 type="button"
-                                className="h-11"
+                                className="h-11 flex-1"
                                 onClick={() => onMark("ATTENDED")}
                             >
                                 {BOOKING_WORDS.came}
@@ -309,7 +309,7 @@ function TodayLine({
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="h-11"
+                                className="h-11 flex-1"
                                 onClick={() => onMark("NO_SHOW")}
                             >
                                 {BOOKING_WORDS.didntCome}

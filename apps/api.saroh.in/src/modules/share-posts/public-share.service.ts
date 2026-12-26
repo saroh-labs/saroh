@@ -70,8 +70,12 @@ export function drawnHost(host: string): string {
     return local ? `${local[1]}.saroh.app` : host;
 }
 
-/** Pictures per visitor per minute: a share sheet asks a handful. */
-const RENDERS_PER_WINDOW = 60;
+/**
+ * Pictures per visitor per minute. New post's list asks for about 45 at once
+ * and an own post for 3 at every pause in typing, so 60 left a merchant's own
+ * post undrawn (26 Dec 2026).
+ */
+const RENDERS_PER_WINDOW = 180;
 const RENDER_WINDOW_MS = 60_000;
 /** The most of a photo read; one larger draws the tile. */
 const MAX_PHOTO_BYTES = IMAGE_MAX_BYTES;

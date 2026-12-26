@@ -8188,3 +8188,41 @@ found nothing. The unit test mocked the read, so it could not see this.
 a database test runs it inside a business's context.
 **Rule**: a read of a row no business owns, made in a business's request, goes
 through `outsideOrgContext` and selects only what that business may see.
+
+## 2026-12-26: Renew now undid an end the business had booked, with nothing paid
+
+**Symptom**: found by reading, before release. A business sets a member who
+doesn't pay to end with the period. The member presses Renew now on the site,
+closes the pay page, and the membership renews unpaid.
+**Cause**: the member's path shared the desk's code, which takes the end back
+and then invoices. At the desk a person decides that; a member's press is not
+a payment. The review before had fixed the same thing for ended memberships only.
+**Fix**: the end stays until the invoice is paid (`subscriptions/renew-paid.ts`);
+never paid, the renewal day ends it and drops the invoice.
+**Rule**: what a customer may do themselves takes effect when the money is in,
+never when a pay page opens. When one path is fixed for this, check the others.
+
+## 2026-12-26: A screenshot on the live site said "The picture couldn't be made"
+
+**Symptom**: saroh.in's own-post picture showed the failed card, and nobody
+noticed. The next shoot showed it again.
+**Cause**: the card pictures are limited per visitor per minute. New post's
+list asks for about 45 at once and an own post for 3 at every pause in typing,
+so 60 a minute ran out, for a busy merchant as for the shoot.
+**Fix**: 180 a minute, and both own-post shots wait for the drawn card, so a
+failed one stops the shot.
+**Rule**: a shot waits for the thing its caption names, not for the screen. A
+limit's number is counted from the screen that asks the most.
+
+## 2026-12-26: Check in covered a patient's "Medical" label
+
+**Symptom**: on a contact with several labels, the header's buttons sat over
+the last one, and stood 64px tall on a desk.
+**Cause**: the shared header held its buttons to their width while their column
+shrank, so they ran out over the name. The phone tile's `min-h-16` had no
+`sm:` reset beside `sm:h-9`.
+**Fix**: `PageHeader`: on a record page (one with a `lead`) the badges wrap
+first, then the buttons. Other headers are unchanged: a first version for all
+of them split an order's buttons over two lines, which the retaken help
+pictures showed.
+**Rule**: look at a record page with its longest badges, at 1280 as well as 1440. A phone-only `min-h` needs its `sm:min-h-0`.
