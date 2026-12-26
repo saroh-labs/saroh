@@ -27,7 +27,8 @@ import type { PayAutopay } from "@/lib/invoice-pay-shape";
  * the invoice is paid first, then autopay is authorised (nothing taken). Once
  * approved, the customer lands on the page on the business's own site that
  * says how autopay stands, never on Saroh's or the provider's. An invoice
- * already paid offers "Turn on autopay" alone; by UPI or card that takes a
+ * already paid keeps it to one line that opens when asked and closes with
+ * "Not now" (26 Dec 2026): paying is over. There, UPI or card takes a
  * ₹1 check, refunded straight away, and says so first (D12B, DEC-064).
  *
  * Styled in the business's `--site-*` tokens, never Saroh's brand.
@@ -66,6 +67,8 @@ export function InvoiceAutopay({
     apiUrl?: string;
 }) {
     const [autopayOn, setAutopayOn] = useState(true);
+    // Paid already: nothing is asked for until the customer opens it.
+    const [open, setOpen] = useState(payable);
     const [method, setMethod] = useState<AutopayMethod | null>(
         autopay.methods[0] ?? null,
     );
@@ -86,6 +89,20 @@ export function InvoiceAutopay({
         );
     }
     if (autopay.methods.length === 0) return null;
+    if (!open) {
+        return (
+            <p className="text-center text-sm text-site-muted">
+                Want renewals paid automatically?{" "}
+                <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    className="min-h-11 font-medium text-site-fg underline underline-offset-4"
+                >
+                    Set up autopay
+                </button>
+            </p>
+        );
+    }
 
     const request = {
         openCheckout: openProviderCheckout,
@@ -241,6 +258,16 @@ export function InvoiceAutopay({
                     )}
                 >
                     {justPayLabel ?? `Pay ${total}`}
+                </button>
+            )}
+            {payable ? null : (
+                <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    disabled={busy}
+                    className={cn(ctaClasses("secondary"), "w-full")}
+                >
+                    Not now
                 </button>
             )}
         </div>

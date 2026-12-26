@@ -52,6 +52,8 @@ export interface PayOrder {
      * the apex. Null or absent (an older API): served wherever opened.
      */
     payUrl?: string | null;
+    /** The business's own site, once paid. Null or absent: none to go to. */
+    siteUrl?: string | null;
     /**
      * The business can take this payment online (R33): its plan takes
      * online payment, Payments is on and its storefront's provider opens

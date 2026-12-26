@@ -71,6 +71,7 @@ export async function getPayInvoice(token: string): Promise<PayLookup> {
                       payments: payPaymentsOf(body.payments),
                       // Where the link lives (DEC-069, L6).
                       payUrl: payUrlOf(body.payUrl),
+                      siteUrl: payUrlOf(body.siteUrl),
                       // Whether Pay is offered at all (DEC-070).
                       payOnline: payOnlineOf(body.payOnline),
                       // How to pay offline (R32), checked field by field.

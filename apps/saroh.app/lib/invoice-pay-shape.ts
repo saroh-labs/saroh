@@ -108,6 +108,8 @@ export interface PayInvoice {
      * absent (an older API): the page is served wherever it was opened.
      */
     payUrl?: string | null;
+    /** The business's own site, once paid. Null or absent: none to go to. */
+    siteUrl?: string | null;
     /**
      * The business takes payment online (DEC-070): Payments is on and its
      * provider can open the checkout window. False: the page shows the

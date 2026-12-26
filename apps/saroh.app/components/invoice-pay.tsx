@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 
 import { startPayment } from "@/app/pay/[token]/actions";
+import { BackToSite } from "@/components/back-to-site";
 import {
     DownloadPdfButton,
     InvoiceCopyActions,
@@ -372,6 +373,12 @@ export function InvoicePay({
                             </p>
                         ) : null}
                     </div>
+                    {invoice.status === "PAID" ? (
+                        <BackToSite
+                            href={invoice.siteUrl}
+                            businessName={invoice.businessName}
+                        />
+                    ) : null}
                     {invoice.status === "PAID" && autopay ? (
                         // Paid, and the plan can still turn autopay on (D12).
                         <InvoiceAutopay
