@@ -2165,13 +2165,13 @@ export const SHOTS: Shot[] = [
         steps: [
             HIDE_AI_MOMENT,
             {
-                click: `${HOME_DESK} [data-need-group]:has-text("unpaid on") button[aria-label="Show the rows"]`,
+                click: `${HOME_DESK} [data-kind="BILLS"]`,
             },
         ],
-        focus: `${HOME_DESK} [data-need-group]:has-text("unpaid on")`,
-        alt: "Money to chase on the Home of Rye & Co. (demo bakery): overdue bills with Remind all, cheques waiting to clear and a failed renewal",
+        focus: `${HOME_DESK} [data-ranked-needs="desk"]`,
+        alt: "Money to chase on the Home of Rye & Co. (demo bakery): the overdue bills, each with how late it is, and cheques waiting to clear",
         caption:
-            "Overdue bills with a reminder ready, cheques not yet in the bank, and a renewal to retry by pay link",
+            "Overdue bills, each with how late it is, and cheques not yet in the bank",
     },
 
     {
@@ -2601,10 +2601,10 @@ export const SHOTS: Shot[] = [
         steps: [
             HIDE_AI_MOMENT,
             {
-                click: `${HOME_DESK} [data-need-group]:has-text("unpaid on") button[aria-label="Show the rows"]`,
+                click: `${HOME_DESK} [data-kind="BILLS"]`,
             },
         ],
-        focus: `${HOME_DESK} [data-need-group]:has-text("unpaid on")`,
+        focus: `${HOME_DESK} [data-ranked-needs="desk"]`,
         alt: "Unpaid bills on the Home of Kavi Dental (demo clinic): the overdue ones with Remind all",
         caption:
             "Overdue bills at Kavi Dental, each with how late it is and a reminder ready to send",

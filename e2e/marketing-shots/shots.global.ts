@@ -55,21 +55,26 @@ const invoicePaper: Partial<Shot> = {
 /**
  * Home from its tiles down through Needs you, with Today beside it. It stops
  * above Finish setup, whose last step asks for bank details a foreign bank
- * can't fill in yet (the API requires an IFSC). `open` opens that many of the
- * Needs you groups, so the column reaches the bottom of Today.
+ * can't fill in yet (the API requires an IFSC).
  */
-const homeRegion = (open = 0): Partial<Shot> => ({
-    // Tall enough for a Home whose Needs you runs long (1,423px, 14 Nov 2026).
-    viewport: { width: 1440, height: 1600 },
-    steps: Array.from({ length: open }, () => ({
-        click: '[data-need-group] button[aria-label="Show the rows"]',
-    })),
+const homeRegion: Partial<Shot> = {
+    // Tall enough for a Home whose Today runs long (1,920px, 26 Dec 2026).
+    viewport: { width: 1440, height: 2400 },
     clip: {
         selector: '[data-home-layout="desk"]',
         until: '[data-home-layout="desk"] section:has(h2:text-is("Needs you"))',
         pad: 4,
     },
-});
+};
+/** Needs you with only its bills: each one late, with their own buttons. */
+const homeBills: Partial<Shot> = {
+    viewport: { width: 1100, height: 1500 },
+    steps: [
+        { hide: '[data-moment^="new-"]' },
+        { click: '[data-ranked-needs="desk"] [data-kind="BILLS"]' },
+    ],
+    clip: { selector: '[data-ranked-needs="desk"]', pad: 8 },
+};
 
 const shop = (
     key: string,
@@ -288,7 +293,7 @@ const LISTED: Shot[] = [
         "s-home",
         "/",
         "Home at Thistlewick Bakery (demo bakery): what needs doing today, most urgent first, beside today's pick-ups",
-        homeRegion(),
+        homeRegion,
     ),
     shop(
         "s-orders",
@@ -371,20 +376,7 @@ const LISTED: Shot[] = [
         "r-money",
         "/",
         "Unpaid invoices on the Home of Thistlewick Bakery (demo bakery): the overdue ones with Remind all",
-        {
-            viewport: { width: 1100, height: 1500 },
-            steps: [
-                { hide: '[data-moment^="new-"]' },
-                {
-                    click: '[data-home-layout="desk"] [data-need-group]:has-text("unpaid") button[aria-label="Show the rows"]',
-                },
-            ],
-            clip: {
-                selector:
-                    '[data-home-layout="desk"] [data-need-group]:has-text("unpaid")',
-                pad: 8,
-            },
-        },
+        homeBills,
     ),
     shop(
         "p-products",
@@ -423,7 +415,7 @@ const LISTED: Shot[] = [
         "l-home",
         "/",
         "Home at Larkspur & Vane (demo salon): today's appointments and overdue invoices, in pounds",
-        homeRegion(1),
+        homeRegion,
     ),
     salon(
         "l-book",
@@ -479,7 +471,7 @@ const LISTED: Shot[] = [
         "g-home",
         "/",
         "Home at Ironvale Fitness (demo gym): today's sessions and overdue invoices",
-        homeRegion(),
+        homeRegion,
     ),
     gym(
         "g-bookings",
@@ -566,20 +558,7 @@ const LISTED: Shot[] = [
         "k-money",
         "/",
         "Unpaid invoices on the Home of Wrenfield Dental (demo clinic): the overdue ones with Remind all",
-        {
-            viewport: { width: 1100, height: 1500 },
-            steps: [
-                { hide: '[data-moment^="new-"]' },
-                {
-                    click: '[data-home-layout="desk"] [data-need-group]:has-text("unpaid") button[aria-label="Show the rows"]',
-                },
-            ],
-            clip: {
-                selector:
-                    '[data-home-layout="desk"] [data-need-group]:has-text("unpaid")',
-                pad: 8,
-            },
-        },
+        homeBills,
     ),
     clinic(
         "k-calendar",
@@ -645,7 +624,7 @@ const LISTED: Shot[] = [
         "d-home",
         "/",
         "Home at Wrenfield Dental (demo clinic): today's patients, overdue invoices and a patient's note from the booking page",
-        homeRegion(1),
+        homeRegion,
     ),
     clinic(
         "d-order",
