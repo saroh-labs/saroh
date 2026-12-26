@@ -28,7 +28,7 @@ export type { JoinablePlan };
 /**
  * Join a plan from the site (round-2 G20; Saroh Customer Site design, the
  * join sheet): the plan's name and what it is, how often and how much,
- * "Starts · Today", and "Start ‹Plan› · ₹2,500".
+ * "Starts · Today", and "Pay ₹2,500 and start".
  *
  * Joining opens the business's own provider window on a payment the server
  * priced: the first period, paid now. Saroh never names or limits the ways
@@ -41,7 +41,8 @@ export type { JoinablePlan };
  *
  * **Autopay (D12).** When the business's provider takes autopay
  * (`autopayMethods`), the design's "Pay with" choice comes first: "Pay ₹X
- * and turn on autopay" (the default) or "Pay for this month only", and how
+ * and turn on autopay" (the default) or "Pay each month yourself" (the plan
+ * still renews, with an invoice to pay each month), and how
  * autopay pays — every method the provider offers, by its plain name. UPI
  * and card: one window pays the first period and authorises, and the
  * customer lands on the page on the business's site that says how autopay
@@ -419,7 +420,7 @@ function Join({
             ? `Pay ${money}, then set up autopay`
             : chosen
               ? `Pay ${money} and turn on autopay`
-              : `Start ${plan.name} · ${money}`;
+              : `Pay ${money} and start`;
 
     return (
         <>
@@ -463,8 +464,8 @@ function Join({
                         />
                         <PayOption
                             on={!autopayOn}
-                            label={`Pay for this ${period} only`}
-                            sub={`You pay for each ${period} as it starts.`}
+                            label={`Pay each ${period} yourself`}
+                            sub={`${money} now, then a new invoice each ${period}. Cancel any time from your account.`}
                             onPick={() => setAutopayOn(false)}
                         />
                     </div>

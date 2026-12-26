@@ -169,7 +169,7 @@ describe("the join sheet's autopay (D12)", () => {
         const options = within(payWith).getAllByRole("radio");
         expect(options.map((o) => o.textContent)).toEqual([
             expect.stringContaining("Pay ₹2,500 and turn on autopay"),
-            expect.stringContaining("Pay for this month only"),
+            "Pay each month yourself₹2,500 now, then a new invoice each month. Cancel any time from your account.",
         ]);
         expect(options[0]).toHaveAttribute("aria-checked", "true");
         const how = within(sheet).getByRole("radiogroup", {
@@ -242,7 +242,7 @@ describe("the join sheet's autopay (D12)", () => {
         const { sheet, onJoined } = renderJoin(api);
         await press(
             within(sheet).getByRole("radio", {
-                name: /Pay for this month only/,
+                name: /Pay each month yourself/,
             }),
         );
         expect(
@@ -250,7 +250,7 @@ describe("the join sheet's autopay (D12)", () => {
         ).toBeNull();
         await press(
             within(sheet).getByRole("button", {
-                name: "Start Monthly unlimited · ₹2,500",
+                name: "Pay ₹2,500 and start",
             }),
         );
         await settle();
