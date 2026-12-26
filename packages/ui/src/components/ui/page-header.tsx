@@ -272,6 +272,9 @@ export function PageHeader({
                             // Beside the title on a phone: as wide as its
                             // button, never squeezing the title off.
                             compactOnPhone && "max-sm:shrink-0",
+                            // A record's badges wrap before its buttons do,
+                            // until the buttons would take most of the row.
+                            lead && "sm:max-w-[65%] sm:shrink-0",
                         )}
                     >
                         {meta ? (
@@ -287,8 +290,9 @@ export function PageHeader({
                                 data-slot="page-actions"
                                 // On a phone the group is as wide as the
                                 // page and its buttons wrap. Held to their
-                                // own width there, they ran off the side.
-                                className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0"
+                                // own width there, they ran off the side;
+                                // held to it from `sm` up, over the name.
+                                className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end"
                             >
                                 {actions}
                             </div>

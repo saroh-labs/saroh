@@ -375,7 +375,7 @@ const LISTED: Shot[] = [
     shop(
         "r-money",
         "/",
-        "Unpaid invoices on the Home of Thistlewick Bakery (demo bakery): the overdue ones with Remind all",
+        "Unpaid invoices on the Home of Thistlewick Bakery (demo bakery): the overdue ones, each with how late it is",
         homeBills,
     ),
     shop(
@@ -557,7 +557,7 @@ const LISTED: Shot[] = [
     clinic(
         "k-money",
         "/",
-        "Unpaid invoices on the Home of Wrenfield Dental (demo clinic): the overdue ones with Remind all",
+        "Unpaid invoices on the Home of Wrenfield Dental (demo clinic): the overdue ones, each with how late it is",
         homeBills,
     ),
     clinic(

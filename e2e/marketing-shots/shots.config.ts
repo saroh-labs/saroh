@@ -1642,6 +1642,8 @@ const SHARE_SHOTS: Shot[] = [
             },
             // Out of the field, so no focus ring is in the picture.
             { click: "main h1" },
+            // The drawn card, never "The picture couldn't be made".
+            { waitFor: "[data-own-composer] img[data-preview]" },
         ],
         alt: "Create post at Rye & Co. (demo bakery): Text only, the headline We're hiring a morning baker, a link and the card drawn in the bakery's look",
         caption:
@@ -1673,6 +1675,8 @@ const SHARE_SHOTS: Shot[] = [
             { click: '[role="option"]:has-text("Shop")' },
             // Out of the field, so no focus ring is in the picture.
             { click: "main h1" },
+            // The drawn card, never "The picture couldn't be made".
+            { waitFor: "[data-own-composer] img[data-preview]" },
         ],
         clip: { selector: "[data-own-composer]", pad: 20 },
         alt: "A finished own post at Rye & Co. (demo bakery): the headline, a caption, the Shop link and its card in the bakery's look",
@@ -2605,9 +2609,9 @@ export const SHOTS: Shot[] = [
             },
         ],
         focus: `${HOME_DESK} [data-ranked-needs="desk"]`,
-        alt: "Unpaid bills on the Home of Kavi Dental (demo clinic): the overdue ones with Remind all",
+        alt: "Unpaid bills on the Home of Kavi Dental (demo clinic): the overdue ones, each with how late it is and a Call button",
         caption:
-            "Overdue bills at Kavi Dental, each with how late it is and a reminder ready to send",
+            "Overdue bills at Kavi Dental, each with how late it is and a tap to call",
     },
     {
         key: "k-calendar",

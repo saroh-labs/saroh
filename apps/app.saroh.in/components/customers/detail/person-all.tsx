@@ -256,7 +256,7 @@ function Action({
 }) {
     // A tile on the phone (icon over the word), a button on the desk.
     const cls =
-        "relative h-auto min-h-16 w-full flex-col justify-start gap-1 whitespace-normal px-1 py-2.5 text-[12.5px] leading-tight sm:h-9 sm:justify-center sm:pt-0 sm:w-auto sm:flex-row sm:gap-1.5 sm:px-3 sm:text-[13px]" +
+        "relative h-auto min-h-16 w-full flex-col justify-start gap-1 whitespace-normal px-1 py-2.5 text-[12.5px] leading-tight sm:h-9 sm:min-h-0 sm:justify-center sm:py-0 sm:w-auto sm:flex-row sm:gap-1.5 sm:px-3 sm:text-[13px]" +
         (deskOnly ? " hidden sm:inline-flex" : "");
     const variant = primary ? "default" : "outline";
     const inner = (
