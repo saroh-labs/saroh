@@ -97,7 +97,14 @@ vi.mock("@/lib/messages/service", () => ({
         ]),
     listContactConsents: () =>
         Promise.resolve([
-            { id: "k1", channel: "EMAIL", status: "REVOKED", source: "x" },
+            {
+                id: "k1",
+                channel: "EMAIL",
+                status: "REVOKED",
+                source: "site-account",
+                theirs: true,
+            },
+            { id: "k2", channel: "WHATSAPP", status: "GRANTED", source: "x" },
         ]),
 }));
 
@@ -248,6 +255,7 @@ describe("/api/leads/[leadId]", () => {
         const body = (await (await lead("l1")).json()) as {
             messages: { deliveries: object[] }[];
             consent: object;
+            stops: object;
         };
         // No provider or provider message id anywhere in the answer.
         expect(JSON.stringify(body)).not.toMatch(/provider|secret-ish/);
@@ -258,7 +266,13 @@ describe("/api/leads/[leadId]", () => {
                 updatedAt: "2026-11-01T00:01:00.000Z",
             },
         ]);
-        expect(body.consent).toEqual({ EMAIL: "REVOKED" });
+        expect(body.consent).toEqual({
+            EMAIL: "REVOKED",
+            WHATSAPP: "GRANTED",
+        });
+        expect(body.stops).toEqual({
+            EMAIL: { source: "site-account", theirs: true },
+        });
     });
 
     it("another business's lead, or none, is a 404; a failed read is not", async () => {

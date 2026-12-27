@@ -33,6 +33,7 @@ export type { LookProps } from "./look-context";
 // A business's live data given to a whole page (template renders, U14).
 export type { SiteFixtures } from "./site-fixtures";
 // Server-safe: which sections are known to draw nothing, for the menu.
+export { timetablePageOf } from "./lib/timetable-page";
 export {
     FEED_BACKED_SECTIONS,
     sectionRendersNothing,
@@ -805,6 +806,8 @@ export type {
     BatchActions,
     BatchJoinBody,
     BatchJoined,
+    BatchLeft,
+    BatchTaken,
     MemberBatches,
     PublicBatches,
 } from "./batches/model";

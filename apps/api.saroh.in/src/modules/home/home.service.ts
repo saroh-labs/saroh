@@ -19,7 +19,7 @@ import { StockChecksService } from "../stock/stock-checks.service";
 import { businessTracksStock } from "../stock/tracking";
 import { readBookingRequests } from "./home-booking-requests";
 import { businessDetailsGap } from "./home-business-details";
-import { CARD_SOURCES, readHomeCards } from "./home-cards";
+import { CARD_SOURCES, leadWithOwnCurrency, readHomeCards } from "./home-cards";
 import { readHomeCheques } from "./home-cheques";
 import { overdueFollowUpCount, overdueFollowUps } from "./home-crm-sources";
 import { readDoneToday, stillDueToday } from "./home-done";
@@ -866,6 +866,13 @@ export class HomeService {
         const cheques = await chequesRead;
         const requests = await requestsRead;
         const [moneyWeek, fourWeeks, bookingsWeek, cameBack] = await cards;
+        await leadWithOwnCurrency(this.db, input.organizationId, [
+            moneyWeek?.currencies,
+            fourWeeks?.sales,
+            going?.sales,
+            going?.owed?.totals,
+            moneyIn?.totals,
+        ]);
         const unavailable = slots.flat();
 
         if (overdue.count > 0) {

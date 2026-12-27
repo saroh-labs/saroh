@@ -30,6 +30,7 @@ import {
     fieldStylesOf,
     isGymLook,
     isSectionType,
+    offRoute,
     resolveVariant,
     sectionFrameOf,
     sectionFrameSettingsOf,
@@ -47,6 +48,7 @@ import FaqSection from "./blocks/faq";
 import FeaturesSection from "./blocks/features";
 import GallerySection from "./blocks/gallery";
 import HeroSection from "./blocks/hero";
+import { withLiveActions } from "./blocks/hero-actions";
 import type { HeroLevel } from "./blocks/hero-level";
 import { heroLevels } from "./blocks/hero-level";
 import HoursSection from "./blocks/hours";
@@ -71,9 +73,13 @@ import type { CreditFor } from "./booking-flow/api";
 import { ownedKinds, sectionStyleRules } from "./component-theme";
 import { stylesMark } from "./element-theme";
 import { FieldStylesProvider } from "./field-styles";
+import { plainStars, withoutStars } from "./lib/emphasis";
+import type { TimetablePage } from "./lib/timetable-page";
+import { weekAnchorOf } from "./lib/timetable-page";
 import { SampleMemberScope } from "./live/sample-member";
 import type { LookProps } from "./look-context";
 import { lookOf } from "./look-context";
+import { ClassesScope } from "./looks/classes-link";
 import { clubSection } from "./looks/club";
 import { flowSection } from "./looks/flow";
 import type { IronworksContext } from "./looks/ironworks";
@@ -338,7 +344,13 @@ function SectionBlock({
     // owner's preview. A Classic section's content is handed on untouched,
     // so it draws exactly as before.
     const site: LookProps = { look: lookOf(look), isOwnerPreview };
-    const content = withLookVariant(section, site.look);
+    let content = withLiveActions(
+        section.type,
+        withLookVariant(section, site.look),
+        routes,
+    );
+    // The Big button's band is one ask: gone with the page it goes to.
+    if (content === null && section.type === "cta") return null;
     // A gym look's own sections (`looks/<look>`, DEC-317); undefined from
     // one: the house block below draws the section.
     const ownSection = dress ? OWN_SECTIONS[dress] : undefined;
@@ -362,6 +374,7 @@ function SectionBlock({
         });
         if (own !== undefined) return own;
     }
+    content = plainStars(section.type, content);
     switch (section.type) {
         case "hero":
             return (
@@ -722,7 +735,7 @@ export function withLookVariant(section: Section, look?: LookId): unknown {
 export function PageSections({
     sections,
     apiUrl,
-    bookHref,
+    bookHref: bookPage,
     siteId,
     journal,
     plans,
@@ -746,6 +759,7 @@ export function PageSections({
     routes = null,
     bagSite = null,
     packsHref = null,
+    timetablePage,
 }: Omit<LookProps, "look"> & {
     /**
      * The site's look as published, a gym look included (DEC-317): its
@@ -757,6 +771,11 @@ export function PageSections({
     bagSite?: string | null;
     /** Where class packs are bought, for a By class Timetable (D19). */
     packsHref?: string | null;
+    /**
+     * The site's page with the whole week, for a gym look's links to it;
+     * null when it has none, absent where that isn't known (a render).
+     */
+    timetablePage?: TimetablePage | null;
     /** Which modules the site's routes need are on (KTD-9); absent, all. */
     routes?: RouteModuleStates | null;
     /** The business's town, for a no-photo hero's Stamp. */
@@ -819,6 +838,9 @@ export function PageSections({
      */
     fixtures?: SiteFixtures;
 }) {
+    // No link to the booking page while bookings are off (KTD-9).
+    const bookHref =
+        bookPage && offRoute(bookPage, routes) ? undefined : bookPage;
     const nothing = (i: number) =>
         sectionRendersNothing(sections[i], {
             journal,
@@ -865,7 +887,7 @@ export function PageSections({
     // Each styled section's rules (DEC-253), keyed by their mark: one
     // sheet after the sections, so no wrapper's siblings change.
     const sectionSheets = new Map<string, string>();
-    return (
+    const drawn = (
         <>
             {top ? <ModulePageTop title={top.title} lead={top.lead} /> : null}
             {sections.map((section, i) => {
@@ -980,6 +1002,26 @@ export function PageSections({
             ) : null}
         </>
     );
+    // A gym look's links to its classes, on a page a visitor can follow
+    // them from; the editor's canvas draws them as they are.
+    return isGymLook(look) && bookPage ? (
+        <ClassesScope
+            anchor={weekAnchorOf(sections)}
+            elsewhere={
+                (timetablePage?.saysEmpty ? timetablePage.href : bookHref) ??
+                null
+            }
+            page={
+                timetablePage === null
+                    ? null
+                    : (timetablePage?.href ?? "/timetable")
+            }
+        >
+            {drawn}
+        </ClassesScope>
+    ) : (
+        drawn
+    );
 }
 
 /**
@@ -1001,7 +1043,10 @@ export function pageProof(sections: readonly Section[]): PageProof | null {
                 typeof name === "string" &&
                 name.trim() !== ""
             ) {
-                return { quote: quote.trim(), name: name.trim() };
+                return {
+                    quote: withoutStars(quote.trim()),
+                    name: name.trim(),
+                };
             }
         }
     }

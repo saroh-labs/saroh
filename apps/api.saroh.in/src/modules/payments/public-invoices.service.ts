@@ -163,6 +163,8 @@ export interface PublicInvoiceView {
      * receipt in the account area does not.
      */
     payUrl?: string;
+    /** The business's own site, once paid: the way back. Null: none live. */
+    siteUrl?: string | null;
     /**
      * "How to pay us" (R32): the business's UPI ID, bank details and note,
      * on the pay link's read of an invoice that is owed and can't be paid
@@ -444,6 +446,9 @@ export class PublicInvoicesService {
                 ...view,
                 payments,
                 payUrl: await payLinkUrlFor(found.organizationId, token),
+                ...(paper.status === "PAID"
+                    ? { siteUrl: await siteOriginOf(found.organizationId) }
+                    : {}),
                 ...(payInstructions !== undefined ? { payInstructions } : {}),
                 ...(businessContact !== undefined ? { businessContact } : {}),
                 ...(charging
@@ -502,6 +507,7 @@ export class PublicInvoicesService {
                     select: {
                         id: true,
                         status: true,
+                        cancelAtPeriodEnd: true,
                         plan: { select: { name: true } },
                     },
                 },
@@ -509,7 +515,8 @@ export class PublicInvoicesService {
         });
         const sub = invoice?.subscription;
         if (invoice?.source !== "SUBSCRIPTION" || !sub) return null;
-        if (sub.status === "CANCELLED") return null;
+        // Ended, or ending: there is no renewal for autopay to take.
+        if (sub.status === "CANCELLED" || sub.cancelAtPeriodEnd) return null;
         const [methods, line, checks] = await Promise.all([
             this.autopay.offer(found.organizationId).catch(() => []),
             this.autopay.line(found.organizationId, sub.id),

@@ -186,6 +186,9 @@ export const RETRY_SCHEDULES: Readonly<
     // or an outage of hours still lands the booking in Google. Its
     // attempts are `CALENDAR_SYNC_ATTEMPTS` (one more than the schedule).
     "calendar.sync": [1, 5, 15, 60, 240].map((m) => m * MINUTE_MS),
+    // An email or message to a customer: over two hours of tries, so a
+    // provider's short outage doesn't lose a bill that is sent only once.
+    "message.send": [1, 5, 30, 120].map((m) => m * MINUTE_MS),
     // A business's WhatsApp webhook, stored (DEC-306): Meta won't send it
     // again once we answered 200, so it gets webhook.process's 16 hours.
     "messages.webhook": [1, 5, 15, 30, 60, 120, 240, 480].map(

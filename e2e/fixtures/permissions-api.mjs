@@ -455,22 +455,22 @@ createServer((req, res) => {
                           },
                       ]
                     : []),
-                // Sell is out of a Reviewer's reach, as the real API says —
-                // so its gate, not the Orders page, answers them (DEC-056).
-                ...(scenario === "REVIEWER"
-                    ? [
-                          {
-                              key: "COMMERCE",
-                              label: "Sell",
-                              lifecycle: "ENABLED",
-                              readiness: "DISABLED",
-                              selectedForProject: true,
-                              canManage: false,
-                              dependencies: [],
-                              blockers: [{ code: "UNAUTHORIZED" }],
-                          },
-                      ]
-                    : []),
+                // The real API names every module, and the app hides one it
+                // doesn't name. Sell is out of a Reviewer's reach, so its
+                // gate, not the Orders page, answers them (DEC-056).
+                {
+                    key: "COMMERCE",
+                    label: "Sell",
+                    lifecycle: "ENABLED",
+                    readiness: scenario === "REVIEWER" ? "DISABLED" : "ACTIVE",
+                    selectedForProject: true,
+                    canManage: false,
+                    dependencies: [],
+                    blockers:
+                        scenario === "REVIEWER"
+                            ? [{ code: "UNAUTHORIZED" }]
+                            : [],
+                },
             ],
             meta: { organizationId: "org_1" },
         });

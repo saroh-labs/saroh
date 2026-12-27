@@ -35,6 +35,7 @@ import {
     fillHowToPay,
     fillSecretLink,
     HOW_TO_PAY_SLOT,
+    INVOICE_TEMPLATES,
     SECRET_LINK_SLOT,
 } from "./transactional";
 
@@ -111,6 +112,18 @@ const SENT_STATES = new Set(["SENT", "DELIVERED"]);
  * the earlier link no longer works). The job skips it.
  */
 export const CANCELLED_DELIVERY = "CANCELLED";
+
+/**
+ * A 2-hour reminder is queued with over an hour left (`remindersDue`), so
+ * one retried past that hour could arrive after the booking began. The
+ * day-before one has over 3 hours: longer than every retry.
+ */
+function lateReminder(message: Message): boolean {
+    return (
+        message.template === "BOOKING_REMINDER_SOON" &&
+        Date.now() - message.createdAt.getTime() >= 60 * 60 * 1000
+    );
+}
 
 /**
  * Consumer for the `message.send` job (S6-001): take a QUEUED Delivery and hand
@@ -191,6 +204,21 @@ export class MessageSendHandler {
             this.logger.warn(
                 `message.send: message ${messageId} not found; completing as no-op.`,
             );
+            return;
+        }
+
+        if (lateReminder(message) || (await this.staleInvoiceEmail(message))) {
+            this.logger.log(
+                `message.send: message ${message.id} is no longer true (invoice settled or sent again, or a reminder too late); skipping.`,
+            );
+            await prisma.delivery.update({
+                where: { id: delivery.id },
+                data: { status: CANCELLED_DELIVERY },
+            });
+            await prisma.message.update({
+                where: { id: message.id },
+                data: { status: CANCELLED_DELIVERY },
+            });
             return;
         }
 
@@ -332,6 +360,35 @@ export class MessageSendHandler {
         if (providerRow.attentionAt) await commsProviderWorks(providerRow);
         await this.stamp(message);
     };
+
+    /**
+     * An invoice's bill or reminder, retried after it stopped being true:
+     * the invoice was paid, voided or credited, or sent again since (which
+     * replaced the link in this one). A receipt is never stale.
+     */
+    private async staleInvoiceEmail(message: Message): Promise<boolean> {
+        if (
+            !message.invoiceId ||
+            !INVOICE_TEMPLATES.some((t) => t === message.template)
+        ) {
+            return false;
+        }
+        const invoice = await prisma.invoice.findUnique({
+            where: { id: message.invoiceId },
+            select: { status: true },
+        });
+        if (invoice?.status !== "ISSUED") return true;
+        const newer = await prisma.message.count({
+            where: {
+                organizationId: message.organizationId,
+                invoiceId: message.invoiceId,
+                template: { in: [...INVOICE_TEMPLATES] },
+                createdAt: { gt: message.createdAt },
+                status: { notIn: ["FAILED", CANCELLED_DELIVERY] },
+            },
+        });
+        return newer > 0;
+    }
 
     /**
      * A switchable email's stop links (DEC-305); null, logged, with no

@@ -1,6 +1,7 @@
 "use client";
 
 import type { SiteLookId } from "@saroh/block-contract";
+import { isGymLook } from "@saroh/block-contract";
 import { templateRender } from "@saroh/site-blocks/showcase";
 import type { TemplateKind } from "@saroh/templates";
 import { completeProfile, getTemplate } from "@saroh/templates";
@@ -129,8 +130,9 @@ export function TemplatePreview({
     const viewed = profiles.find((p) => p.id === seenAs) ?? ownProfile;
     // A profile's colours until another colourway is picked.
     const style = styleId || (viewed?.styleId ?? "");
-    // A profile is drawn in its own look; any other template in the site's.
-    const drawLook = viewed ? undefined : look;
+    // A profile and a gym look's template are drawn in their own look, which
+    // the site takes with their pages; any other template in the site's.
+    const drawLook = viewed || isGymLook(template.id) ? undefined : look;
     const own = details.status === "ready" ? details.details : null;
     const drawn =
         whose === "yours" && own && viewed

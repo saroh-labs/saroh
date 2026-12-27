@@ -9,11 +9,12 @@ import { todayHref } from "../../blocks/on-today";
 import type { PublicService } from "../../blocks/service-words";
 import { EditableText } from "../../editable-text";
 import { SiteLink } from "../../site-link";
+import { HeroLink, useClassesHrefs } from "../classes-link";
 import type { LookWords } from "../kit";
 import { cx, WORDS } from "../kit";
 import { useKit } from "../kit-scope";
 import { placesWords, useNextClass, useServices } from "./data";
-import { Arrow, Clock, IwImg, photoOf, said } from "./parts";
+import { Arrow, Clock, headlineLength, IwImg, photoOf, said } from "./parts";
 
 /**
  * Ironworks' opening (board 1): the photo edge to edge in black and white
@@ -135,7 +136,10 @@ export function HeroBody({
     return (
         <div className={cx(kit, "iw-hero-body")}>
             {eyebrow ? <span className="lb">{eyebrow}</span> : null}
-            <Heading className={cx(kit, "d iw-w")}>
+            <Heading
+                className={cx(kit, "d iw-w")}
+                data-len={headlineLength(content.heading)}
+            >
                 <EditableText field="heading">{content.heading}</EditableText>
             </Heading>
             {line ? (
@@ -146,22 +150,22 @@ export function HeroBody({
             {content.cta || content.secondaryCta ? (
                 <div className={cx(kit, "iw-hero-go iw-fd")}>
                     {content.cta ? (
-                        <SiteLink
+                        <HeroLink
                             href={content.cta.href}
                             className={cx(kit, "iw-btn iw-bv iw-big")}
                             data-site-primary=""
                         >
                             {content.cta.label}
                             <Arrow />
-                        </SiteLink>
+                        </HeroLink>
                     ) : null}
                     {content.secondaryCta ? (
-                        <SiteLink
+                        <HeroLink
                             href={content.secondaryCta.href}
                             className={cx(kit, "iw-btn iw-bo iw-big")}
                         >
                             {content.secondaryCta.label}
-                        </SiteLink>
+                        </HeroLink>
                     ) : null}
                 </div>
             ) : null}
@@ -219,6 +223,7 @@ export function Strip({
 }) {
     const kit = useKit();
     const read = useServices({ ids, given: services, siteId, apiUrl });
+    const { classes } = useClassesHrefs();
     if (read.status !== "ready" || read.data.length < 2) return null;
     const all = read.data.map((s) => s.name);
     const names = kit.stripRuns
@@ -233,14 +238,14 @@ export function Strip({
             aria-hidden={copy ? "true" : undefined}
         >
             {names.flatMap((name, i) => [
-                copy ? (
+                copy || !classes ? (
                     <span key={`n${i}`} className="d">
                         {name}
                     </span>
                 ) : (
-                    <a key={`n${i}`} href="#timetable" className="d">
+                    <SiteLink key={`n${i}`} href={classes} className="d">
                         {name}
-                    </a>
+                    </SiteLink>
                 ),
                 ...(i < names.length - 1 || kit.stripRuns
                     ? [<i key={`m${i}`} aria-hidden="true" />]

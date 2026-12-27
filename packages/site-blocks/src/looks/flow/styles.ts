@@ -225,7 +225,7 @@ export function flowChrome(at: string): string {
                 letter-spacing: -0.025em;
             }
             ${f} {
-                padding: 48px 20px 40px;
+                padding: 48px 20px calc(120px + env(safe-area-inset-bottom));
                 background: var(--fl-ink);
                 color: var(--fl-paper);
                 font: 400 16px/1.55 var(--site-font-body);
@@ -638,14 +638,17 @@ ${PHONE}{
 .fl .fl-note{font-size:17px}
 .fl .fl-more{margin-bottom:-3px}
 
-.fl.fl-hero{height:760px}
+.fl.fl-hero{height:auto;min-height:760px;display:flex;align-items:flex-end}
 .fl-hero .fl-cover{object-position:60% 40%}
 .fl-hero .fl-wash{background:linear-gradient(to top,color-mix(in srgb,var(--fl-ink) 86%,transparent) 0%,color-mix(in srgb,var(--fl-ink) 70%,transparent) 46%,color-mix(in srgb,var(--fl-ink) 12%,transparent) 72%,color-mix(in srgb,var(--fl-ink) 45%,transparent) 100%)}
 .fl.fl-strip{padding:18px 20px;justify-content:flex-start;gap:6px 18px;font-size:24px}
 
-.fl-hero .fl-hero-body{left:20px;right:20px;bottom:106px;display:flex;flex-direction:column;gap:22px}
+.fl-hero .fl-hero-body{position:relative;inset:auto;flex:1;min-width:0;padding:96px 20px 106px;display:flex;flex-direction:column;gap:22px}
 .fl-hero .fl-hero-body>.lb{margin-bottom:-4px}
 .fl-hero :is(h1,h2){font-size:66px;align-self:auto}
+/* A long headline or word is set smaller and wraps, and the opening grows: never cut off. */
+.fl-hero .fl-w{max-width:100%;overflow-wrap:anywhere}
+.fl-hero :is(h1,h2)[data-len=l]{font-size:44px}
 .fl-hero .fl-hero-line{font-size:17px;max-width:340px}
 .fl-hero .fl-hero-go{max-width:340px}
 .fl-hero .fl-next{left:20px;bottom:40px}

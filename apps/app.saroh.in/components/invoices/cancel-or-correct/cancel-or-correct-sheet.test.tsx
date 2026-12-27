@@ -591,6 +591,49 @@ describe("Refund… on a paid invoice, unchanged", () => {
     });
 });
 
+describe("a pack's invoice", () => {
+    const said = "What's left on the pack ends too.";
+
+    it("the refund says what ends and what stays", async () => {
+        await act(async () => {
+            root.render(
+                <RefundInvoiceDialog
+                    open
+                    onOpenChange={onOpenChange}
+                    invoice={{ ...INVOICE, standing: "PAID", pack: true }}
+                />,
+            );
+            await flush();
+        });
+        expect(sheet().textContent).toContain(
+            `${said} Anything already used or booked stays as it is.`,
+        );
+    });
+
+    it("cancelling says so too, but not when it is written again", async () => {
+        await act(async () => {
+            root.render(
+                <CancelOrCorrectSheet
+                    open
+                    onOpenChange={onOpenChange}
+                    invoice={{ ...INVOICE, pack: true }}
+                    registered={false}
+                />,
+            );
+            await flush();
+        });
+        expect(sheet().textContent).toContain(said);
+        await act(async () => {
+            const again = Array.from(
+                sheet().querySelectorAll<HTMLElement>("label, [role=radio]"),
+            ).find((el) => el.textContent.includes("Void and write again"));
+            again?.click();
+            await flush();
+        });
+        expect(sheet().textContent).not.toContain(said);
+    });
+});
+
 describe("Write again on a void invoice", () => {
     let run: ReturnType<typeof useWriteAgain>["run"] = () => Promise.resolve();
     function Probe() {

@@ -21,6 +21,7 @@ export interface ScanClass {
 export type Standing =
     | { kind: "MEMBERSHIP"; name: string; renewsOn: string; daysLeft: number }
     | { kind: "PACK"; name: string; left: number }
+    | { kind: "PAUSED"; name: string; until: string | null }
     | { kind: "ENDED"; name: string; endedOn: string }
     | { kind: "NONE" };
 

@@ -38,6 +38,8 @@ export type NoticeKind =
     | "social"
     // A booking request to confirm (DEC-307): it waits on Home.
     | "home"
+    // Someone asked to join a batch (DEC-315).
+    | "batches"
     | "whatsapp"
     | "inbox";
 
@@ -106,6 +108,8 @@ const HREF: Record<NoticeKind, (id: string | null, type: string) => string> = {
         type === "social.attention" ? "/social?tab=channels" : "/social",
     // A booking request (DEC-307): Confirm and Turn down are on Home.
     home: () => "/",
+    // A join to answer (DEC-315): Approve is on the batch.
+    batches: () => "/bookings/batches",
     // WhatsApp lost something Meta can take away (WA15): its health page.
     whatsapp: () => "/messages/channels/whatsapp/health",
     // A chat nobody answered in the set minutes (WA16): the inbox.

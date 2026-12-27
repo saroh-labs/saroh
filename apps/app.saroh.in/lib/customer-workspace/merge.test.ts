@@ -24,6 +24,7 @@ import {
     sideOf,
     suggestedTarget,
 } from "./merge";
+import type { MergeConsentOutcome } from "./merge-types";
 
 /**
  * The merge dialog's rules and words (C10), over the two previews C9
@@ -296,8 +297,8 @@ describe("offers per channel (default 24)", () => {
                 names,
             ),
         ).toEqual([
-            "Offers by email: No, from this record",
-            "Offers on WhatsApp: not asked. They'll need to say yes again",
+            "All emails: No, from this record",
+            "WhatsApp messages: not asked. They'll need to say yes again",
         ]);
         expect(
             consentLines(
@@ -308,8 +309,46 @@ describe("offers per channel (default 24)", () => {
             ),
         ).toEqual([
             "Offers by email: Yes, from Priya R.'s record",
-            "Offers on WhatsApp: Yes, from Priya R.'s record",
+            "WhatsApp messages: Yes, from Priya R.'s record",
         ]);
+    });
+
+    it("keeps offers apart, and lets a stop of all emails speak for both", () => {
+        const both = (EMAIL: string | null) =>
+            consentLines(
+                preview("here", {
+                    consent: (
+                        [
+                            ["EMAIL", EMAIL],
+                            ["EMAIL_MARKETING", "GRANTED"],
+                            ["WHATSAPP_MARKETING", "REVOKED"],
+                        ] as const
+                    ).map(([channel, status]) => {
+                        const outcome = {
+                            status,
+                            from: "survivor",
+                        } as MergeConsentOutcome;
+                        return {
+                            channel,
+                            ifKept: { survivor: outcome, other: outcome },
+                        };
+                    }),
+                }),
+                HERE,
+                { name: "here", email: "here", phone: "here" },
+                names,
+            );
+        const whatsApp = "Offers on WhatsApp: No, from this record";
+        expect(both("REVOKED")).toEqual([
+            "All emails: No, from this record",
+            whatsApp,
+        ]);
+        for (const email of ["GRANTED", null]) {
+            expect(both(email)).toEqual([
+                "Offers by email: Yes, from this record",
+                whatsApp,
+            ]);
+        }
     });
 
     it("leaves out a channel neither record answered", () => {

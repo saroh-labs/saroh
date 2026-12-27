@@ -877,6 +877,22 @@ describe("CommunicationsService.queueTransactional (D17)", () => {
         expect($transaction).not.toHaveBeenCalled();
     });
 
+    it("has no address for someone whose details were removed", async () => {
+        invoiceFindFirst.mockResolvedValue({
+            status: "ISSUED",
+            billToEmail: "asha@example.com",
+            contactId: "contact_1",
+            contact: { email: null, removedAt: new Date() },
+        });
+        expect(
+            await new CommunicationsService().transactionalAddress(
+                tx,
+                "org_1",
+                { kind: "INVOICE_BILL_TO", invoiceId: "inv_1" },
+            ),
+        ).toBeNull();
+    });
+
     it("asks the send job to attach the invoice's PDF, and stores no file (DEC-083)", async () => {
         await new CommunicationsService().queueTransactional(tx, "org_1", {
             ...input(),

@@ -15,6 +15,7 @@ import {
     useCheckInPerson,
     useMarkPresent,
     usePersonOptions,
+    useUndoJoin,
     useUndoVisit,
 } from "@/lib/check-in/use-check-in";
 
@@ -24,22 +25,32 @@ interface Option {
     note: string;
     input: {
         bookingId?: string;
-        join?: { serviceId: string; startAt: string };
+        join?: { serviceId: string; startAt: string; uses?: string };
     };
+    /** Can't be picked; the note says why. */
+    off?: boolean;
     said: string;
+}
+
+/** What joining this class uses, as the API will book it. */
+function creditWords(
+    c: PersonOptions["classes"][number],
+    usesCredits: boolean,
+): string | null {
+    if (c.credit === undefined) return null;
+    if (c.free) return "Free";
+    if (!usesCredits) return "Uses no credit";
+    if (!c.credit) {
+        return "No membership or pack covers it, so they pay as for any booking";
+    }
+    const { kind, name, left } = c.credit;
+    if (kind === "PACK") return `Uses 1 of ${left} left on ${name}`;
+    return `Included in ${name}${left === null ? "" : `, 1 of ${left} left`}`;
 }
 
 /** What the desk can do for this person now, our pick first. */
 export function optionsFor(p: PersonOptions, zone: string): Option[] {
     const first = p.name.split(" ")[0] ?? p.name;
-    const credit =
-        p.standing.kind === "PACK"
-            ? p.joinUsesCredit
-                ? `Uses 1 of ${p.standing.left} credits`
-                : "Uses no credit"
-            : p.standing.kind === "MEMBERSHIP"
-              ? `Included in ${p.standing.name}`
-              : "Pays as any booking does";
     return [
         ...p.booked.map((b) => ({
             value: `b:${b.bookingId}`,
@@ -58,8 +69,24 @@ export function optionsFor(p: PersonOptions, zone: string): Option[] {
         ...p.classes.map((c) => ({
             value: `j:${c.serviceId}:${c.startAt}`,
             title: `Join ${c.name} ${clockIn(c.startAt, zone)}`,
-            note: `${c.placesLeft} ${c.placesLeft === 1 ? "place" : "places"} left · ${credit}`,
-            input: { join: { serviceId: c.serviceId, startAt: c.startAt } },
+            note: c.refusal
+                ? `${c.credit?.name ?? "Their class pack"} would pay for it. ${c.refusal} Ask the owner or an admin.`
+                : [
+                      `${c.placesLeft} ${c.placesLeft === 1 ? "place" : "places"} left`,
+                      creditWords(c, p.joinUsesCredit),
+                  ]
+                      .filter(Boolean)
+                      .join(" · "),
+            off: !!c.refusal,
+            input: {
+                join: {
+                    serviceId: c.serviceId,
+                    startAt: c.startAt,
+                    ...(c.credit === undefined
+                        ? {}
+                        : { uses: c.credit?.id ?? "none" }),
+                },
+            },
             said: `${first} joined ${c.name}`,
         })),
     ];
@@ -89,6 +116,7 @@ export function CheckSomeoneIn({
     const checkIn = useCheckInPerson();
     const mark = useMarkPresent();
     const undoVisit = useUndoVisit();
+    const undoJoin = useUndoJoin();
 
     const close = () => {
         setWho(contactId);
@@ -111,11 +139,20 @@ export function CheckSomeoneIn({
                     ? result.error
                     : "Didn’t save. Try again.",
             );
+            // It may have been refused because this changed.
+            void person.refetch();
             return;
         }
         const made = "data" in result ? result.data : null;
         close();
         showUndo(chosen.said, async () => {
+            // Joined at the door: the booking this made goes, credit and all.
+            if (made?.bookingId && chosen.input.join) {
+                const back = await undoJoin.mutateAsync({
+                    bookingId: made.bookingId,
+                });
+                return back !== undefined && !failed(back);
+            }
             if (made?.bookingId) {
                 const back = await mark.mutateAsync({
                     bookingId: made.bookingId,
@@ -198,6 +235,7 @@ export function CheckSomeoneIn({
                                     value: o.value,
                                     label: o.title,
                                     note: o.note,
+                                    disabled: o.off,
                                 }))}
                             />
                         ) : null}

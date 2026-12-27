@@ -40,12 +40,12 @@ const ACTION_WORDS: Partial<
     >
 > = {
     send_payment_reminders: (card) => {
-        const n = card.fields.length;
+        const n = card.fields.filter((f) => !f.skipped).length;
         return {
             tag:
                 n === 1
-                    ? "Remind 1 person who owes"
-                    : `Remind ${n} people who owe`,
+                    ? "Remind about 1 unpaid bill"
+                    : `Remind about ${n} unpaid bills`,
             confirm: n === 1 ? "Send 1 reminder" : `Send ${n} reminders`,
             not: "Not sent",
             open: "Open unpaid bills",
@@ -284,6 +284,36 @@ export function draftWords(card: AiDraftData): DraftWords {
     };
 }
 
+/** What Confirm or Undo answered, as the cards read it. */
+interface DraftAnswer {
+    outcome: string;
+    words: string;
+    canUndo: boolean;
+}
+
+/** Saved, and still so: an Undo that was refused changed nothing. */
+export function isConfirmed(
+    card: AiDraftData,
+    result?: DraftAnswer | null,
+): boolean {
+    return (
+        result?.outcome === "done" ||
+        result?.outcome === "added" ||
+        card.status === "confirmed"
+    );
+}
+
+/** Whether to offer Undo on a confirmed card: the API's answer, that day only. */
+export function offersUndo(
+    card: AiDraftData,
+    result: DraftAnswer | null | undefined,
+    now: Date,
+): boolean {
+    return result
+        ? result.canUndo
+        : !!card.canUndo && now.getTime() < Date.parse(card.expiresAt);
+}
+
 /** The app route for a record a card names: built from its typed id only. */
 export function recordHref(kind: AiDraftData["kind"], id: string): string {
     const at = encodeURIComponent(id);
@@ -314,7 +344,7 @@ export function recordHref(kind: AiDraftData["kind"], id: string): string {
         case "invitation":
             return "/settings/people";
         case "membership":
-            return `/subscriptions/${at}`;
+            return `/billing/subscriptions/${at}`;
         case "time_off":
             return "/bookings/availability";
         case "website": {
@@ -348,7 +378,7 @@ export function valueText(value: unknown, field?: string): string {
         // shown exactly as written, tags and all (drawn as text, never markup).
         return field && RICH_TEXT.has(field)
             ? value
-                  .replace(/<[^>]*>/g, " ")
+                  .replace(/<[^<>]*>/g, " ")
                   .replace(/\s+/g, " ")
                   .trim()
             : value;

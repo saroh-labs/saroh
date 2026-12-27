@@ -127,7 +127,7 @@ export interface InvoiceEvent {
     channel: "EMAIL" | "THREAD" | null;
     messageId: string | null;
     to: string | null;
-    /** QUEUED or SUPPRESSED on a send. */
+    /** QUEUED, SUPPRESSED or CANCELLED (dropped before it went) on a send. */
     status: string | null;
     thread: boolean;
     reason: string | null;
@@ -219,7 +219,7 @@ export interface InvoiceSent {
     to: string;
     at: string;
     reminder: boolean;
-    /** QUEUED | SENT | FAILED | SUPPRESSED (they turned email off). */
+    /** QUEUED | SENT | FAILED | SUPPRESSED (they turned email off) | CANCELLED (dropped before it went). */
     status: string;
 }
 
@@ -401,6 +401,8 @@ export interface Invoice {
     periodEnd: string | null;
     courseEnrollmentId: string | null;
     packPurchaseId: string | null;
+    /** The pack it billed has ended. Absent from an older API. */
+    packEnded?: boolean;
     reissuedFromId: string | null;
     reissuedAsId: string | null;
     /** Issued by Saroh, not a person: a subscription renewal. */

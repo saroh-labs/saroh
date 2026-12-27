@@ -9,6 +9,8 @@ import type { PlanItem } from "@saroh/ui/ai-cards";
 import {
     draftSummary,
     draftWords,
+    isConfirmed,
+    offersUndo,
     PlanCard,
     receiptTitle,
 } from "@saroh/ui/ai-cards";
@@ -86,8 +88,7 @@ const ready = (r: Row) =>
 function statusOf(r: Row): PlanItem["status"] {
     if (r.running || r.card.status === "saving") return "running";
     const outcome = r.result?.outcome;
-    if (outcome === "done" || outcome === "added") return "done";
-    if (!r.result && r.card.status === "confirmed") return "done";
+    if (isConfirmed(r.card, r.result)) return "done";
     if (outcome === "refused" || r.card.status === "refused") return "failed";
     if (outcome === "failed" || r.card.status === "failed") return "failed";
     if (r.card.status === "expired") return "failed";
@@ -173,12 +174,7 @@ export function DraftPlan({
             const words = draftWords(r.card);
             const status = statusOf(r);
             const canUndo =
-                status === "done" &&
-                (r.result
-                    ? r.result.canUndo
-                    : (r.card.action !== "create" ||
-                          r.card.tool === "create_booking") &&
-                      now().getTime() < Date.parse(r.card.expiresAt));
+                status === "done" && offersUndo(r.card, r.result, now());
             return {
                 id: r.card.draftId,
                 icon: ICON[r.card.kind],
@@ -222,6 +218,13 @@ export function DraftPlan({
                                 until the end of today
                             </span>
                         </div>
+                    ) : r.result?.outcome === "refused" ? (
+                        <p
+                            role="alert"
+                            className="m-0 text-[13px] text-warning-subtle-foreground"
+                        >
+                            {r.result.words}
+                        </p>
                     ) : null,
             };
         });

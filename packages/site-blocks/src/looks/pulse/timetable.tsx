@@ -3,6 +3,7 @@
 import { levelWords } from "../../lib/timetable-read";
 import { cn } from "../../lib/utils";
 import { SiteLink } from "../../site-link";
+import { useClassesHrefs } from "../classes-link";
 import { clockParts } from "../ironworks/data";
 import { said, StarText, Tick } from "../ironworks/parts";
 import type { LookTimetableProps } from "../ironworks/timetable";
@@ -108,6 +109,7 @@ function Week({
     ) => React.ReactNode;
 }) {
     const view = useWeekView({ content, week, counts, credit });
+    const { page } = useClassesHrefs();
     const today = todayIn(week, now);
     // The list keeps the height of the week's fullest day (the board's
     // own), so the page does not jump from day to day.
@@ -163,11 +165,9 @@ function Week({
                     ))
                 )}
             </div>
-            {said(content.weekLinkLabel) ? (
+            {page && said(content.weekLinkLabel) ? (
                 <div className="pz-week">
-                    <SiteLink href="/timetable">
-                        {content.weekLinkLabel}
-                    </SiteLink>
+                    <SiteLink href={page}>{content.weekLinkLabel}</SiteLink>
                 </div>
             ) : null}
         </>,

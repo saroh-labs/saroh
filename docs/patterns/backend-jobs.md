@@ -32,7 +32,10 @@
   `maxAttempts`, not the 5-minute backoff: `webhook.process`,
   `messages.webhook`, `webhooks.deliver`, and `calendar.sync` (1, 5, 15, 60, 240 minutes, six
   tries, each wait spread by up to a fifth either way so a bulk change
-  that met a rate limit doesn't return at once). The handler tells a
+  that met a rate limit doesn't return at once), and `message.send` (1, 5,
+  30, 120): an invoice email retried that late is dropped once the invoice
+  is settled, void or sent again since (`staleInvoiceEmail`), so it never
+  carries a dead link. The handler tells a
   person once when the last try fails, where someone is waiting on it.
 
 ## Rules

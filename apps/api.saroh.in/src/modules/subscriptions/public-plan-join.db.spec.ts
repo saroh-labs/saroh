@@ -610,6 +610,15 @@ describe("joining a plan online", () => {
         expect(attempt.rawResponse).toEqual({
             invoiceStatus: "PLAN_NOT_JOINED",
         });
+        // They are told, not left waiting, before and after the discard.
+        const standing = () =>
+            call("GET", `${PLANS}/joins/${started.body.ref}`, {
+                host: s.host,
+                token,
+            });
+        expect((await standing()).body.state).toBe("owed-back");
+        await sweep.discardPlanJoins(new Date(Date.now() + 25 * 3_600_000));
+        expect((await standing()).body.state).toBe("owed-back");
     });
 
     it("discards a join nobody paid within a day, and owes back a payment that lands after", async () => {

@@ -219,6 +219,12 @@ function cases(kind: NoticeTemplate): NoticeVars[] {
                     reply: { ...v.reply, replies: ["One", "Two"], link: null },
                 },
             ];
+        case "MEMBERSHIP_ENDING":
+            return [
+                v,
+                { ...v, ending: { ...v.ending, renewalWaiting: true } },
+                { ...v, ending: { ...v.ending, paymentComing: true } },
+            ];
         case "MEMBERSHIP_JOINED":
         case "MEMBERSHIP_PAUSED":
         case "MEMBERSHIP_RESUMED":
@@ -240,6 +246,16 @@ function cases(kind: NoticeTemplate): NoticeVars[] {
             }[v.kind] as (typeof m.variant)[];
             return of.flatMap((variant) => [
                 { ...v, membership: { ...m, variant } },
+                // Set to end, with an autopay payment on its way.
+                {
+                    ...v,
+                    membership: {
+                        ...m,
+                        variant,
+                        endsAt: m.on,
+                        paymentComing: true,
+                    },
+                },
                 {
                     ...v,
                     membership: {

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { destructiveAlertClasses } from "../alert";
 import { cn } from "../lib/utils";
 import type { AccountSubscription } from "./model";
-import { accountDate } from "./model";
+import { accountDate, AUTOPAY_STILL_TAKEN, autopayStillTaken } from "./model";
 import type { PlanApi, PlanChangeResult } from "./plan-api";
 import { PLAN_OFFLINE } from "./plan-api";
 import { Sheet, sheetAltButton, sheetButton } from "./sheet";
@@ -32,13 +32,24 @@ export function CancelSheet({
     onDone: (result: Extract<PlanChangeResult, { ok: true }>) => void;
     onPauseInstead: () => void;
 }) {
-    const until = plan?.renewsAt ?? plan?.endsAt ?? null;
+    const until = plan?.paidUpTo ?? plan?.renewsAt ?? plan?.endsAt ?? null;
+    const charged = autopayStillTaken(plan)
+        ? `${AUTOPAY_STILL_TAKEN}, and nothing after it.`
+        : "Nothing more is charged.";
+    // Stopped now, a paused plan gives up the days still paid for.
+    const [openedAt] = useState(() => Date.now());
+    const givenUp =
+        plan?.status === "PAUSED" &&
+        plan.paidUpTo &&
+        new Date(plan.paidUpTo).getTime() > openedAt
+            ? ` You've paid up to ${accountDate(plan.paidUpTo, plan.timezone)}, and the days left are given up.`
+            : "";
     const lead =
         plan?.status === "PAUSED"
-            ? "It stops now, while it's paused. Nothing more is charged."
+            ? `It stops now, while it's paused.${givenUp} ${charged}`
             : until
-              ? `You keep everything until ${accountDate(until, plan?.timezone)}. Nothing more is charged.`
-              : "You keep everything until the end of this period. Nothing more is charged.";
+              ? `You keep everything until ${accountDate(until, plan?.timezone)}. ${charged}`
+              : `You keep everything until the end of this period. ${charged}`;
 
     return (
         <Sheet

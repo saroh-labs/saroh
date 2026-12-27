@@ -43,6 +43,11 @@ export const NOTICE_TEMPLATES = [
     "WAITLIST_OFFER",
     // A freed place in a batch, held 12 hours for the next in line (DEC-315).
     "BATCH_PLACE_OFFER",
+    // The business's answer to a join that asked for it, and one message for
+    // leaving a batch.
+    "BATCH_JOIN_APPROVED",
+    "BATCH_JOIN_DECLINED",
+    "BATCH_LEFT",
     // "You're checked in" after a scan, as the business chose (DEC-313).
     "CHECK_IN",
     // "We got your message" to someone who sent an enquiry (DEC-174 U15,

@@ -84,6 +84,7 @@ const SUBSCRIPTION = {
     nextRenewalAt: ANY,
     startsAt: ANY,
     endsAt: ANY,
+    paidUpTo: ANY,
     pausedAt: ANY,
     pausedUntil: ANY,
     cancelledAt: ANY,

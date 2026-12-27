@@ -191,6 +191,12 @@ describe("Snooze", () => {
         ).toBe(0);
     });
 
+    it("refuses the row that stands for the rest", async () => {
+        await expect(
+            snoozeNeed(ctx(ownerId), "CRM_UNANSWERED_MESSAGES:more", clock),
+        ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
     it("refuses late money and a Reviewer", async () => {
         await expect(
             snoozeNeed(ctx(ownerId), "PAYMENTS_OVERDUE_INVOICES:inv_1", clock),

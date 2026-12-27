@@ -136,6 +136,26 @@ describe("consentOutcome (default 24)", () => {
         ).toEqual({ status: null, from: null });
     });
 
+    it("leaves a bounce with the address that bounced", () => {
+        const bounced = {
+            status: "REVOKED",
+            source: "email-bounce",
+            updatedAt: lastWeek,
+        };
+        expect(
+            consentOutcome(
+                { survivor: bounced },
+                { survivor: false, other: true },
+            ),
+        ).toEqual({ status: null, from: null });
+        expect(
+            consentOutcome(
+                { survivor: bounced },
+                { survivor: true, other: false },
+            ),
+        ).toEqual({ status: "REVOKED", from: "survivor" });
+    });
+
     it("says not asked when neither was asked", () => {
         expect(consentOutcome({}, { survivor: true, other: true })).toEqual({
             status: null,
@@ -153,6 +173,7 @@ describe("keptAddresses", () => {
         });
         expect(keptAddresses(asha, ashaToo, none, fields)).toEqual({
             EMAIL: { survivor: false, other: true },
+            EMAIL_MARKETING: { survivor: false, other: true },
             WHATSAPP: { survivor: true, other: false },
             WHATSAPP_MARKETING: { survivor: true, other: false },
         });

@@ -9,6 +9,7 @@ import {
     newCheckInPoster,
     removeVisit,
     saveCheckInSettings,
+    undoJoinedClass,
 } from "./service";
 
 /*
@@ -34,6 +35,10 @@ export async function markPresent(
 
 export async function checkInPerson(input: HandCheckIn, orgId: string) {
     return writeAsOrg(orgId, () => checkInByHand(input));
+}
+
+export async function undoJoin(input: { bookingId: string }, orgId: string) {
+    return writeAsOrg(orgId, () => undoJoinedClass(input.bookingId));
 }
 
 export async function undoVisit(input: { visitId: string }, orgId: string) {

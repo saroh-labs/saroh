@@ -10,6 +10,8 @@ jest.mock("@saroh/database", () => {
     const client = {
         organization: { findUnique: jest.fn().mockResolvedValue(null) },
         service: { findUnique: jest.fn(), findMany: jest.fn() },
+        // No batches: every time of a class is open to single bookings.
+        classBatch: { findMany: jest.fn().mockResolvedValue([]) },
         site: { findFirst: jest.fn() },
         booking: {
             findUnique: jest.fn(),

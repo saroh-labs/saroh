@@ -2,8 +2,9 @@
 
 import { CheckRow } from "@saroh/ui/check-row";
 import { RadioCards } from "@saroh/ui/choice-group";
+import { PartialRead } from "@saroh/ui/failed-read";
 import { showError, showUndo } from "@saroh/ui/toast";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Section } from "@/components/services/service-editor/fields";
 import { failed } from "@/lib/api/run-action";
@@ -29,28 +30,46 @@ export function ClassAccessSection({ planId }: { planId: string }) {
     const query = usePlanAccess(planId);
     const save = useSavePlanAccess();
     const [v, setV] = useState<Access | null>(null);
+    // What the plan holds now: a held choice isn't in it.
+    const saved = useRef<Access | null>(null);
     const data = query.data;
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        if (data) setV(accessOf(data));
+        if (!data) return;
+        saved.current = accessOf(data);
+        setV(saved.current);
     }, [data]);
+    if (!data && query.isError) {
+        return (
+            <Section title="Classes it includes" className="[&>h2]:mb-1">
+                <PartialRead
+                    things="the classes it includes"
+                    so="The plan is as it was."
+                    onRetry={() => void query.refetch()}
+                />
+            </Section>
+        );
+    }
     if (!data || !v) return null;
     const canEdit = data.canEdit;
 
     async function put(next: Access, said: string) {
-        if (!v) return;
-        const before = v;
         setV(next);
+        // Chosen with nothing ticked would lock every member out: wait.
+        if (nothingChosen(next)) return;
+        const before = saved.current ?? next;
         const r = await save.mutateAsync({ planId, ...next });
         if (!r || failed(r)) {
             setV(before);
             showError(SAVE_FAILED);
             return;
         }
+        saved.current = next;
         showUndo(`${said} Saved.`, async () => {
             setV(before);
             const back = await save.mutateAsync({ planId, ...before });
-            return back !== undefined && !failed(back);
+            if (!back || failed(back)) return false;
+            saved.current = before;
+            return true;
         });
     }
 
@@ -79,7 +98,9 @@ export function ClassAccessSection({ planId }: { planId: string }) {
             <RadioCards
                 label="Classes it includes"
                 className="mt-2"
-                value={data.access === null ? null : v.access}
+                value={
+                    data.access === null && !nothingChosen(v) ? null : v.access
+                }
                 disabled={!canEdit}
                 onChange={(a) =>
                     void put(
@@ -111,7 +132,19 @@ export function ClassAccessSection({ planId }: { planId: string }) {
                     },
                 ]}
             />
-            {v.access === "CHOSEN" ? (
+            {canEdit && nothingChosen(v) ? (
+                <p
+                    role="status"
+                    data-ph-unmask=""
+                    className="mt-2 text-sm text-foreground"
+                >
+                    {data.classes.length + data.batches.length > 0
+                        ? "Tick at least one class or batch. Until you do, the plan stays as it was."
+                        : "There are no classes or batches to tick yet, so the plan stays as it was."}
+                </p>
+            ) : null}
+            {v.access === "CHOSEN" &&
+            data.classes.length + data.batches.length > 0 ? (
                 <div className="mt-3 divide-y divide-border rounded-lg border border-border">
                     {data.classes.map((c) => (
                         <CheckRow
@@ -152,6 +185,10 @@ export function ClassAccessSection({ planId }: { planId: string }) {
         </Section>
     );
 }
+
+/** The choice is "chosen" and nothing is. */
+const nothingChosen = (a: Access) =>
+    a.access === "CHOSEN" && a.serviceIds.length + a.batchIds.length === 0;
 
 function accessOf(d: PlanAccessView): Access {
     return {

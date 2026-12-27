@@ -12,6 +12,115 @@ mistaken for bureaucracy and removed.
 
 ---
 
+## Release review — the second pass found a rule each time it lived in one of two places
+
+**Symptom**: 27 Dec 2026, reviewing the first review's own fixes. A lead's page
+could turn email back on for a customer who had stopped it, though the
+customer page refused. A class booked with a credit showed its money price. A
+member whose plan had ended kept a batch place no screen could free.
+**Cause**: the consent rule sat in one of two services writing the same row;
+the price bar knew "free" and "waiting" but not "credit"; and a place could be
+taken by three routes but given back only by the member's own.
+**Fix**: `communications/team-consent.ts` is the one rule for both pages;
+`look-bar.ts` draws no price for a credit; Owner and Admin can take a person
+out of a batch, through the member's own leave path.
+**Rule**: a fix is finished when every writer of that row, and every state the
+words can be in, has been checked. Whatever a customer can hold, the business
+can end.
+
+## Memberships — a paid month moved the end date, and nine places still read the old one
+
+**Symptom**: 26 Dec 2026, a test payment on saroh.io. The member paid the next
+month early and the gym's side still showed the old end. The release review
+then found a paid Renew now could still end, a pause could leave a paid bill
+behind, and emails, the calendar and the account each gave a different day.
+**Cause**: "the end" was read straight from `currentPeriodEnd` wherever it was
+needed. Once a payment could move it, the order of two steps in one transaction
+mattered (keep the membership, then move its end), and each reader had its own
+idea of the day.
+**Fix**: `subscriptions/paid-up-to.ts` is the one rule for the day; the ledger
+calls `extendPaidAheadInTx`, which keeps first and then extends, on one lock.
+**Rule**: a screen, email or job that says when a membership ends or renews
+asks `paidUpTo`. A new way to pay a bill goes through the ledger. Its db spec
+also undoes the payment and checks the end went back.
+
+## Tests — the quick gate said ALL PASS over two failing specs
+
+**Symptom**: 27 Dec 2026. The full site-blocks run failed `server-boundary`
+on a file the quick gate had just passed, and `states-scan` in
+`app.saroh.in` was failing unseen too.
+**Cause**: the quick gate runs `vitest --changed`, which follows imports. Some
+sixty specs find their files with `readdirSync`, so no change ever reaches them.
+**Fix**: `check:disk-tests` finds every such spec by that call and always runs
+it (about 20 seconds), as `route-lists` does for the API.
+**Rule**: a spec that scans the tree uses `readdirSync` or `globSync`, and is
+picked up without being listed anywhere.
+
+## Tests — the permission suite lost Orders and Products
+
+**Symptom**: 27 Dec 2026, in CI only. Seven permission specs found "not found"
+where Orders, Products and New customer should open.
+**Cause**: the app now hides a module the API doesn't name, and the suite's
+pretend API (`e2e/fixtures/permissions-api.mjs`) named only some of them.
+**Fix**: it names Sell too, as the real API always does (`MODULE_KEYS`).
+**Rule**: a change to how the app reads a missing answer is checked against
+the fixtures in `e2e/fixtures` as well as the API.
+
+## Lists — a search said "No subscriptions match" for a real member
+
+**Symptom**: 27 Dec 2026, found by looking. Memberships opens on "Need you",
+so searching a paid-up member's name found nobody, and staff could sell them a
+second membership. Leads, which opens on "Open leads", did the same.
+**Cause**: the search ran inside the chosen subset and the empty state never
+said so.
+**Fix**: the shared `DataView` says "No match in “Need you”", how many match
+elsewhere, and "Show all" keeps the search.
+**Rule**: a list that opens on a subset never says something doesn't exist
+until it has looked in the whole list.
+
+## Copy — "Included in your Standard membership membership"
+
+**Symptom**: 27 Dec 2026, on a gym's site, in class reminders and in the
+team's pause and cancel alerts.
+**Cause**: the word was added after a plan's own name; tests used "Monthly
+yoga", which doesn't end in it.
+**Fix**: `common/membership-name.ts` in the API, the same check on the site.
+**Rule**: a noun is never added after a name the merchant wrote without
+checking that the name already ends in it.
+
+## Contacts — deleting a member failed with a foreign key error
+
+**Symptom**: 27 Dec 2026, in a test. Deleting a contact who had a batch place,
+a membership or a site account failed whenever a booking also pointed at it.
+**Cause**: one cascade deletes the contact and those rows. Postgres clears the
+booking's `contactId` while the other row is already gone, re-checks that key
+and refuses the whole delete. Course enrolments had met this alone before.
+**Fix**: `contacts.service.ts` detaches the person's bookings from all of them
+in one update before the delete.
+**Rule**: a new column on `Booking` that points at something a contact's delete
+cascades to is added to that update.
+
+## Site — a robots rule for a short path hid other pages
+
+**Symptom**: 27 Dec 2026, in review. The check-in page added `/in` to the
+private paths, so `robots.txt` said `Disallow: /in`.
+**Cause**: a robots rule matches every address that starts with it: a gym's
+`/instructors` too. `/q` and `/b` had met this before, each as its own special
+case.
+**Fix**: `SHORT_PREFIXES` in `apps/saroh.app/lib/private-paths.ts` writes them
+with their slash; `crawl.test.ts` holds it.
+**Rule**: a new private path that could begin a merchant's own page name goes
+in `SHORT_PREFIXES`.
+
+## Tests — four address tests failed on one laptop and nowhere else
+
+**Symptom**: `public-bookings.controller.spec.ts`, "the caller's address behind
+a proxy", failed locally and passed in CI.
+**Cause**: the address decorator reads `env.TRUST_PROXY`, and the local `.env`
+says `cloudflare`, so the test's own mode never decided.
+**Fix**: the spec mocks `env` with `TRUST_PROXY: "none"`.
+**Rule**: a spec whose subject reads an environment value sets that value.
+
 ## Dependencies — a lockfile change failed the quick gate twice, for two reasons
 
 **Symptom**: 25 Dec 2026, moving to patched `parse5` and `domutils`.
@@ -8226,3 +8335,18 @@ first, then the buttons. Other headers are unchanged: a first version for all
 of them split an order's buttons over two lines, which the retaken help
 pictures showed.
 **Rule**: look at a record page with its longest badges, at 1280 as well as 1440. A phone-only `min-h` needs its `sm:min-h-0`.
+
+## 2026-12-26: A month paid early was lost by a cancel, a pause or a plan change
+
+**Symptom**: a test payment on dev. A member pays next month with Renew now,
+and every screen still names the old date. Cancelling then ended the
+membership on that date, with the paid month gone; a pause billed the month
+again; a plan change started inside it.
+**Cause**: the paid invoice was matched up only on the renewal day. Until then
+`currentPeriodEnd` said the old end, and cancel, pause, plan change and the
+screens all trust it. The tests stopped at "paid, and the renewal day bills
+nothing twice"; none did anything else in between.
+**Fix**: the end moves when the invoice is paid and back when it is undone
+(`subscriptions/renew-paid.ts`, `paid-ahead.db.spec.ts`).
+**Rule**: money that buys time changes the date in the same transaction. A new
+way to pay is tested with every other action taken after it, not only alone.

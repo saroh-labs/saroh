@@ -94,6 +94,7 @@ registry.register(
             kind: "booking",
             note: "Customers see the new name.",
             doneWords: "Renamed.",
+            madeOf: (data) => `made:${String(data.site_id)}`,
             async preview({ site_id, name }, { ctx }) {
                 const site = await prisma.site.findFirstOrThrow({
                     where: { id: site_id, organizationId: ctx.organizationId },
@@ -102,6 +103,7 @@ registry.register(
                 return {
                     name: site.name,
                     targetId: site_id,
+                    note: "This one's own note.",
                     action: "edit",
                     fields: [
                         {
@@ -324,6 +326,13 @@ describe("an AI app's write is a draft (DEC-308)", () => {
             expect(first.isError).toBeFalsy();
             expect(first.structuredContent).toMatchObject({ outcome: "done" });
             expect(first._meta?.["saroh/card"]?.card.kind).toBe("result");
+            // The card then opens what the write made, and kept its own note.
+            expect(first._meta?.["saroh/card"]?.card.data).toMatchObject({
+                card: {
+                    targetId: `made:${site.id}`,
+                    note: "This one's own note.",
+                },
+            });
             expect(
                 (
                     await prisma.site.findUniqueOrThrow({

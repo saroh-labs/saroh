@@ -1,6 +1,7 @@
 import type { RenderedPerson } from "@saroh/block-contract";
 
 import { withElement } from "../element-theme";
+import { Emphasised } from "../lib/emphasis";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import { initialsOf, said } from "./look-front";
@@ -54,7 +55,9 @@ export function PersonStatement({
             <div className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-20">
                 <div className="min-w-0">
                     {title || intro ? (
-                        <Title className={statement}>{intro ?? title}</Title>
+                        <Title className={statement}>
+                            <Emphasised text={intro ?? title ?? ""} />
+                        </Title>
                     ) : null}
                 </div>
                 <ul className="border-site-border border-b">

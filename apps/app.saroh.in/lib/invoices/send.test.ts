@@ -194,6 +194,10 @@ describe("sentLine", () => {
             sent({ status: "FAILED", reminder: true }),
             "Reminder to farah@example.com didn't go: the email provider refused it",
         ],
+        [
+            sent({ status: "CANCELLED", reminder: true }),
+            "Reminder not sent to farah@example.com: the invoice was paid, closed or sent again first",
+        ],
     ])("%#", (s, line) => {
         expect(sentLine(s)).toBe(line);
     });

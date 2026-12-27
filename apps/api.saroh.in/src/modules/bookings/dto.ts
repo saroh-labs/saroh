@@ -27,10 +27,10 @@ import type { DatePreset } from "../orders/date-presets";
 import { DATE_PRESETS } from "../orders/date-presets";
 import type { ServiceLevel } from "./class-level";
 import { SERVICE_CATEGORY_MAX, SERVICE_LEVELS } from "./class-level";
-import type { UndoAction } from "./booking-request";
-import { UNDO_ACTIONS, UNDO_NOT_ALLOWED } from "./booking-request";
 import type { DeskMethod } from "./desk-take";
 import { DESK_METHODS } from "./desk-take";
+import type { UndoAction } from "./undo-action";
+import { UNDO_ACTIONS, UNDO_NOT_ALLOWED } from "./undo-action";
 
 /** Service lifecycle statuses. ACTIVE is bookable; ARCHIVED is not. */
 export const SERVICE_STATUSES = ["ACTIVE", "ARCHIVED"] as const;

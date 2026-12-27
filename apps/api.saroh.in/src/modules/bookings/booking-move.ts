@@ -4,6 +4,7 @@ import { Prisma, prisma } from "@saroh/database";
 
 import { isSerializationFailure } from "../../common/prisma-errors";
 import { retrySerializable } from "../../common/serializable-retry";
+import { openToSingles } from "../batches/closed-starts";
 import { queueCalendarSyncInTx } from "../calendar-sync/queue-sync";
 import { emitWebhook } from "../outbound-webhooks/emitter";
 import { guarded, guardMinutes, isValidSlotStart } from "./availability";
@@ -125,9 +126,15 @@ export async function moveFoundBooking(
         startAt,
         endAt: new Date(startAt.getTime() + service.durationMinutes * 60_000),
     });
-    const rules = await prisma.availabilityRule.findMany({
+    const own = await prisma.availabilityRule.findMany({
         where: { serviceId: service.id },
     });
+    // A customer moves to a time they could book themselves; a batch's
+    // member moves within the batch's own times too.
+    const rules =
+        options.audience === "public" && !booking.batchEnrollmentId
+            ? await openToSingles(prisma, service, own)
+            : own;
     const availService = toAvailabilityService(service);
     // A booking with a person moves within that person's diary (U3):
     // one-to-one, to one of their free starts; a class, on the class's

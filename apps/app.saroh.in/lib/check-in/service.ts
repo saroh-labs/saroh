@@ -79,10 +79,23 @@ export function markBooking(
     );
 }
 
+/** Undo a class joined at the desk: that booking goes, its credit is back. */
+export function undoJoinedClass(
+    bookingId: string,
+): Promise<CrmResult<{ bookingId: string }>> {
+    return mutate(
+        `/check-in/bookings/${encodeURIComponent(bookingId)}/undo-join`,
+        "POST",
+        {},
+        "Didn't save. Try again.",
+    );
+}
+
 export interface HandCheckIn {
     contactId: string;
     bookingId?: string;
-    join?: { serviceId: string; startAt: string };
+    /** `uses`: what the sheet said pays, its id or "none". */
+    join?: { serviceId: string; startAt: string; uses?: string };
 }
 
 export function checkInByHand(

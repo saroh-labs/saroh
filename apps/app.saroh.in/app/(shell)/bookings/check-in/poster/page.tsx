@@ -6,7 +6,6 @@ import { PrintOnOpen } from "@/components/bookings/check-in/print-on-open";
 import { readPosterBrand } from "@/lib/check-in/brand";
 import { organizationName } from "@/lib/check-in/org-name";
 import { readCheckInSettings } from "@/lib/check-in/service";
-import { readWebAddressLinks } from "@/lib/sites/share-links-read";
 import { SITE_FACES } from "@/lib/sites/site-fonts";
 
 /**
@@ -21,14 +20,14 @@ export default async function CheckInPosterPage({
 }: {
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-    const [sp, settings, links, business, brand] = await Promise.all([
+    const [sp, settings, business, brand] = await Promise.all([
         searchParams,
         readCheckInSettings().catch(() => null),
-        readWebAddressLinks(),
         organizationName(),
         readPosterBrand(),
     ]);
-    if (!settings || !links) {
+    const origin = settings?.site?.origin;
+    if (!settings || !origin) {
         return (
             <FailedState
                 title={couldntLoad("the poster")}
@@ -50,8 +49,8 @@ export default async function CheckInPosterPage({
                 <PosterArt
                     poster={poster}
                     business={business}
-                    link={scanLink(links.origin, settings.posterKey)}
-                    origin={links.origin}
+                    link={scanLink(origin, settings.posterKey)}
+                    origin={origin}
                     brand={brand}
                     faces={SITE_FACES}
                     className="[print-color-adjust:exact]"

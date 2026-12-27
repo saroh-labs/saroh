@@ -10,10 +10,9 @@ import type { ReactNode } from "react";
  * So "5* rated" or "4 * 5" stay as written. Nothing else is read as
  * markup, and the words stay text: React escapes them.
  *
- * The stars are kept in the page as their own marks, so every look but a
- * gym look draws the heading exactly as typed (stars shown, no italic);
- * a gym look hides them and sets the words as its board does
- * (`look-dress.ts`). The editor's typing field shows the stars plainly.
+ * The stars never show to a visitor, whatever the look: a gym look sets
+ * the words as its board does (`look-dress.ts`), any other draws them
+ * plain. The editor's typing field shows the stars as typed.
  */
 const STARRED =
     /(^|[\s([{"'“‘])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?=$|[\s.,;:!?)\]}"'”’-])/g;
@@ -35,6 +34,37 @@ export function emphasisParts(text: string): EmphasisPart[] {
     return parts;
 }
 
+/** The words less the stars of the starred ones, for a plain line. */
+export function withoutStars(text: string): string {
+    return emphasisParts(text)
+        .map((p) => (typeof p === "string" ? p : p.em))
+        .join("");
+}
+
+/** The blocks that set a title's starred words themselves (`Emphasised`). */
+const STARS_ITS_TITLE = ["timetable", "gallery", "person", "plans", "packs"];
+
+/**
+ * A section's content for a house block, less the stars in the words the
+ * block draws as they are: a title and a customer's quote.
+ */
+export function plainStars(type: string, content: unknown): unknown {
+    if (content === null || typeof content !== "object") return content;
+    const c = content as Record<string, unknown>;
+    const out = { ...c };
+    if (typeof c.title === "string" && !STARS_ITS_TITLE.includes(type)) {
+        out.title = withoutStars(c.title);
+    }
+    if (type === "testimonials" && Array.isArray(c.items)) {
+        out.items = c.items.map((item: { quote?: unknown } | null) =>
+            typeof item?.quote === "string"
+                ? { ...item, quote: withoutStars(item.quote) }
+                : item,
+        );
+    }
+    return out;
+}
+
 /** The heading's words, its starred ones marked for the look to set. */
 export function Emphasised({ text }: { text: string }): ReactNode {
     const parts = emphasisParts(text);
@@ -44,9 +74,7 @@ export function Emphasised({ text }: { text: string }): ReactNode {
             p
         ) : (
             <em key={i} data-site-em="" className="not-italic">
-                <span data-site-em-mark="">*</span>
                 {p.em}
-                <span data-site-em-mark="">*</span>
             </em>
         ),
     );

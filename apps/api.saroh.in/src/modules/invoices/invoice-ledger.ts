@@ -7,7 +7,10 @@ import {
 import type { Prisma } from "@saroh/database";
 
 import { toMinor } from "../../common/money";
-import { keepPaidRenewalInTx } from "../subscriptions/renew-paid";
+import {
+    extendPaidAheadInTx,
+    retractPaidAheadInTx,
+} from "../subscriptions/renew-paid";
 import type { LedgerActor } from "./invoice-payment-events";
 import { paymentRecordedInTx } from "./invoice-payment-events";
 import type { BankStatus } from "./invoice-state";
@@ -238,6 +241,10 @@ export async function settleFromLedger(
                 : {}),
         },
     });
+    // Owed again: a period it had paid ahead isn't given.
+    if (invoice.status === "PAID" && status === "ISSUED") {
+        await retractPaidAheadInTx(tx, invoice.id);
+    }
     invoice.paidCents = settled.paidCents;
     invoice.status = status;
     return settled;
@@ -339,9 +346,10 @@ export async function recordLedgerPaymentInTx(
             where: { id: invoice.id },
             select: { subscriptionId: true },
         });
-        // A member's Renew now, paid: the membership is kept (DEC-316).
+        // Paid before the period began: it runs to the end of it, and a
+        // member's Renew now is kept (DEC-316).
         if (subscriptionId) {
-            await keepPaidRenewalInTx(
+            await extendPaidAheadInTx(
                 tx,
                 invoice.organizationId,
                 subscriptionId,

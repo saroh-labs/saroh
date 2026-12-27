@@ -119,15 +119,17 @@ describe("holdingsSentence", () => {
         expect(
             holdingsSentence({ subscriptions: 2, packs: 1, courses: 0 }),
         ).toBe(
-            "Their 2 subscriptions and 1 class pack go too, and their bookings paid with a pack or for a course are cancelled. ",
+            "Their 2 subscriptions and 1 class pack go too, and their bookings paid with a pack, for a course or in a batch are cancelled. ",
         );
         expect(
             holdingsSentence({ subscriptions: 1, packs: 0, courses: 0 }),
-        ).toBe("Their subscription goes too. ");
+        ).toBe(
+            "Their subscription goes too, and any class a batch booked for them is cancelled. ",
+        );
         expect(
             holdingsSentence({ subscriptions: 0, packs: 0, courses: 2 }),
         ).toBe(
-            "Their 2 course seats go too, and their bookings paid with a pack or for a course are cancelled. ",
+            "Their 2 course seats go too, and their bookings paid with a pack, for a course or in a batch are cancelled. ",
         );
     });
 
@@ -181,7 +183,7 @@ describe("deleteQuestion — the person page's delete confirm (#869)", () => {
         expect(
             deleteQuestion(2, { subscriptions: 1, packs: 1, courses: 0 }),
         ).toBe(
-            "Their notes and 2 leads go with them. Their 1 subscription and 1 class pack go too, and their bookings paid with a pack or for a course are cancelled. Orders, other bookings and invoices stay on record under the name they gave, and a location's record of a customer with the same email is kept. This cannot be undone.",
+            "Their notes and 2 leads go with them. Their 1 subscription and 1 class pack go too, and their bookings paid with a pack, for a course or in a batch are cancelled. Orders, other bookings and invoices stay on record under the name they gave, and a location's record of a customer with the same email is kept. This cannot be undone.",
         );
     });
 
@@ -194,7 +196,7 @@ describe("deleteQuestion — the person page's delete confirm (#869)", () => {
         expect(
             deleteQuestion(1, { subscriptions: 1, packs: 0, courses: 0 }),
         ).toMatch(
-            /^Their notes and 1 lead go with them\. Their subscription goes too\. Orders, bookings and invoices/,
+            /^Their notes and 1 lead go with them\. Their subscription goes too, and any class a batch booked for them is cancelled\. Orders, other bookings and invoices/,
         );
     });
 

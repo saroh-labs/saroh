@@ -173,6 +173,8 @@ async function order(
                 deliveryState: "Karnataka",
                 deliveryPostalCode: "560001",
                 notes: "Ring twice, Asha is upstairs",
+                // The link it was paid through still opens it.
+                payTokenHash: `paid-link-${next()}`,
             },
         })
     ).id;
@@ -444,6 +446,7 @@ describe("removing a customer's details (DEC-042)", () => {
             deliveryCity: null,
             deliveryPostalCode: null,
             notes: null,
+            payTokenHash: null,
         });
         expect(kept.total.toString()).toBe("450");
 

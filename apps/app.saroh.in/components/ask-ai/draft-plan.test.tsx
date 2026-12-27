@@ -150,6 +150,26 @@ describe("DraftPlan", () => {
         ).toBeTruthy();
     });
 
+    it("an Undo that was refused leaves the row done, and says why", async () => {
+        const card = draft("a", { status: "confirmed", canUndo: true });
+        actions.undoDraft.mockResolvedValue({
+            ok: true,
+            data: {
+                outcome: "refused",
+                card,
+                words: "There's nothing to undo here.",
+                canUndo: false,
+                open: null,
+            },
+        });
+        act(() => root.render(<DraftPlan cards={[card, draft("b")]} />));
+        act(() => button("Undo")?.click());
+        await settle();
+        expect(host.textContent).toContain("There's nothing to undo here.");
+        expect(host.textContent).toContain("Done · Service a");
+        expect(button("Undo")).toBeUndefined();
+    });
+
     it("a failed confirm leaves the row to try again; the others still go", async () => {
         const a = draft("a");
         const b = draft("b");

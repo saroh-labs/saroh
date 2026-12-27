@@ -12,6 +12,15 @@ import {
 } from "./public-bookings.controller";
 import { PublicBookingsService } from "./public-bookings.service";
 
+// Each test sets how the app trusts proxies, so the machine's own
+// TRUST_PROXY (a local `.env` says cloudflare) must not decide.
+jest.mock("../../env", () => {
+    const { env } = jest.requireActual<{ env: Record<string, unknown> }>(
+        "../../env",
+    );
+    return { env: { ...env, TRUST_PROXY: "none" } };
+});
+
 function build() {
     const bookings = {
         publicServices: jest.fn().mockResolvedValue([]),

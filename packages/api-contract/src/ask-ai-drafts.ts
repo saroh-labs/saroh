@@ -51,6 +51,8 @@ export const askAiDraftField = z.object({
     label: z.string(),
     old: z.unknown(),
     new: z.unknown(),
+    /** Said on the card but not done by Confirm, so never counted in it. */
+    skipped: z.boolean().optional(),
 });
 export type AskAiDraftField = z.infer<typeof askAiDraftField>;
 
@@ -142,6 +144,8 @@ export const askAiDraftCard = z.object({
      * the card links there and has no Confirm.
      */
     finishIn: z.string().nullable().optional(),
+    /** Read back once confirmed: whether Undo still works on it. */
+    canUndo: z.boolean().optional(),
 });
 export type AskAiDraftCard = z.infer<typeof askAiDraftCard>;
 

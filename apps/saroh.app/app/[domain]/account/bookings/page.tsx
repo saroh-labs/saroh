@@ -5,7 +5,7 @@ import type { SignInOptions } from "@saroh/site-blocks";
 import { ACCOUNT_TAB_HREF, AccountBookingsTab } from "@saroh/site-blocks";
 
 import {
-    batchStanding,
+    leaveBatch,
     takeBatchPlace,
 } from "@/app/[domain]/book/batches/actions";
 import {
@@ -21,6 +21,7 @@ import {
     getAccountSite,
 } from "@/lib/account-site";
 import { ACCOUNT_PAGE_TITLES } from "@/lib/account-title";
+import { readBatchStanding } from "@/lib/batch-standing";
 import { getSignInOptions } from "@/lib/sign-in";
 
 import {
@@ -85,7 +86,7 @@ export default async function AccountBookingsPage({
             // Each row's "where" (U13); never blocks the page.
             businessPlace(site?.siteId).catch(() => null),
             // A batch place held for them (DEC-315); never blocks the page.
-            batchStanding().catch(() => null),
+            readBatchStanding().catch(() => null),
         ]);
     const move = one(query.move);
     const cancel = one(query.cancel);
@@ -116,6 +117,7 @@ export default async function AccountBookingsPage({
             batchHeld={{
                 standing: batches?.ok ? batches.value : null,
                 take: takeBatchPlace,
+                leave: leaveBatch,
             }}
             now={new Date().toISOString()}
             where={where}

@@ -85,6 +85,14 @@ async function readLead({ leadId }: LeadAsk): Promise<LeadView | null> {
             })),
         })),
         consent: Object.fromEntries(consents.map((c) => [c.channel, c.status])),
+        stops: Object.fromEntries(
+            consents
+                .filter((c) => c.status === "REVOKED")
+                .map((c) => [
+                    c.channel,
+                    { source: c.source, theirs: c.theirs ?? false },
+                ]),
+        ),
     };
 }
 

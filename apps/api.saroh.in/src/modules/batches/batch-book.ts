@@ -2,9 +2,11 @@ import { ConflictException, Injectable, Logger } from "@nestjs/common";
 import type { Job, Prisma } from "@saroh/database";
 import { prisma, runInOrgContext } from "@saroh/database";
 
+import { countOverlapping } from "../bookings/availability";
 import { spendCreditInTx } from "../bookings/booking-credit";
-import type { CreditChoice } from "../bookings/reservation";
 import { reserve } from "../bookings/reservation";
+import { loadClosures } from "../bookings/staff-availability";
+import { creditFor, keptCredit } from "./batch-credit";
 import { enrollmentStarts, loadBatchRules } from "./batch-rules";
 
 /*
@@ -29,6 +31,8 @@ export interface BookedRun {
     booked: number;
     /** Starts that were full (the member waits for them). */
     full: Date[];
+    /** Starts with no class: the business closed, or the coach off. */
+    closed: Date[];
 }
 
 /** The idempotency key of an enrollment's class at a start. */
@@ -38,28 +42,35 @@ export function batchBookingKey(enrollmentId: string, startAt: Date): string {
 
 /**
  * Book one enrollment's classes up to the business's horizon. Never throws
- * for a class it could not book (full, the credit gone, already booked by
- * hand): it moves on, and the next run tries the dates still open.
+ * for a class it could not book (full, no credit, the business closed or the
+ * coach off, already booked by hand): it moves on, and the next run tries the
+ * dates still open. Only days the batch still runs are booked.
  */
 export async function bookEnrollment(
     enrollmentId: string,
     now: Date = new Date(),
 ): Promise<BookedRun> {
-    const out: BookedRun = { booked: 0, full: [] };
+    const out: BookedRun = { booked: 0, full: [], closed: [] };
     const e = await prisma.batchEnrollment.findUnique({
         where: { id: enrollmentId },
         include: {
-            batch: { include: { service: true } },
-            contact: { select: { email: true, firstName: true } },
+            batch: {
+                include: {
+                    service: true,
+                    rules: { select: { dayOfWeek: true } },
+                },
+            },
+            contact: { select: { email: true, removedAt: true } },
         },
     });
     if (e?.status !== "ACTIVE" || e.batch.status !== "ACTIVE") return out;
+    if (e.contact.removedAt) return out;
     const { batch } = e;
     const service = batch.service;
     if (service.deletedAt || service.status !== "ACTIVE") return out;
     const rules = await loadBatchRules(prisma, e.organizationId);
     const starts = enrollmentStarts({
-        days: e.days,
+        days: e.days.filter((d) => batch.rules.some((r) => r.dayOfWeek === d)),
         startMinute: batch.startMinute,
         zone: service.timezone,
         startsOn: e.startsOn.toISOString().slice(0, 10),
@@ -86,21 +97,44 @@ export async function bookEnrollment(
           })
         : null;
     if (!account && !e.contact.email) return out;
-    const credit: CreditChoice | null =
-        e.payWith === "PACK" && e.packPurchaseId
-            ? { kind: "PACK", packPurchaseId: e.packPurchaseId }
-            : e.payWith === "MEMBERSHIP" && e.subscriptionId
-              ? { kind: "MEMBERSHIP", subscriptionId: e.subscriptionId }
-              : null;
-    if (!credit) return out;
+    const away = await awayTimes(
+        e.organizationId,
+        batch.staffId,
+        starts[0],
+        new Date(
+            starts[starts.length - 1].getTime() +
+                service.durationMinutes * 60_000,
+        ),
+    );
+    let place = e;
     for (const startAt of starts) {
         if (had.has(startAt.getTime())) continue;
+        const endAt = new Date(
+            startAt.getTime() + service.durationMinutes * 60_000,
+        );
+        if (countOverlapping({ startAt, endAt }, away) > 0) {
+            out.closed.push(startAt);
+            continue;
+        }
+        const credit = await creditFor(prisma, place, batch, startAt, rules);
+        if (!credit) continue;
+        const kept = keptCredit(credit);
+        if (
+            kept.subscriptionId !== place.subscriptionId ||
+            kept.packPurchaseId !== place.packPurchaseId
+        ) {
+            await prisma.batchEnrollment.update({
+                where: { id: e.id },
+                data: kept,
+            });
+            place = { ...place, ...kept };
+        }
         try {
             await reserve(
                 undefined,
                 service,
                 startAt,
-                new Date(startAt.getTime() + service.durationMinutes * 60_000),
+                endAt,
                 {
                     startAt: startAt.toISOString(),
                     idempotencyKey: batchBookingKey(e.id, startAt),
@@ -122,6 +156,15 @@ export async function bookEnrollment(
                     onRace: "That time is fully booked.",
                     tries: 3,
                     inTx: async (tx: Prisma.TransactionClient, booking) => {
+                        // Left, taken out or removed since this run read it.
+                        const [live] = await tx.$queryRaw<
+                            ({ status: string } | undefined)[]
+                        >`SELECT status FROM "BatchEnrollment" WHERE id = ${e.id} FOR SHARE`;
+                        if (live?.status !== "ACTIVE") {
+                            throw new ConflictException(
+                                "They are no longer in this batch.",
+                            );
+                        }
                         // The business's "Free to skip a day until" (DEC-315).
                         // Worked out first: this sets a deadline, not a move.
                         const freeCancelUntil = new Date(
@@ -169,6 +212,30 @@ export async function bookEnrollment(
         }
     }
     return out;
+}
+
+/** When the class can't run: the business closed, or the batch's coach off. */
+async function awayTimes(
+    organizationId: string,
+    staffId: string | null,
+    from: Date,
+    to: Date,
+): Promise<{ startAt: Date; endAt: Date }[]> {
+    const [closed, off] = await Promise.all([
+        loadClosures(prisma, organizationId, from, to),
+        staffId
+            ? prisma.staffTimeOff.findMany({
+                  where: {
+                      organizationId,
+                      staffId,
+                      startAt: { lt: to },
+                      endAt: { gt: from },
+                  },
+                  select: { startAt: true, endAt: true },
+              })
+            : [],
+    ]);
+    return [...closed, ...off];
 }
 
 /** `batches.book`: every live enrollment, business by business. */

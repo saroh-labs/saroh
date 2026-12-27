@@ -31,6 +31,14 @@ export const PACK_PAID_BY = [
 ] as const;
 export type PackPaidBy = (typeof PACK_PAID_BY)[number];
 
+/** The invoice's payment method for money the desk took; absent: none taken. */
+export const DESK_LEDGER_METHOD: Partial<Record<PackPaidBy, string>> = {
+    CASH: "CASH",
+    UPI: "UPI",
+    CARD: "CARD",
+    BANK: "BANK_TRANSFER",
+};
+
 /**
  * The desk says the money was taken: its invoice is written after money,
  * so nothing may refuse it (DEC-068). NONE, or nothing said, is a sale

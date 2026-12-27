@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import type { MemberBatches } from "../batches/model";
+import type { BatchLeft, MemberBatches } from "../batches/model";
 import type { Result } from "../booking-flow/api";
 import { usePayInPerson } from "../site-business";
 import { BatchHeldPlaces } from "./batch-held";
@@ -121,10 +121,11 @@ export function AccountBookingsTab({
     shopHref?: string | null;
     /** The account's Messages; null hides Send a message. */
     messagesHref?: string | null;
-    /** Batch places held for them (DEC-315); null draws none. */
+    /** Their batches' news (DEC-315): held, in line, stopped; null draws none. */
     batchHeld?: {
         standing: MemberBatches | null;
         take: (batchId: string) => Promise<Result<{ booked: number }>>;
+        leave?: (batchId: string) => Promise<Result<BatchLeft>>;
     } | null;
 }) {
     const router = useRouter();
@@ -176,7 +177,11 @@ export function AccountBookingsTab({
         lists !== null &&
         every.length === 0 &&
         lists.treatments.length === 0 &&
-        !waiting;
+        !waiting &&
+        // In a batch, asking, held or in line: that is something.
+        !batchHeld?.standing?.batches.some(
+            (b) => b.joined ?? b.offeredUntil ?? b.position,
+        );
 
     const book = bookHref ? (
         <Link href={bookHref} className={buttonClasses(true)}>
@@ -275,6 +280,7 @@ export function AccountBookingsTab({
                             <BatchHeldPlaces
                                 standing={batchHeld.standing}
                                 take={batchHeld.take}
+                                leave={batchHeld.leave}
                                 now={now ?? new Date().toISOString()}
                             />
                         ) : null}

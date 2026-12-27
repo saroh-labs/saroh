@@ -13,6 +13,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { pinClock } from "@/lib/format/test-clock";
+import { ranked } from "@/lib/home/cards.fixture";
 import type {
     HomeGoing,
     HomeModel,
@@ -731,6 +732,18 @@ describe("cheques not in the bank on a phone (plan U18)", () => {
         );
         expect(text()).toContain("Show 3 more · enquiries, review, low stock");
         expect(cheques()?.className).toMatch(/min-h-\[54px\]/);
+    });
+
+    it("Needs you and By kind say one count, the cheques in it", () => {
+        draw(
+            home({
+                week: week(CHEQUES),
+                needsRanked: [ranked("r1"), ranked("r2", { things: 3 })],
+            }),
+        );
+        expect(text()).toContain("5 things");
+        expect(host.querySelector("[data-needs-count]")?.textContent).toBe("5");
+        expect(host.querySelectorAll("[data-cheques-line]")).toHaveLength(1);
     });
 
     it("is the money line when there are no unpaid bills", () => {

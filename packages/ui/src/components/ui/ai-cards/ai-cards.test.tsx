@@ -10,6 +10,7 @@ import {
     AiStatusLine,
     AnswerCard,
     DraftConfirmCard,
+    draftWords,
     PlanCard,
     recordHref,
 } from "./index";
@@ -401,7 +402,7 @@ describe("a write is a confirm card (DEC-308)", () => {
         const onUndo = vi.fn();
         render(
             <DraftConfirmCard
-                card={draft({ status: "confirmed" })}
+                card={draft({ status: "confirmed", canUndo: true })}
                 onConfirm={vi.fn()}
                 onUndo={onUndo}
                 now={() => new Date("2026-12-20T10:00:00Z")}
@@ -509,6 +510,73 @@ describe("a write is a confirm card (DEC-308)", () => {
         const done = screen.getByRole("status");
         expect(done.textContent).toContain("Sent 0 reminders");
         expect(done.textContent).not.toMatch(/^Sent\./);
+    });
+
+    it("payment reminders: counts only the ones that go", () => {
+        const row = (id: string, skipped?: true) => ({
+            field: `invoice:${id}`,
+            label: id,
+            old: null,
+            new: skipped
+                ? "Not sent: reminded today"
+                : "Email to a@example.com",
+            ...(skipped ? { skipped } : {}),
+        });
+        const words = (fields: ReturnType<typeof row>[]) =>
+            draftWords(
+                draft({
+                    tool: "send_payment_reminders",
+                    kind: "reminder",
+                    action: "create",
+                    fields,
+                }),
+            );
+        expect(words([row("a"), row("b"), row("c", true)])).toMatchObject({
+            confirm: "Send 2 reminders",
+            tag: "Remind about 2 unpaid bills",
+        });
+        expect(words([row("a"), row("b", true)])).toMatchObject({
+            confirm: "Send 1 reminder",
+            tag: "Remind about 1 unpaid bill",
+        });
+    });
+
+    it("read back: Undo only where the API says there is one", () => {
+        const back = (canUndo?: boolean) => (
+            <DraftConfirmCard
+                card={draft({
+                    status: "confirmed",
+                    expiresAt: "2999-01-01T00:00:00.000Z",
+                    ...(canUndo === undefined ? {} : { canUndo }),
+                })}
+                onConfirm={vi.fn()}
+                onUndo={vi.fn()}
+            />
+        );
+        const { rerender } = render(back());
+        expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+        rerender(back(true));
+        expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+    });
+
+    it("an Undo that was refused keeps the receipt and says why", () => {
+        render(
+            <DraftConfirmCard
+                card={draft({ status: "confirmed" })}
+                result={{
+                    outcome: "refused",
+                    words: "There's nothing to undo here.",
+                    canUndo: false,
+                }}
+                onConfirm={vi.fn()}
+                onUndo={vi.fn()}
+            />,
+        );
+        expect(screen.getByRole("status")).toBeTruthy();
+        expect(screen.getByRole("alert").textContent).toContain(
+            "nothing to undo",
+        );
+        expect(screen.queryByText(/Not .* yet/)).toBeNull();
     });
 
     it("failed: why, and Try again only when nothing was written", () => {

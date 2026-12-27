@@ -9,8 +9,9 @@ import { useId, useState } from "react";
 
 import { Lightbox } from "../../blocks/lightbox";
 import { EditableText } from "../../editable-text";
-import { Emphasised } from "../../lib/emphasis";
+import { Emphasised, withoutStars } from "../../lib/emphasis";
 import { SiteLink } from "../../site-link";
+import { ClassesTile, useClassesHrefs } from "../classes-link";
 import { hoursRuns } from "../hours";
 import { galleryPhotos, useClassCards } from "../ironworks/data";
 import { IwImg, photoOf, said, StarText } from "../ironworks/parts";
@@ -88,7 +89,7 @@ export function ClubNumbers({ content }: { content: RenderedFeatures }) {
     return (
         <section
             className="cl cl-s cl-green cl-numbers"
-            aria-label={said(content.heading) ?? "In numbers"}
+            aria-label={withoutStars(said(content.heading) ?? "In numbers")}
         >
             <ul className="cl-ngrid">
                 {content.items.map((item, i) => (
@@ -108,6 +109,7 @@ export function ClubNumbers({ content }: { content: RenderedFeatures }) {
 
 export function ClubFloors(props: LookClassesProps) {
     const { content } = props;
+    const { classes } = useClassesHrefs();
     const { read, photos } = useClassCards(props);
     if (read.status === "ready" && read.data.length === 0) return null;
     const heading = said(content.heading);
@@ -139,9 +141,8 @@ export function ClubFloors(props: LookClassesProps) {
                     {read.data.map((s, i) => {
                         const photo = photos.get(s.id);
                         return (
-                            <a
+                            <ClassesTile
                                 key={s.id}
-                                href="#timetable"
                                 className="cl-tile cl-floor"
                             >
                                 <span className="cl-zm">
@@ -152,22 +153,27 @@ export function ClubFloors(props: LookClassesProps) {
                                             sizes="(max-width: 1023px) 100vw, 33vw"
                                         />
                                     ) : null}
-                                    <span className="cl-rvl">
-                                        {`See ${s.name} sessions`}
-                                    </span>
+                                    {classes ? (
+                                        <span className="cl-rvl">
+                                            {`See ${s.name} sessions`}
+                                        </span>
+                                    ) : null}
                                 </span>
                                 <span className="cl-floor-bar">
                                     <span className="lb">
                                         {String(i + 1).padStart(2, "0")}
                                     </span>
-                                    <span className="cl-ul cl-explore">
-                                        {said(content.buttonLabel) ?? "Explore"}
-                                        <Arrow size={14} />
-                                    </span>
+                                    {classes ? (
+                                        <span className="cl-ul cl-explore">
+                                            {said(content.buttonLabel) ??
+                                                "Explore"}
+                                            <Arrow size={14} />
+                                        </span>
+                                    ) : null}
                                 </span>
                                 <h3 className="se">{s.name}</h3>
                                 {s.description ? <p>{s.description}</p> : null}
-                            </a>
+                            </ClassesTile>
                         );
                     })}
                 </div>
@@ -307,7 +313,7 @@ export function ClubRoom({ content }: { content: RenderedGallery }) {
             <div className="cl-rfoot">
                 {title ? (
                     <h2 className="lb">
-                        <EditableText field="title">{title}</EditableText>
+                        <StarText field="title" text={title} />
                     </h2>
                 ) : (
                     <span />

@@ -15,8 +15,18 @@ jest.mock("@saroh/database", () => ({
     prisma: db,
 }));
 const customerById = jest.fn();
+const contactReach = jest.fn();
+jest.mock("../../site-accounts/notice-reach", () => ({
+    contactReach: (...a: unknown[]) => contactReach(...a),
+}));
+const noticeOn = jest.fn();
+jest.mock("../../communications/notice-settings", () => ({
+    ...jest.requireActual("../../communications/notice-settings"),
+    noticeOn: (...a: unknown[]) => noticeOn(...a),
+}));
 jest.mock("../../public-api/v1-reads", () => ({
     customerById: (...a: unknown[]) => customerById(...a),
+    businessTimezone: () => Promise.resolve("Asia/Kolkata"),
 }));
 jest.mock("../../invoices/pay-link-url", () => ({
     payLinkUrlFor: () => Promise.resolve("https://pay.example.com/l/abc"),
@@ -134,7 +144,9 @@ describe("the board actions", () => {
         const seen = await preview("send_payment_reminders", {
             invoice_ids: ["i1", "i2"],
         });
-        expect(seen?.name).toBe("2 people");
+        // Only those who get an email are counted, on the card and in its name.
+        expect(seen?.name).toBe("Asha Rao");
+        expect(seen?.fields.map((f) => !!f.skipped)).toEqual([false, true]);
         expect(seen?.fields.map((f) => f.new)).toEqual([
             "Email to asha@example.com",
             "Not sent: Reminded yesterday",
@@ -151,6 +163,37 @@ describe("the board actions", () => {
         ).rejects.toThrow(/None of these can be reminded/);
     });
 
+    it("reminders: a person with two bills is named once, never counted as two people", async () => {
+        const bill = (invoiceId: string, name: string, email: string) => ({
+            invoiceId,
+            way: "EMAIL",
+            name,
+            email,
+        });
+        const asha = ["Asha Rao", "asha@example.com"] as const;
+        const nameFor = async (invoices: ReturnType<typeof bill>[]) => {
+            deps.reminders.preview.mockResolvedValue({
+                invoices,
+                message: null,
+            });
+            return (
+                await preview("send_payment_reminders", {
+                    invoice_ids: invoices.map((i) => i.invoiceId),
+                })
+            )?.name;
+        };
+        expect(await nameFor([bill("i1", ...asha), bill("i2", ...asha)])).toBe(
+            "Asha Rao",
+        );
+        expect(
+            await nameFor([
+                bill("i1", ...asha),
+                bill("i2", ...asha),
+                bill("i3", "Sneha Iyer", "sneha@example.com"),
+            ]),
+        ).toBe("2 people");
+    });
+
     it("cancel: names the booking, and won't draft one already cancelled", async () => {
         const seen = await preview("cancel_booking", { booking_id: "bk1" });
         expect(seen).toMatchObject({ name: "Rahul Verma", targetId: "bk1" });
@@ -165,6 +208,70 @@ describe("the board actions", () => {
             preview("cancel_booking", { booking_id: "bk1" }),
         ).rejects.toThrow(/already cancelled/);
         expect(deps.bookings.cancelBooking).not.toHaveBeenCalled();
+    });
+
+    const cancelled = (over: Record<string, unknown>) => ({
+        id: "bk1",
+        contactId: "c1",
+        told: true,
+        money: { refund: null, kept: null },
+        ...over,
+    });
+    const cancelWords = async () => {
+        const done = await tool("cancel_booking").run(
+            { booking_id: "bk1" },
+            call,
+        );
+        const said = tool("cancel_booking").draft?.outcome?.(done.data, call);
+        // An AI app reads the same words the card does.
+        expect(done.text).toContain(said?.words);
+        return said?.words;
+    };
+
+    it("cancel: says the customer is told only when they are", async () => {
+        deps.bookings.cancelBooking.mockResolvedValue(cancelled({}));
+        contactReach.mockResolvedValue("EMAIL");
+        expect(await cancelWords()).toBe(
+            "Cancelled. An email is on its way to them.",
+        );
+        contactReach.mockResolvedValue("ON_SIGN_IN");
+        expect(await cancelWords()).toMatch(/when they sign in/);
+        // No email connected, no address, or they turned email off.
+        contactReach.mockResolvedValue("NONE");
+        expect(await cancelWords()).toMatch(/Saroh didn't tell them/);
+        // The cancel itself told nobody (a hold nobody paid for).
+        contactReach.mockResolvedValue("EMAIL");
+        deps.bookings.cancelBooking.mockResolvedValue(
+            cancelled({ told: false }),
+        );
+        expect(await cancelWords()).toMatch(/Saroh didn't tell them/);
+        // It is cancelled even when Saroh can't read who heard.
+        deps.bookings.cancelBooking.mockResolvedValue(cancelled({}));
+        contactReach.mockRejectedValue(new Error("down"));
+        expect(await cancelWords()).toMatch(/^Cancelled\. .*couldn't check/);
+        const card = tool("cancel_booking").draft;
+        expect(card?.note).not.toMatch(/customer is told/);
+    });
+
+    it("cancel: says what happened to the money", async () => {
+        contactReach.mockResolvedValue("EMAIL");
+        const money = (over: Record<string, unknown>) =>
+            deps.bookings.cancelBooking.mockResolvedValue(
+                cancelled({ money: { refund: null, kept: null, ...over } }),
+            );
+        const refund = (status: string) => ({
+            refund: { amountCents: 40000, currency: "INR", status },
+        });
+        money(refund("SENT"));
+        expect(await cancelWords()).toMatch(/being refunded/);
+        money(refund("CONFIRMING"));
+        expect(await cancelWords()).toMatch(/being confirmed/);
+        money(refund("REFUSED"));
+        expect(await cancelWords()).toMatch(/refund didn't go through/);
+        money({ kept: { amountCents: 40000, currency: "INR" } });
+        expect(await cancelWords()).toMatch(/paid is kept/);
+        money({ treatmentOrderId: "o1" });
+        expect(await cancelWords()).toMatch(/stays on the order/);
     });
 
     it("came or no-show: a no-show before the start is refused on the card", async () => {
@@ -385,5 +492,64 @@ describe("the board actions", () => {
             }),
         ).rejects.toThrow(/no membership plan by that name/);
         expect(deps.subscriptions.subscribe).not.toHaveBeenCalled();
+        expect(seen?.note).toMatch(/issued now/);
+        // The customer is not the membership: nothing to open until it's made.
+        expect(seen?.targetId).toBeFalsy();
+        // A start still ahead bills nothing yet.
+        const later = await preview("add_to_membership_plan", {
+            customer_id: "c1",
+            plan: "monthly care",
+            start_date: "2999-01-01",
+        });
+        expect(later?.note).toMatch(/when it starts/);
+        expect(later?.note).not.toMatch(/issued now/);
+        const past = await preview("add_to_membership_plan", {
+            customer_id: "c1",
+            plan: "monthly care",
+            start_date: "2020-01-01",
+        });
+        expect(past?.note).toMatch(/issued now/);
+    });
+
+    it("membership: what it says after is what happened, and it opens the membership", async () => {
+        db.subscriptionPlan.findMany.mockResolvedValue([
+            {
+                id: "p1",
+                name: "Monthly care",
+                price: "1500.00",
+                currency: "INR",
+                interval: "MONTH",
+            },
+        ]);
+        const add = async () => {
+            const done = await tool("add_to_membership_plan").run(
+                { customer_id: "c1", plan: "p1" },
+                call,
+            );
+            const draft = tool("add_to_membership_plan").draft;
+            const words = draft?.outcome?.(done.data, call).words;
+            expect(done.text).toContain(words);
+            expect(draft?.madeOf?.(done.data)).toBe("sub1");
+            return words;
+        };
+        deps.subscriptions.subscribe.mockResolvedValue({
+            id: "sub1",
+            contact: { id: "c1" },
+            startsAt: null,
+        });
+        noticeOn.mockResolvedValue(true);
+        contactReach.mockResolvedValue("EMAIL");
+        expect(await add()).toBe(
+            "Added. The first invoice is issued. An email is on its way to them.",
+        );
+        // Membership emails switched off, though they could be reached.
+        noticeOn.mockResolvedValue(false);
+        expect(await add()).toMatch(/Saroh didn't tell them/);
+        deps.subscriptions.subscribe.mockResolvedValue({
+            id: "sub1",
+            contact: { id: "c1" },
+            startsAt: "2999-01-01T00:00:00.000Z",
+        });
+        expect(await add()).toMatch(/first invoice is issued when it starts/);
     });
 });

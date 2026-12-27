@@ -1,6 +1,6 @@
 import { cache } from "react";
 
-import { rolledOutKeys } from "./rollout";
+import { rolledOutKeys, shownWhenUnknown } from "./rollout";
 import type { ModuleView } from "./schema";
 import { listModules } from "./service";
 
@@ -53,10 +53,13 @@ export type ModuleAccess =
  */
 export async function moduleAccess(moduleKey: string): Promise<ModuleAccess> {
     const modules = await modulesForRequest();
-    if (modules.length === 0) return { state: "unknown" };
+    if (modules.length === 0) {
+        return { state: shownWhenUnknown(moduleKey) ? "unknown" : "hidden" };
+    }
 
     const found = modules.find((m) => m.key === moduleKey);
-    if (!found) return { state: "unknown" };
+    // The API names every module it has: one it doesn't isn't there yet.
+    if (!found) return { state: "hidden" };
     if (
         found.readiness === "DISABLED" &&
         !rolledOutKeys(modules).has(found.key)

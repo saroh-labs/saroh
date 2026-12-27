@@ -549,7 +549,10 @@ describe("joining a batch and the batch job", () => {
         // They take it; pressing again books nothing twice.
         const taken = await member.take(next, batch.id);
         expect(taken.booked).toBeGreaterThanOrEqual(1);
-        expect(await member.take(next, batch.id)).toEqual({ booked: 0 });
+        expect(await member.take(next, batch.id)).toEqual({
+            booked: 0,
+            status: "ACTIVE",
+        });
         expect(
             (
                 await prisma.batchEnrollment.findUniqueOrThrow({

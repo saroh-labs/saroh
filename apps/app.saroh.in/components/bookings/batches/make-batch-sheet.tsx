@@ -8,7 +8,7 @@ import { Input } from "@saroh/ui/input";
 import { Notice } from "@saroh/ui/notice";
 import { OptionSelect } from "@saroh/ui/option-select";
 import { TimeSelect } from "@saroh/ui/time-select";
-import { showUndo } from "@saroh/ui/toast";
+import { showSuccess, showUndo } from "@saroh/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "@saroh/ui/toggle-group";
 import { Minus, Plus } from "lucide-react";
 import { useEffect, useId, useState } from "react";
@@ -24,9 +24,11 @@ import {
 } from "@/lib/batches/use-batches";
 import {
     DAY_CHIPS,
+    dayChangeWords,
     daysText,
     hhmm,
     minuteOf,
+    planIncludes,
     timeText,
     WEEK,
 } from "@/lib/batches/words";
@@ -120,7 +122,7 @@ export function MakeBatchSheet({
                 return;
             }
             onMade(batchId);
-            showUndo(`${body.name} saved.`, () => true, { quiet: true });
+            showSuccess(`${body.name} saved.`);
             return;
         }
         const r = await make.mutateAsync({
@@ -141,6 +143,8 @@ export function MakeBatchSheet({
     }
 
     const noDays = d.days.length === 0;
+    const changes =
+        batchId && !noDays ? dayChangeWords(start.days, d.days) : [];
     const firstDay = firstDate(d.days, view.timezone);
     const busyDays = check?.busy ?? [];
     return (
@@ -239,6 +243,9 @@ export function MakeBatchSheet({
                     ))}
                 </ToggleGroup>
             </Field>
+            {changes.length > 0 ? (
+                <Notice tone="info">{changes.join(" ")}</Notice>
+            ) : null}
             <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Time">
                     <TimeSelect
@@ -318,39 +325,42 @@ export function MakeBatchSheet({
                     hint="Unlimited ones too. Members of these join free."
                 >
                     <div className="divide-y divide-border rounded-lg border border-border">
-                        {view.plans.map((p) => (
-                            <CheckRow
-                                key={p.id}
-                                className="min-h-13 px-3 py-2"
-                                checked={
-                                    p.everyClass || d.planIds.includes(p.id)
-                                }
-                                disabled={p.everyClass}
-                                onChange={(on) =>
-                                    set({
-                                        planIds: on
-                                            ? [...d.planIds, p.id]
-                                            : d.planIds.filter(
-                                                  (x) => x !== p.id,
-                                              ),
-                                    })
-                                }
-                            >
-                                <span
-                                    className="block font-medium"
-                                    data-ph-mask=""
+                        {view.plans.map((p) => {
+                            const whole = planIncludes(p, d.serviceId);
+                            return (
+                                <CheckRow
+                                    key={p.id}
+                                    className="min-h-13 px-3 py-2"
+                                    checked={
+                                        whole !== null ||
+                                        d.planIds.includes(p.id)
+                                    }
+                                    disabled={whole !== null}
+                                    onChange={(on) =>
+                                        set({
+                                            planIds: on
+                                                ? [...d.planIds, p.id]
+                                                : d.planIds.filter(
+                                                      (x) => x !== p.id,
+                                                  ),
+                                        })
+                                    }
                                 >
-                                    {p.name}
-                                </span>
-                                <span className="block text-sm text-muted-foreground">
-                                    {p.everyClass
-                                        ? "Includes every class"
-                                        : p.classesPerMonth
-                                          ? `${p.classesPerMonth} classes a month`
-                                          : "Unlimited classes"}
-                                </span>
-                            </CheckRow>
-                        ))}
+                                    <span
+                                        className="block font-medium"
+                                        data-ph-mask=""
+                                    >
+                                        {p.name}
+                                    </span>
+                                    <span className="block text-sm text-muted-foreground">
+                                        {whole ??
+                                            (p.classesPerMonth
+                                                ? `${p.classesPerMonth} classes a month`
+                                                : "Unlimited classes")}
+                                    </span>
+                                </CheckRow>
+                            );
+                        })}
                     </div>
                 </Field>
             ) : null}

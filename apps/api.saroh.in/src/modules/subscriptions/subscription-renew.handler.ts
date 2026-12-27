@@ -118,11 +118,21 @@ export class SubscriptionRenewHandler {
                             },
                         },
                         // Ending bills nothing, so it goes ahead with Payments
-                        // off, and for a paused one set to end.
+                        // off, and for one paused until someone resumes it.
+                        // A pause with an end date gives its days back first.
                         {
                             currentPeriodEnd: { lte: now },
-                            status: { in: ["ACTIVE", "PAUSED"] },
                             cancelAtPeriodEnd: true,
+                            OR: [
+                                { status: "ACTIVE" },
+                                {
+                                    status: "PAUSED",
+                                    OR: [
+                                        { pausedUntil: null },
+                                        { pausedUntil: { lte: now } },
+                                    ],
+                                },
+                            ],
                         },
                         // A pause whose end date has come resumes (D8) —
                         // with Payments off too, which may refuse it once.
@@ -152,6 +162,14 @@ export class SubscriptionRenewHandler {
         if (seen.length > 0) {
             this.logger.log(`Subscription renewals: ${JSON.stringify(counts)}`);
         }
+        // A next period already paid (`renew-paid.ts`). Never stops the run.
+        try {
+            await this.extendPaid(now);
+        } catch (error) {
+            this.logger.error(
+                `Paid-ahead memberships failed before they finished: ${String(error)}`,
+            );
+        }
         // Renewals whose autopay charges "on the renewal date" (D13B) are
         // invoiced early. Never let it stop the run.
         try {
@@ -162,6 +180,51 @@ export class SubscriptionRenewHandler {
             );
         }
         return more;
+    }
+
+    /**
+     * Memberships whose next period is paid but whose end hasn't moved to
+     * match: the payment found the row locked, or came before 26 Dec 2026.
+     */
+    async extendPaid(now: Date): Promise<number> {
+        const due = await prisma.$queryRaw<
+            { id: string; organizationId: string }[]
+        >`
+            SELECT s.id, s."organizationId"
+            FROM "Invoice" i
+            JOIN "CustomerSubscription" s
+              ON s.id = i."subscriptionId"
+             AND s."currentPeriodEnd" = i."periodStart"
+            WHERE i.status = 'PAID'
+              AND i.kind = 'INVOICE'
+              AND i.source = 'SUBSCRIPTION'
+              AND i."periodStart" > ${now}
+              AND i."periodEnd" IS NOT NULL
+              AND s.status IN ('ACTIVE', 'PAUSED')
+              AND (s."pendingPlanId" IS NULL OR s."cancelAtPeriodEnd")
+              AND s."currentPeriodStart" < s."currentPeriodEnd"
+            ORDER BY s."currentPeriodEnd" ASC
+            LIMIT ${RENEW_BATCH * RENEW_ROUNDS}`;
+        let moved = 0;
+        for (const { id, organizationId } of due) {
+            try {
+                if (
+                    await this.subscriptions.extendPaidAhead(
+                        organizationId,
+                        id,
+                        now,
+                    )
+                ) {
+                    moved += 1;
+                }
+            } catch (error) {
+                this.logger.error(
+                    `Subscription ${id} did not move to its paid end: ${String(error)}`,
+                );
+            }
+        }
+        if (moved > 0) this.logger.log(`Paid-ahead memberships: ${moved}`);
+        return moved;
     }
 
     /**

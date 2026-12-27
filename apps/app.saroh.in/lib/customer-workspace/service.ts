@@ -62,9 +62,15 @@ export async function getContactTimeline(
     if (ask.before) q.set("before", ask.before);
     if (ask.kinds) q.set("kinds", ask.kinds);
     const tail = q.size > 0 ? `?${q.toString()}` : "";
-    return getJson<ContactTimeline>(
+    const read = await getJson<ContactTimeline>(
         `${base}/customers/${encodeURIComponent(contactId)}/timeline${tail}`,
     );
+    // An API from before the one feed answers in another shape: that is a
+    // failed read, not a customer with no history.
+    if (read && !Array.isArray(read.rows)) {
+        throw new Error("GET timeline failed: no rows");
+    }
+    return read;
 }
 
 /**

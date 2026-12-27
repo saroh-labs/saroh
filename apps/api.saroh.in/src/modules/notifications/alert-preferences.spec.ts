@@ -197,6 +197,7 @@ describe("alerts", () => {
                 "booking.request",
                 "booking.moved",
                 "booking.cancelled",
+                "booking.batch_join",
             ]);
         });
 

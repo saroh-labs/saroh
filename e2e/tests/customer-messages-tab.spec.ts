@@ -62,7 +62,7 @@ test.describe("Customer › Messages (WA14)", () => {
         await expect(panel).toContainText("Not asked");
 
         // The team records her yes to email offers, then takes it back.
-        const offers = panel.getByRole("switch").nth(2);
+        const offers = panel.getByRole("switch").last();
         await offers.click();
         await expect(panel).toContainText(/Yes · /);
         await expect(panel).toContainText("Set by your team.");

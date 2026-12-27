@@ -5,8 +5,9 @@ import type {
     RenderedTimetable,
     SiteLookId,
 } from "@saroh/block-contract";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ACCOUNT_TAB_HREF } from "../account/hrefs";
 import { Sheet, sheetAltButton, sheetButton } from "../account/sheet";
 import { DEFAULT_API_URL } from "../api-url";
 import {
@@ -16,8 +17,9 @@ import {
     said,
 } from "../blocks/look-front";
 import { lookPriceWords } from "../blocks/service-words";
-import { zoneName } from "../booking-flow/flow-helpers";
+import { newKey, zoneName } from "../booking-flow/flow-helpers";
 import type { OfferedCredit } from "../booking-flow/model";
+import { describeMinutes } from "../booking-flow/model";
 import { focusRing, quietFill } from "../booking-flow/styles";
 import { ordinal } from "../booking-flow/waitlist";
 import { clockValue } from "../lib/clock";
@@ -47,13 +49,17 @@ import {
     batchIcs,
     capWords,
     daysText,
+    daysThatFit,
     doneWords,
     firstClassOn,
     heldUntilWords,
     inFilter,
     isPublicBatches,
     joinLabel,
+    leaveWords,
+    leftWords,
     lengthText,
+    noClassOn,
     payRow,
     signedInPlan,
     startChoices,
@@ -85,10 +91,18 @@ type Load =
     | { kind: "ready"; data: PublicBatches }
     | { kind: "error" };
 
+/** Words about one batch. */
+interface Said {
+    id: string;
+    words: string;
+}
+
 type Standing =
     | { kind: "none" }
     | { kind: "loading" }
     | { kind: "ready"; data: MemberBatches }
+    /** Their session ended since the page was drawn. */
+    | { kind: "signed-out" }
     | { kind: "failed" };
 
 function button(
@@ -200,12 +214,16 @@ export function BatchesSection({
     const [standing, setStanding] = useState<Standing>(
         member ? { kind: "ready", data: member.batches } : { kind: "none" },
     );
-    const [taking, setTaking] = useState(false);
+    // Each names its batch, so another one opened says nothing of it.
+    const [taking, setTaking] = useState<string | null>(null);
+    const [takeProblem, setTakeProblem] = useState<Said | null>(null);
     // Leave (DEC-315): asked once in place, then done.
-    const [leaving, setLeaving] = useState<"ask" | "busy" | null>(null);
-    const [left, setLeft] = useState<string | null>(null);
-    const [leaveProblem, setLeaveProblem] = useState<string | null>(null);
-    const [takeProblem, setTakeProblem] = useState<string | null>(null);
+    const [leaving, setLeaving] = useState<{
+        id: string;
+        busy: boolean;
+    } | null>(null);
+    const [left, setLeft] = useState<Said | null>(null);
+    const [leaveProblem, setLeaveProblem] = useState<Said | null>(null);
     const who = signIn.customer;
     useEffect(() => {
         if (!actions || !who) return;
@@ -215,7 +233,9 @@ export function BatchesSection({
                 setStanding(
                     r.ok
                         ? { kind: "ready", data: r.value }
-                        : { kind: "failed" },
+                        : r.reason === "signed-out"
+                          ? { kind: "signed-out" }
+                          : { kind: "failed" },
                 );
         });
         return () => {
@@ -226,6 +246,12 @@ export function BatchesSection({
     const [filter, setFilter] = useState<BatchFilter>("all");
     const [openId, setOpenId] = useState<string | null>(null);
     const [sheet, setSheet] = useState<"week" | "one" | null>(null);
+    // Each opening starts afresh: never on the last one's "You're in."
+    const [opens, setOpens] = useState(0);
+    function openSheet(mode: "week" | "one") {
+        setOpens((n) => n + 1);
+        setSheet(mode);
+    }
     // A batch named in the address opens (sign-in comes back to it).
     useEffect(() => {
         const q = new URLSearchParams(window.location.search);
@@ -394,6 +420,18 @@ export function BatchesSection({
     const openIncluded = open ? membershipOf(open.id) : null;
     const openJoined = open ? (mine(open.id)?.joined ?? null) : null;
     const openHeld = open ? (mine(open.id)?.offeredUntil ?? null) : null;
+    const openLine = open ? (mine(open.id)?.position ?? null) : null;
+    // What they could give up: their place, their request, or their turn.
+    const openPlace =
+        openJoined?.status ?? (openLine !== null ? "WAITING" : null);
+    const openLeave =
+        open && openPlace ? leaveWords(openPlace, open.name) : null;
+    const openLeaving = leaving?.id === open?.id ? leaving : null;
+    // Already in it, asking, held or in line: nothing more to join.
+    const placeIn = (id: string) => {
+        const m = mine(id);
+        return Boolean(m?.joined ?? m?.offeredUntil ?? m?.position);
+    };
 
     function refresh() {
         void fetchBatches().then((n) => n.kind === "ready" && setLoad(n));
@@ -409,26 +447,31 @@ export function BatchesSection({
         }
     }
 
-    async function leaveBatch(batchId: string) {
-        if (!actions?.leave || leaving === "busy") return;
-        setLeaving("busy");
+    async function leaveBatch(batchId: string, zone: string) {
+        if (!actions?.leave || leaving?.busy) return;
+        const was = openPlace ?? "ACTIVE";
+        setLeaving({ id: batchId, busy: true });
         setLeaveProblem(null);
         const r = await actions.leave(batchId);
-        setLeaving(null);
+        // Another batch may be asked about by now.
+        setLeaving((l) => (l?.id === batchId ? null : l));
         if (r.ok) {
-            setLeft(r.value.keptUntil);
+            setLeft({
+                id: batchId,
+                words: leftWords(r.value.was ?? was, r.value.keptUntil, zone),
+            });
             refresh();
-        } else setLeaveProblem(r.message);
+        } else setLeaveProblem({ id: batchId, words: r.message });
     }
 
     async function takePlace(batchId: string) {
         if (!actions?.take || taking) return;
-        setTaking(true);
+        setTaking(batchId);
         setTakeProblem(null);
         const r = await actions.take(batchId);
-        setTaking(false);
+        setTaking(null);
         if (r.ok) refresh();
-        else setTakeProblem(r.message);
+        else setTakeProblem({ id: batchId, words: r.message });
     }
 
     const priceOf = (b: PublicBatch) =>
@@ -446,12 +489,16 @@ export function BatchesSection({
 
     const join = (b: PublicBatch) => {
         if (!actions) {
-            setSheet("one");
+            openSheet("one");
+            return;
+        }
+        if (placeIn(b.id)) {
+            show(b.id);
             return;
         }
         signIn.signedIn(() => {
             show(b.id, true);
-            setSheet("week");
+            openSheet("week");
         }, `the member signs in here and joins ${b.name}`);
     };
 
@@ -474,7 +521,7 @@ export function BatchesSection({
                         onOne: b.openForSingles
                             ? () => {
                                   show(b.id);
-                                  setSheet("one");
+                                  openSheet("one");
                               }
                             : null,
                         days: words.days?.(b.days) ?? daysText(b.days),
@@ -506,13 +553,15 @@ export function BatchesSection({
                                 )}
                                 onClick={() => join(b)}
                             >
-                                {b.full
-                                    ? "Join the waitlist"
-                                    : included
-                                      ? words.joinIncluded
-                                      : signedOut && actions
-                                        ? "Sign in to join"
-                                        : "Join this batch"}
+                                {placeIn(b.id)
+                                    ? "See your place"
+                                    : b.full
+                                      ? "Join the waitlist"
+                                      : included
+                                        ? words.joinIncluded
+                                        : signedOut && actions
+                                          ? "Sign in to join"
+                                          : "Join this batch"}
                             </button>
                         ),
                         one: b.openForSingles ? (
@@ -521,7 +570,7 @@ export function BatchesSection({
                                 className={cx(kit ?? IRON, "iw-one iw-ul")}
                                 onClick={() => {
                                     show(b.id);
-                                    setSheet("one");
+                                    openSheet("one");
                                 }}
                             >
                                 {words.bookOne}
@@ -579,7 +628,7 @@ export function BatchesSection({
                 <Letters days={open.days} />
                 <p className="text-site-body text-[15px]">
                     {openIncluded
-                        ? `Included in your ${openIncluded.name} membership`
+                        ? `Included in your ${openIncluded.name}${/\bmembership$/i.test(openIncluded.name.trim()) ? "" : " membership"}`
                         : signedOut && priceOf(open)
                           ? `${priceOf(open)} a class to drop in. Members join free: sign in first.`
                           : signedOut
@@ -588,29 +637,44 @@ export function BatchesSection({
                 </p>
                 {openJoined ? (
                     <p role="status" className="text-[15px] font-semibold">
-                        You&apos;re in: {daysText(openJoined.days)}.
+                        {openJoined.status === "PENDING"
+                            ? `You asked to join: ${daysText(openJoined.days)}. No class is booked until ${actions?.businessName ?? "the business"} says yes.`
+                            : openJoined.days.length === 0
+                              ? "The days you joined for no longer run, so no new class is booked."
+                              : `You're in: ${daysText(openJoined.days)}.`}
                     </p>
-                ) : left ? (
+                ) : openLine !== null ? (
+                    <div role="status" className="grid gap-1 text-[15px]">
+                        <p className="font-semibold">
+                            {`You're on the waitlist, ${ordinal(openLine)} in line.`}
+                        </p>
+                        <p className="text-site-body">{waitlistWords(open)}</p>
+                    </div>
+                ) : left?.id === open.id && !openHeld ? (
                     <p role="status" className="text-[15px] font-semibold">
-                        You&apos;ve left this batch. Your classes until{" "}
-                        {new Intl.DateTimeFormat("en-GB", {
-                            weekday: "short",
-                            day: "numeric",
-                            month: "short",
-                            timeZone: data.timezone,
-                        }).format(new Date(left))}{" "}
-                        stay booked.
+                        {left.words}
                     </p>
                 ) : null}
-                {openJoined && leaving !== null ? (
+                {openJoined?.needsCredit ? (
                     <p className="text-site-body text-[15px]">
-                        Leave {open.name}? This week&apos;s classes stay booked;
-                        the ones after are cancelled.
+                        The membership or pack you joined with has ended, so no
+                        new class is booked.{" "}
+                        <a
+                            href={ACCOUNT_TAB_HREF.plan}
+                            className="text-site-fg font-semibold underline underline-offset-4"
+                        >
+                            See your plan
+                        </a>
                     </p>
                 ) : null}
-                {leaveProblem ? (
+                {openLeave && openLeaving ? (
+                    <p className="text-site-body text-[15px]">
+                        {openLeave.ask}
+                    </p>
+                ) : null}
+                {leaveProblem?.id === open.id ? (
                     <p role="alert" className="text-[15px] font-semibold">
-                        {leaveProblem}
+                        {leaveProblem.words}
                     </p>
                 ) : null}
                 {openHeld ? (
@@ -620,12 +684,14 @@ export function BatchesSection({
                             {heldUntilWords(openHeld, data.timezone)}.
                         </p>
                         <p className="text-site-body">
-                            Take it and your classes are booked. If you
-                            don&apos;t, it goes to the next person.
+                            {open.approval
+                                ? "Take it and the business says yes or no."
+                                : "Take it and your classes are booked."}{" "}
+                            If you don&apos;t, it goes to the next person.
                         </p>
-                        {takeProblem ? (
+                        {takeProblem?.id === open.id ? (
                             <p role="alert" className="font-semibold">
-                                {takeProblem}
+                                {takeProblem.words}
                             </p>
                         ) : null}
                     </div>
@@ -635,44 +701,50 @@ export function BatchesSection({
                         <button
                             type="button"
                             className={button(look, "fill")}
-                            aria-disabled={taking}
+                            aria-disabled={taking !== null}
                             onClick={() => void takePlace(open.id)}
                         >
-                            {taking ? "Taking your place…" : "Take my place"}
+                            {taking === open.id
+                                ? "Taking your place…"
+                                : "Take my place"}
                         </button>
                     ) : null}
-                    {openJoined && actions?.leave ? (
-                        leaving === null ? (
+                    {openLeave && actions?.leave ? (
+                        !openLeaving ? (
                             <button
                                 type="button"
                                 className={button(look, "outline")}
-                                onClick={() => setLeaving("ask")}
+                                onClick={() =>
+                                    setLeaving({ id: open.id, busy: false })
+                                }
                             >
-                                Leave this batch
+                                {openLeave.leave}
                             </button>
                         ) : (
                             <>
                                 <button
                                     type="button"
                                     className={button(look, "fill")}
-                                    aria-disabled={leaving === "busy"}
-                                    onClick={() => void leaveBatch(open.id)}
+                                    aria-disabled={openLeaving.busy}
+                                    onClick={() =>
+                                        void leaveBatch(open.id, data.timezone)
+                                    }
                                 >
-                                    {leaving === "busy"
+                                    {openLeaving.busy
                                         ? "Leaving…"
-                                        : "Yes, leave"}
+                                        : openLeave.yes}
                                 </button>
                                 <button
                                     type="button"
                                     className={button(look, "outline")}
                                     onClick={() => setLeaving(null)}
                                 >
-                                    Keep my place
+                                    {openLeave.keep}
                                 </button>
                             </>
                         )
                     ) : null}
-                    {openJoined || openHeld ? null : (
+                    {placeIn(open.id) ? null : (
                         <button
                             type="button"
                             className={button(look, "fill")}
@@ -689,7 +761,7 @@ export function BatchesSection({
                         <button
                             type="button"
                             className={button(look, "outline")}
-                            onClick={() => setSheet("one")}
+                            onClick={() => openSheet("one")}
                         >
                             Book one class
                         </button>
@@ -858,6 +930,7 @@ export function BatchesSection({
             {body}
             {open ? (
                 <JoinSheet
+                    key={`${open.id}-${opens}`}
                     mode={sheet}
                     onMode={setSheet}
                     onClose={() => {
@@ -872,6 +945,19 @@ export function BatchesSection({
                     bookHref={bookHref}
                     now={pinned}
                     onJoined={refresh}
+                    onSignIn={(mode, again) => {
+                        setSheet(null);
+                        const back = () => {
+                            show(open.id, mode === "week");
+                            openSheet(mode);
+                        };
+                        if (again) signIn.signInAgain(back);
+                        else
+                            signIn.signedIn(
+                                back,
+                                `the member signs in here and joins ${open.name}`,
+                            );
+                    }}
                 />
             ) : null}
         </>,
@@ -890,7 +976,34 @@ type Phase =
           days: number[];
           startsOn: string;
       }
-    | { kind: "booked"; line: string };
+    | { kind: "booked"; line: string; asked: boolean };
+
+/** What the signed-in member could pay one picked class with. */
+interface OneCredit {
+    startAt: string;
+    credit: OfferedCredit | null | "checking";
+}
+
+/** The one credit a picked class would be paid with. */
+function CreditRow({ credit }: { credit: OfferedCredit }) {
+    const row = payRow(credit);
+    return (
+        <div className="mt-4 text-[15px]">
+            <p className="text-[14px] font-semibold">Pays with</p>
+            <div className="border-site-border mt-2 flex min-h-[52px] items-center justify-between gap-3 rounded-[var(--site-radius)] border px-3">
+                <span>
+                    <strong className="block">{row.name}</strong>
+                    <span className="text-site-body text-[13px]">
+                        {row.sub}
+                    </span>
+                </span>
+                <span className="text-[13px] font-semibold">
+                    {credit.kind === "PACK" ? "1 class" : row.tag}
+                </span>
+            </div>
+        </div>
+    );
+}
 
 function JoinSheet({
     mode,
@@ -904,6 +1017,7 @@ function JoinSheet({
     bookHref,
     now: pinned,
     onJoined,
+    onSignIn,
 }: {
     mode: "week" | "one" | null;
     onMode: (m: "week" | "one") => void;
@@ -916,6 +1030,8 @@ function JoinSheet({
     bookHref: string;
     now?: Date;
     onJoined: () => void;
+    /** Sign in, then come back to this sheet; `again` when the session ended. */
+    onSignIn: (mode: "week" | "one", again: boolean) => void;
 }) {
     const zone = data.timezone;
     const now = pinned ?? new Date();
@@ -924,6 +1040,9 @@ function JoinSheet({
     const [startsOn, setStartsOn] = useState(starts[0].date);
     const [payIndex, setPayIndex] = useState(0);
     const [one, setOne] = useState<string | null>(null);
+    const [oneCredit, setOneCredit] = useState<OneCredit | null>(null);
+    // One key per attempt, kept so a retry never books twice.
+    const attempt = useRef<{ startAt: string; key: string } | null>(null);
     const [phase, setPhase] = useState<Phase>({ kind: "form" });
     const mine =
         standing.kind === "ready"
@@ -933,7 +1052,6 @@ function JoinSheet({
     const pays = mine?.pays ?? [];
     const pay: OfferedCredit | null = pays.at(payIndex) ?? pays.at(0) ?? null;
     const allowance = pay?.kind === "MEMBERSHIP" ? pay.allowance : null;
-    const membership = pays.find((p) => p.kind === "MEMBERSHIP") ?? null;
     const singles = batch.singles.filter((s) => s.placesLeft > 0);
     const lead = [timeText(batch.startMinute), batch.staffName]
         .filter(Boolean)
@@ -957,6 +1075,8 @@ function JoinSheet({
             onJoined();
         } else if (r.reason === "batch-full") {
             setPhase({ kind: "taken" });
+        } else if (r.reason === "signed-out") {
+            onSignIn("week", true);
         } else {
             setPhase({
                 kind: "failed",
@@ -977,49 +1097,84 @@ function JoinSheet({
             date: s.date,
             time,
         });
-        const credit =
-            actions && signedIn
-                ? await actions.credit({
-                      serviceId: batch.serviceId,
-                      startAt: s.startAt,
-                  })
-                : null;
-        const offered = credit?.ok ? credit.value.credit : null;
         if (!actions || !offered) {
-            // Paid now, or by someone signed out: the booking page takes it.
+            // Paid there, or by someone signed out: the booking page takes it.
             window.location.assign(link);
             return;
         }
         setPhase({ kind: "joining" });
+        if (attempt.current?.startAt !== s.startAt) {
+            attempt.current = { startAt: s.startAt, key: newKey() };
+        }
         const r = await actions.book({
             serviceId: batch.serviceId,
             startAt: s.startAt,
-            idempotencyKey: `batch-one-${batch.id}-${s.startAt}`.replace(
-                /[^A-Za-z0-9_-]/g,
-                "",
-            ),
+            idempotencyKey: attempt.current.key,
             pay: "CREDIT",
             ...(offered.kind === "PACK"
                 ? { packPurchaseId: offered.id }
                 : { subscriptionId: offered.id }),
         });
-        if (r.ok) {
+        // Refused or done: the next press is a new attempt.
+        if (r.ok || (r.status >= 400 && r.status < 500)) attempt.current = null;
+        const state = r.ok ? r.value.state : null;
+        if (state === "CONFIRMED" || state === "REQUESTED") {
             setPhase({
                 kind: "booked",
                 line: `${batch.name}, ${dayLabel(s.date)}, ${timeText(batch.startMinute)}.`,
+                asked: state === "REQUESTED",
             });
             onJoined();
+        } else if (!r.ok && r.reason === "signed-out") {
+            onSignIn("one", true);
         } else {
-            setPhase({ kind: "failed", message: r.message });
+            setPhase({
+                kind: "failed",
+                message: r.ok
+                    ? "That class wasn't booked. Try again."
+                    : r.message,
+            });
         }
     }
+
+    function pickOne(startAt: string) {
+        setOne(startAt);
+        setPhase({ kind: "form" });
+        if (!actions || !signedIn) return;
+        setOneCredit({ startAt, credit: "checking" });
+        const found = (credit: OfferedCredit | null) =>
+            setOneCredit((was) =>
+                was?.startAt === startAt ? { startAt, credit } : was,
+            );
+        // Unread, the booking page asks again before anything is paid.
+        actions.credit({ serviceId: batch.serviceId, startAt }).then(
+            (r) => found(r.ok ? r.value.credit : null),
+            () => found(null),
+        );
+    }
+    const checking = oneCredit?.credit === "checking";
+    const offered =
+        oneCredit && oneCredit.credit !== "checking" ? oneCredit.credit : null;
 
     const toggle = (d: number) =>
         setDays((was) =>
             was.includes(d) ? was.filter((x) => x !== d) : [...was, d],
         );
-    const label = joinLabel(days, startsOn, allowance);
-    const cap = capWords(days.length, allowance);
+    const label = joinLabel(days, startsOn, allowance, batch.pickDays);
+    const cap = capWords(days.length, allowance, batch.pickDays);
+    const dropIn = (words: string) =>
+        batch.openForSingles ? (
+            <button
+                type="button"
+                className={sheetAltButton}
+                onClick={() => {
+                    setPhase({ kind: "form" });
+                    onMode("one");
+                }}
+            >
+                {words}
+            </button>
+        ) : null;
 
     const segment = (m: "week" | "one", text: string) => (
         <button
@@ -1083,6 +1238,8 @@ function JoinSheet({
             pay: phase.pay,
             businessName: actions?.businessName ?? "The business",
             zone,
+            reminds: data.remindsDayBefore,
+            emailed: Boolean(actions?.customer?.email),
             now,
         });
         const addToCalendar = () => {
@@ -1097,11 +1254,12 @@ function JoinSheet({
                     startMinute: batch.startMinute,
                     zone,
                     now,
-                    full: phase.joined.full,
+                    full: noClassOn(phase.joined),
                 }),
                 startMinute: batch.startMinute,
                 durationMinutes: batch.durationMinutes,
                 zone,
+                skip: noClassOn(phase.joined),
             });
             const url = URL.createObjectURL(
                 new Blob([ics], { type: "text/calendar;charset=utf-8" }),
@@ -1134,7 +1292,11 @@ function JoinSheet({
                 </div>
             ) : (
                 <div role="status" className="mt-4 grid gap-2 text-[15px]">
-                    <p className="text-[22px] font-semibold">You&apos;re in.</p>
+                    <p className="text-[22px] font-semibold">
+                        {phase.joined.status === "PENDING"
+                            ? "Your request is sent."
+                            : "You're in."}
+                    </p>
                     <p>{words.line}</p>
                     <p className="text-site-body">{words.sub}</p>
                     {phase.joined.status === "ACTIVE" ? (
@@ -1158,8 +1320,16 @@ function JoinSheet({
     } else if (phase.kind === "booked") {
         content = (
             <div role="status" className="mt-4 grid gap-2 text-[15px]">
-                <p className="text-[22px] font-semibold">Booked.</p>
+                <p className="text-[22px] font-semibold">
+                    {phase.asked ? "Your request is sent." : "Booked."}
+                </p>
                 <p>{phase.line}</p>
+                {phase.asked ? (
+                    <p className="text-site-body">
+                        {actions?.businessName ?? "The business"} will say yes
+                        or no.
+                    </p>
+                ) : null}
                 <button
                     type="button"
                     className={sheetButton(false)}
@@ -1173,8 +1343,11 @@ function JoinSheet({
         content = (
             <div role="alert" className="mt-4 grid gap-2 text-[15px]">
                 <p>
-                    Someone just took the last place. You can join the waitlist,
-                    or book the days that still have room.
+                    Someone just took the last place. You can join the waitlist
+                    {batch.openForSingles
+                        ? ", or book the days that still have room"
+                        : ""}
+                    .
                 </p>
                 <button
                     type="button"
@@ -1183,13 +1356,7 @@ function JoinSheet({
                 >
                     Join the waitlist
                 </button>
-                <button
-                    type="button"
-                    className={sheetAltButton}
-                    onClick={() => onMode("one")}
-                >
-                    Book one class
-                </button>
+                {dropIn("Book one class")}
             </div>
         );
     } else if (mode === "one") {
@@ -1216,7 +1383,7 @@ function JoinSheet({
                                     key={x.startAt}
                                     type="button"
                                     aria-pressed={one === x.startAt}
-                                    onClick={() => setOne(x.startAt)}
+                                    onClick={() => pickOne(x.startAt)}
                                     className={cn(
                                         "border-site-border min-h-[56px] cursor-pointer rounded-[var(--site-radius)] border px-3 text-left",
                                         focusRing,
@@ -1235,21 +1402,30 @@ function JoinSheet({
                         </div>
                     )}
                 </fieldset>
-                {membership ? (
-                    payRows([membership])
-                ) : (
+                {checking ? (
+                    <p
+                        role="status"
+                        className="text-site-body mt-4 text-[15px]"
+                    >
+                        Checking what you can pay with…
+                    </p>
+                ) : offered ? (
+                    <CreditRow credit={offered} />
+                ) : signedIn && !oneCredit ? null : (
                     <p className="border-site-border mt-4 rounded-[var(--site-radius)] border p-3 text-[15px]">
                         <strong className="block">Pay for this class</strong>
                         <span className="text-site-body text-[13px]">
-                            {price
-                                ? `${price}, paid online now`
-                                : "Paid online on the next step"}
+                            {price ? `${price}. ` : ""}The next step shows how
+                            to pay.
                         </span>
                     </p>
                 )}
-                <p className="text-site-body mt-3 text-[13px]">
-                    Free to cancel until {data.skipHours} hours before.
-                </p>
+                {/* The business's own rule for one class; no rule, no promise. */}
+                {data.freeCancelHours != null ? (
+                    <p className="text-site-body mt-3 text-[13px]">
+                        {`Free to cancel until ${describeMinutes(data.freeCancelHours * 60)} before the start.`}
+                    </p>
+                ) : null}
                 {phase.kind === "failed" ? (
                     <p role="alert" className="mt-3 text-[14px] font-semibold">
                         {phase.message}
@@ -1257,10 +1433,15 @@ function JoinSheet({
                 ) : null}
                 <button
                     type="button"
-                    className={sheetButton(!s || phase.kind === "joining")}
-                    aria-disabled={!s || phase.kind === "joining"}
+                    className={sheetButton(
+                        !s || checking || phase.kind === "joining",
+                    )}
+                    aria-disabled={!s || checking || phase.kind === "joining"}
                     onClick={() =>
-                        s && phase.kind !== "joining" && void bookOne()
+                        s &&
+                        !checking &&
+                        phase.kind !== "joining" &&
+                        void bookOne()
                     }
                 >
                     {s
@@ -1269,12 +1450,23 @@ function JoinSheet({
                 </button>
             </>
         );
-    } else if (!signedIn) {
+    } else if (!signedIn || standing.kind === "signed-out") {
         content = (
-            <p className="text-site-body mt-4 text-[15px]">
-                Members join with their membership. Sign in first, or book one
-                class.
-            </p>
+            <div className="mt-4 grid gap-2 text-[15px]">
+                <p className="text-site-body">
+                    Members join with their membership. Sign in first
+                    {batch.openForSingles ? ", or book one class" : ""}.
+                </p>
+                {actions ? (
+                    <button
+                        type="button"
+                        className={sheetButton(false)}
+                        onClick={() => onSignIn("week", signedIn)}
+                    >
+                        Sign in
+                    </button>
+                ) : null}
+            </div>
         );
     } else if (standing.kind === "loading" || standing.kind === "none") {
         content = (
@@ -1293,6 +1485,31 @@ function JoinSheet({
                 again.
             </p>
         );
+    } else if (
+        mine &&
+        (mine.joined || mine.offeredUntil || mine.position !== null)
+    ) {
+        // Back from signing in, or the address: nothing more to join.
+        content = (
+            <div className="mt-4 grid gap-2 text-[15px]">
+                <p className="text-[19px] font-semibold">
+                    {mine.joined
+                        ? mine.joined.status === "PENDING"
+                            ? "You've already asked to join"
+                            : "You're already in this batch"
+                        : mine.offeredUntil
+                          ? "A place is held for you"
+                          : `You're on the waitlist, ${ordinal(mine.position ?? 1)} in line`}
+                </p>
+                <button
+                    type="button"
+                    className={sheetButton(false)}
+                    onClick={onClose}
+                >
+                    Back to the batch
+                </button>
+            </div>
+        );
     } else if (pays.length === 0 && standing.data.ended) {
         const ended = standing.data.ended;
         content = (
@@ -1305,23 +1522,18 @@ function JoinSheet({
                     Your membership has ended
                 </p>
                 <p className="text-site-body">
-                    Renew it to join this batch, or drop in for one class.
+                    Renew it to join this batch
+                    {batch.openForSingles ? ", or drop in for one class" : ""}.
                 </p>
                 <a
-                    href={actions?.membershipsHref ?? "/"}
+                    href={ACCOUNT_TAB_HREF.plan}
                     className={
                         sheetButton(false) + " text-center leading-[52px]"
                     }
                 >
                     Renew my membership
                 </a>
-                <button
-                    type="button"
-                    className={sheetAltButton}
-                    onClick={() => onMode("one")}
-                >
-                    Drop in for one class
-                </button>
+                {dropIn("Drop in for one class")}
             </div>
         );
     } else if (pays.length === 0) {
@@ -1331,8 +1543,8 @@ function JoinSheet({
                     Batches are for members
                 </p>
                 <p className="text-site-body">
-                    Pick a membership that includes {batch.name}, or drop in
-                    once.
+                    Pick a membership that includes {batch.name}
+                    {batch.openForSingles ? ", or drop in once" : ""}.
                 </p>
                 <ul className="grid gap-2">
                     {standing.data.plans.map((p) => (
@@ -1357,13 +1569,7 @@ function JoinSheet({
                 >
                     See memberships
                 </a>
-                <button
-                    type="button"
-                    className={sheetAltButton}
-                    onClick={() => onMode("one")}
-                >
-                    Drop in for one class
-                </button>
+                {dropIn("Drop in for one class")}
             </div>
         );
     } else if (batch.full) {
@@ -1392,13 +1598,7 @@ function JoinSheet({
                 >
                     Join the waitlist
                 </button>
-                <button
-                    type="button"
-                    className={sheetAltButton}
-                    onClick={() => onMode("one")}
-                >
-                    Book one class instead
-                </button>
+                {dropIn("Book one class instead")}
             </div>
         );
     } else {
@@ -1481,7 +1681,7 @@ function JoinSheet({
                 ) : null}
                 <p className="text-site-body mt-3 text-[13px]">
                     Skip any day free until {data.skipHours} hours before. Leave
-                    the batch any time from My classes.
+                    the batch any time from this page.
                 </p>
                 {phase.kind === "failed" ? (
                     <p role="alert" className="mt-3 text-[14px] font-semibold">
@@ -1502,6 +1702,21 @@ function JoinSheet({
                 >
                     {label.label}
                 </button>
+                {cap?.over &&
+                (!batch.pickDays || daysThatFit(allowance ?? 0) === 0) ? (
+                    <>
+                        {dropIn("Book one class instead")}
+                        <a
+                            href={actions?.membershipsHref ?? "/"}
+                            className={cn(
+                                sheetAltButton,
+                                "inline-flex items-center justify-center",
+                            )}
+                        >
+                            See other memberships
+                        </a>
+                    </>
+                ) : null}
             </>
         );
     }
@@ -1521,7 +1736,9 @@ function JoinSheet({
                     )}
                 >
                     {segment("week", "Every week")}
-                    {segment("one", "Just one class")}
+                    {batch.openForSingles || !actions
+                        ? segment("one", "Just one class")
+                        : null}
                 </div>
             )}
             {content}

@@ -408,6 +408,7 @@ describe("what each person sees of the inbox (F14)", () => {
                 "booking.request",
                 "booking.moved",
                 "booking.cancelled",
+                "booking.batch_join",
                 "payment.failed",
                 "provider.attention",
                 "provider.back",

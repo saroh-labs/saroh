@@ -124,7 +124,16 @@ describe("Bookings › Reminders (DEC-314)", () => {
         expect(renderToStaticMarkup(<RemindersScreen />)).not.toContain(
             "Emails to change them",
         );
+        // Where the switches are while Emails isn't offered.
+        expect(renderToStaticMarkup(<RemindersScreen />)).toContain(
+            'href="/settings/integrations"',
+        );
+        // Not read yet, or couldn't be: Emails is never named.
         emails = null;
+        const unread = renderToStaticMarkup(<RemindersScreen />);
+        expect(unread).toContain('href="/settings/integrations"');
+        expect(unread).not.toContain('href="/emails"');
+        expect(unread).not.toContain("Turn on or off in Emails");
     });
 
     it("says nothing about WhatsApp until Messages is offered, unless a reminder goes there", () => {

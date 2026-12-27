@@ -563,6 +563,7 @@ describe("the account's allow-list", () => {
             currency: "INR",
             interval: "MONTH",
             currentPeriodEnd: new Date("2026-10-18T00:00:00Z"),
+            paidUpTo: new Date("2026-10-18T00:00:00Z"),
             cancelAtPeriodEnd: false,
             pausedUntil: null,
             timezone: "Asia/Kolkata",
@@ -583,6 +584,7 @@ describe("the account's allow-list", () => {
             renewsAt: "2026-10-18T00:00:00.000Z",
             pausedUntil: null,
             endsAt: null,
+            paidUpTo: "2026-10-18T00:00:00.000Z",
         });
         expect(leaks(view)).toEqual([]);
         expect(
@@ -706,6 +708,7 @@ describe("the account's allow-list", () => {
             interval: "MONTH",
             timezone: "Asia/Kolkata",
             currentPeriodEnd: new Date("2026-10-17T18:30:00Z"),
+            paidUpTo: new Date("2026-10-17T18:30:00Z"),
             cancelAtPeriodEnd: false,
             pausedUntil: null,
             plan: { name: "Unlimited", ...noisy },
@@ -747,6 +750,7 @@ describe("the account's allow-list", () => {
                 renewsAt: "2026-10-17T18:30:00.000Z",
                 pausedUntil: null,
                 endsAt: null,
+                paidUpTo: "2026-10-17T18:30:00.000Z",
                 classes: {
                     perMonth: 8,
                     left: 5,
@@ -832,13 +836,24 @@ describe("the account's allow-list", () => {
                 "Resumed. Your plan starts again today and renews on 26 Oct 2026.",
             );
             expect(planMessages.cancelled("scheduled", day, tz)).toBe(
-                "Cancelled. You keep it until 26 Oct 2026, and nothing more is charged.",
+                "Cancelled. You keep it until 26 Oct 2026. Nothing more is charged.",
             );
             expect(planMessages.cancelled("already", day, tz)).toBe(
                 "Your plan is already set to end on 26 Oct 2026. Nothing more is charged.",
             );
             expect(planMessages.cancelled("now", day, tz)).toBe(
                 "Cancelled. Nothing more is charged.",
+            );
+            // Set to end: it has no next payment.
+            expect(planMessages.resumed(false, day, tz, true)).toBe(
+                "Resumed. Your plan ends on 26 Oct 2026.",
+            );
+            // An autopay debit on its way is never called nothing.
+            expect(planMessages.paused(day, tz, true)).toBe(
+                "Paused until 26 Oct 2026. The autopay payment already on its way will still be taken; nothing else is charged till then.",
+            );
+            expect(planMessages.cancelled("scheduled", day, tz, true)).toBe(
+                "Cancelled. You keep it until 26 Oct 2026. The autopay payment already on its way will still be taken, and nothing after it.",
             );
         });
     });

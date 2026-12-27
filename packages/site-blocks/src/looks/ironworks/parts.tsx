@@ -91,6 +91,17 @@ export function said(value: unknown): string | null {
     return t === "" ? null : t;
 }
 
+/**
+ * How far an opening headline is too long for the board's size on a phone:
+ * "m" for a word such as "Strength", "l" for a longer word or line.
+ */
+export function headlineLength(heading: string): "m" | "l" | undefined {
+    const words = heading.split(/[\s*.,;:!?]+/);
+    const longest = Math.max(...words.map((w) => w.length));
+    if (longest >= 10 || heading.length > 40) return "l";
+    return longest >= 8 ? "m" : undefined;
+}
+
 /** A gym look's mark: the shared frame at the boards' 2px stroke. */
 function Svg({
     size,

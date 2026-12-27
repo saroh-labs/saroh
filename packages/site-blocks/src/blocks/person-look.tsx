@@ -1,6 +1,7 @@
 import type { LookId, RenderedPerson } from "@saroh/block-contract";
 
 import { withElement } from "../element-theme";
+import { Emphasised } from "../lib/emphasis";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import {
@@ -164,7 +165,7 @@ export default function LookTeam({
                             look === "quiet" && "min-[700px]:text-center",
                         )}
                     >
-                        {title}
+                        <Emphasised text={title} />
                     </Title>
                 ) : null}
                 {look === "folio" && rows ? (

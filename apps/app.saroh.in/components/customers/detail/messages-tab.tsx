@@ -45,6 +45,7 @@ export function MessagesTab({
     timeZone,
     now,
     canSeeConsents = false,
+    whatsAppOn = false,
     onAddPhone,
 }: {
     contactId: string;
@@ -54,6 +55,8 @@ export function MessagesTab({
     now: Date;
     /** `consent:read`: "How <name> hears from you" beside the messages. */
     canSeeConsents?: boolean;
+    /** The Messages module is on. */
+    whatsAppOn?: boolean;
     /** Edit details, for a customer with no phone (`contact:write`). */
     onAddPhone?: () => void;
 }) {
@@ -181,6 +184,7 @@ export function MessagesTab({
                     timeZone={timeZone}
                     now={now}
                     onAddPhone={onAddPhone}
+                    whatsAppOn={whatsAppOn}
                 />
             ) : null}
         </div>

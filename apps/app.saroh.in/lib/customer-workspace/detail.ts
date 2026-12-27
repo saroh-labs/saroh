@@ -120,6 +120,8 @@ export interface DetailSubscription {
     cancelAtPeriodEnd: boolean;
     pausedAt: string | null;
     cancelledAt: string | null;
+    /** Classes with no monthly limit: all, or the ones chosen on the plan. */
+    unlimitedClasses?: "ALL" | "CHOSEN" | null;
 }
 
 export interface DetailInvoice {
@@ -133,6 +135,8 @@ export interface DetailInvoice {
     orderNumber: string | null;
     planName: string | null;
     total: string;
+    /** What is still to pay on it; absent from an older API. */
+    leftToPay?: string;
     currency: string;
     issuedAt: string | null;
     dueAt: string | null;

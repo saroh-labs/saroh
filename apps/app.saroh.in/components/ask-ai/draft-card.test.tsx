@@ -160,7 +160,7 @@ describe("an edit", () => {
 
     it("a confirmed edit read back after its day has no Undo", () => {
         render(
-            { ...EDIT, status: "confirmed" },
+            { ...EDIT, status: "confirmed", canUndo: true },
             new Date("2026-11-15T10:00:00Z"),
         );
         expect(text()).toContain("Done · Haircut");
@@ -178,6 +178,65 @@ describe("draft states, as stored (DEC-308)", () => {
         values: [],
         canRetry: false,
         ...over,
+    });
+
+    it("read back: Undo only where the API says there is one", () => {
+        const card: AskAiDraftCard = {
+            ...EDIT,
+            tool: "cancel_booking",
+            kind: "booking",
+            status: "confirmed",
+        };
+        render(card);
+        expect(button("Undo")).toBeUndefined();
+        act(() =>
+            root.render(
+                <DraftCard
+                    key="b"
+                    card={{ ...card, canUndo: true }}
+                    now={() => new Date("2026-11-14T10:00:00Z")}
+                />,
+            ),
+        );
+        expect(button("Undo")).toBeTruthy();
+    });
+
+    it("an Undo that was refused keeps the receipt and says why", async () => {
+        const card: AskAiDraftCard = {
+            ...EDIT,
+            status: "confirmed",
+            canUndo: true,
+        };
+        actions.undoDraft.mockResolvedValue(
+            result(card, {
+                outcome: "refused",
+                words: "It has changed since, so Saroh won't undo it.",
+                canUndo: false,
+            }),
+        );
+        render(card);
+        act(() => button("Undo")?.click());
+        await settle();
+        expect(text()).toContain("Done · Haircut");
+        expect(host.querySelector('[role="alert"]')?.textContent).toContain(
+            "It has changed since",
+        );
+        expect(text()).not.toContain("Not changed yet");
+        expect(button("Undo")).toBeUndefined();
+    });
+
+    it("an added membership opens that membership", () => {
+        render({
+            ...CREATE,
+            tool: "add_to_membership_plan",
+            kind: "membership",
+            status: "confirmed",
+            missing: [],
+            targetId: "sub_1",
+        });
+        expect(link("Open it")?.getAttribute("href")).toBe(
+            "/billing/subscriptions/sub_1",
+        );
     });
 
     it("while Confirm runs: Saving, every button off", async () => {

@@ -4,7 +4,7 @@
  * once with New working; the greeting, the date line and the work below
  * are Home's loader shapes until Home is read, then Home in their place.
  */
-import { act } from "react";
+import { act, useContext } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -16,11 +16,25 @@ vi.mock("@/lib/api/http", () => ({}));
 vi.mock("@/components/ask-ai/ask-ai-page", () => ({ AskAiPageIs: () => null }));
 // The parts are props-in and tested on their own.
 vi.mock("@/components/home/dashboard/home-dashboard", () => ({
-    HomeDashboard: () => <p>the dashboard</p>,
+    HomeDashboard: function Dashboard() {
+        const marks = useContext(HomeMarksContext);
+        return (
+            <button
+                type="button"
+                onClick={() =>
+                    marks?.setSnoozed("a", "2099-01-01T00:30:00.000Z")
+                }
+            >
+                the dashboard
+            </button>
+        );
+    },
 }));
 
 import { HomeContainer } from "@/components/home/home-container";
+import { HomeMarksContext } from "@/components/home/needs-you/home-marks";
 import { homeNewFor } from "@/components/shared/navigation/quick-actions";
+import { ranked } from "@/lib/home/cards.fixture";
 import { renderWithQuery } from "@/lib/query/test-utils";
 
 const HOME = {
@@ -30,9 +44,12 @@ const HOME = {
     tiles: null,
     moment: null,
     news: null,
+    needs: [],
+    unavailable: [],
 };
 
 let release: () => void;
+let extra: object = {};
 
 beforeEach(() => {
     let open!: () => void;
@@ -42,13 +59,42 @@ beforeEach(() => {
         "fetch",
         vi.fn(async () => {
             await gate;
-            return new Response(JSON.stringify(HOME), { status: 200 });
+            return new Response(JSON.stringify({ ...HOME, ...extra }), {
+                status: 200,
+            });
         }),
     );
 });
 afterEach(() => vi.unstubAllGlobals());
 
 const tick = (ms = 20) => act(() => new Promise((r) => setTimeout(r, ms)));
+
+it("the header counts what the list shows, a row snoozed here included", async () => {
+    extra = { needsRanked: [ranked("a"), ranked("b")] };
+    release();
+    const { host, unmount } = renderWithQuery(
+        <HomeContainer
+            name="Mohit Mehta"
+            businessName="Northwind"
+            kind="BUSINESS"
+            newMenu={{ items: [], roleLine: null }}
+            modules={null}
+            setupShown={false}
+            insights={false}
+        />,
+    );
+    await tick(50);
+    const line = () => host.querySelector("[data-home-summary]")?.textContent;
+    expect(line()).toContain("2 things need you");
+    act(() =>
+        Array.from(host.querySelectorAll("button"))
+            .find((b) => b.textContent === "the dashboard")
+            ?.click(),
+    );
+    expect(line()).toContain("1 thing needs you");
+    unmount();
+    extra = {};
+});
 
 describe("Home before its read", () => {
     it("draws the header and New at once, the work as skeletons, then Home", async () => {

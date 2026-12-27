@@ -36,6 +36,12 @@ describe("Home's second batch, pure (DEC-307)", () => {
         ]);
     });
 
+    it('never snoozes an "and N more" row: it stands for whatever comes next', () => {
+        const more = "CRM_UNANSWERED_MESSAGES:more";
+        const out = withoutSnoozed([row(more)], new Set([more]));
+        expect(out.map((r) => [r.id, r.snoozable])).toEqual([[more, false]]);
+    });
+
     it("takes a row id only from a known source's code (L1)", () => {
         expect(NEED_ID.test("CRM_UNANSWERED_MESSAGES:abc")).toBe(true);
         expect(NEED_ID.test("SOCIAL_NEEDS_YOU:p1")).toBe(true);

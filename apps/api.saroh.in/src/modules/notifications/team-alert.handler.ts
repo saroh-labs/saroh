@@ -16,6 +16,7 @@ import { wordAiChange } from "./ai-change-alerts";
 import type { AlertEvent } from "./alert-preferences";
 import { alertOn, mayHearAbout } from "./alert-preferences";
 import { wordAsk } from "./ask-alerts";
+import { wordBatchJoin } from "./batch-join-alerts";
 import { wordBookingMine } from "./booking-mine-alerts";
 import { wordDataRequest } from "./data-request-alerts";
 import { wordDomain } from "./domain-alerts";
@@ -506,6 +507,8 @@ export async function wordAlert(
             return wordBookingMine(tx, organizationId, payload);
         case "member":
             return wordMember(tx, organizationId, payload);
+        case "batch-join":
+            return wordBatchJoin(tx, organizationId, payload);
         case "ai":
             return wordAiChange(tx, organizationId, payload);
     }
@@ -803,6 +806,8 @@ function payloadOf(value: unknown): TeamAlertPayload | null {
                 : null;
         case "booking":
             return str("notificationId") ? (p as TeamAlertPayload) : null;
+        case "batch-join":
+            return str("enrollmentId") ? (p as TeamAlertPayload) : null;
         case "uncollected":
             return str("orderId") ? (p as TeamAlertPayload) : null;
         case "order-failed":

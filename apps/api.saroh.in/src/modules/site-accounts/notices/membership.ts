@@ -2,6 +2,8 @@ import type { Prisma } from "@saroh/database";
 
 import { toMinor } from "../../../common/money";
 import { dayWords, moneyWordsMinor } from "../../../common/words-format";
+import { subscriptionChargesUnderWay } from "../../payments/charge-under-way";
+import { paidUpTo } from "../../subscriptions/paid-up-to";
 import type { CustomerNotifyPayload } from "../customer-notify-queue";
 import { defineNotice, firstWord } from "./notice";
 
@@ -61,6 +63,10 @@ export interface MembershipNoticeVars {
      * day of a cancel at period end, the start, or a booked change's day.
      */
     on: Date | null;
+    /** The day it ends, when it is set to end; null or absent: it isn't. */
+    endsAt?: Date | null;
+    /** An autopay payment for it is already on its way and still taken. */
+    paymentComing?: boolean;
     timeZone: string;
 }
 
@@ -152,10 +158,13 @@ async function loadMembership(
             data: true,
             subscription: {
                 select: {
+                    id: true,
                     contactId: true,
                     status: true,
                     cancelAtPeriodEnd: true,
                     currentPeriodEnd: true,
+                    pausedAt: true,
+                    pausedUntil: true,
                     pendingPlanId: true,
                     price: true,
                     currency: true,
@@ -174,6 +183,18 @@ async function loadMembership(
     const data = event.data;
     const live = sub.status !== "CANCELLED";
     const running = sub.status === "ACTIVE";
+    const paidTo =
+        (await paidUpTo(tx, organizationId, [sub])).get(sub.id) ??
+        sub.currentPeriodEnd;
+    // "Nothing more is charged" is only true with no debit on its way.
+    const paymentComing =
+        kind === "MEMBERSHIP_PAUSED" || kind === "MEMBERSHIP_CANCELLED"
+            ? (
+                  await subscriptionChargesUnderWay(tx, organizationId, [
+                      sub.id,
+                  ])
+              ).has(sub.id)
+            : false;
     const base = {
         business: sub.organization.name,
         firstName: firstWord(sub.contact.firstName),
@@ -184,6 +205,8 @@ async function loadMembership(
         interval: sub.interval,
         classes: sub.classesPerPeriod ?? sub.plan.classesPerMonth,
         on: null,
+        endsAt: live && sub.cancelAtPeriodEnd ? paidTo : null,
+        paymentComing,
         timeZone: sub.timezone,
     } satisfies Omit<MembershipNoticeVars, "variant">;
 
@@ -220,7 +243,7 @@ async function loadMembership(
             membership = {
                 ...base,
                 variant: "RESUMED",
-                on: sub.currentPeriodEnd,
+                on: paidTo,
             };
             break;
         case "CANCELLED":
@@ -233,7 +256,7 @@ async function loadMembership(
             membership = {
                 ...base,
                 variant: "CANCELS_AT_END",
-                on: day(field(data, "endsAt")) ?? sub.currentPeriodEnd,
+                on: paidTo,
             };
             break;
         case "KEPT":
@@ -241,7 +264,7 @@ async function loadMembership(
             membership = {
                 ...base,
                 variant: "KEPT",
-                on: running ? sub.currentPeriodEnd : null,
+                on: running ? paidTo : null,
             };
             break;
         case "PLAN_CHANGE_BOOKED": {
@@ -282,7 +305,7 @@ async function loadMembership(
                 priceMinor: to.priceMinor ?? base.priceMinor,
                 currency: to.currency ?? base.currency,
                 interval: to.interval ?? base.interval,
-                on: sub.currentPeriodEnd,
+                on: paidTo,
             };
             break;
         }
@@ -317,35 +340,70 @@ export function classesWords(m: MembershipNoticeVars): string {
     return ` It includes ${m.classes} ${m.classes === 1 ? "class" : "classes"} ${per}.`;
 }
 
+/** What the money does next: when it renews, or ends when it is set to. */
+export function nextLine(m: MembershipNoticeVars): string {
+    return m.endsAt
+        ? `It ends on ${dayWords(m.endsAt, m.timeZone, { year: true })}.`
+        : `It renews next on ${on(m)}.`;
+}
+
+const PAYMENT_COMING =
+    "The autopay payment already on its way will still be taken";
+
+/** After "Your membership is paused". */
+export function pauseRest(m: MembershipNoticeVars): string {
+    const charged = m.paymentComing
+        ? `${PAYMENT_COMING}. After that you won't be charged`
+        : "You won't be charged";
+    if (m.variant !== "PAUSED") {
+        return `. ${charged}, and your classes are on hold until it starts again.${m.endsAt ? ` ${nextLine(m)}` : ""}`;
+    }
+    const after = m.endsAt
+        ? `It starts again on its own with the days you had left. ${nextLine(m)}`
+        : "It starts again on its own.";
+    return ` until ${on(m)}. ${charged}, and your classes are on hold until then. ${after}`;
+}
+
+/** After "Your membership ". */
+export function cancelRest(m: MembershipNoticeVars): string {
+    if (m.variant === "CANCELLED_NOW") {
+        return m.paymentComing
+            ? `was cancelled today. ${PAYMENT_COMING}, and nothing after it.`
+            : "was cancelled today, and nothing more will be charged.";
+    }
+    const until = `is cancelled. You keep your classes until ${on(m)}`;
+    return m.paymentComing
+        ? `${until}. ${PAYMENT_COMING}, and nothing after it.`
+        : `${until}, and nothing more will be charged.`;
+}
+
 /** The sentence: the thread's message and the email's lead. Plain text. */
 export function membershipSentence(m: MembershipNoticeVars): string {
     const price = priceWords(m);
     const at = price ? `, at ${price}` : "";
     switch (m.variant) {
         case "JOINED":
-            return `You've joined ${m.plan}${at}. It renews next on ${on(m)}.${classesWords(m)}`;
+            return `You've joined ${m.plan}${at}. ${nextLine(m)}${classesWords(m)}`;
         case "STARTS_LATER":
             return `You've joined ${m.plan}${at}. It starts on ${on(m)}, and nothing is charged before then.${classesWords(m)}`;
         case "PAUSED":
-            return `Your membership is paused until ${on(m)}. You won't be charged, and your classes are on hold until then. It starts again on its own.`;
         case "PAUSED_OPEN":
-            return "Your membership is paused. You won't be charged, and your classes are on hold until it starts again.";
+            return `Your membership is paused${pauseRest(m)}`;
         case "RESUMED":
-            return `Your membership has started again, and your classes are back. It renews next on ${on(m)}.`;
+            return `Your membership has started again, and your classes are back. ${nextLine(m)}`;
         case "CANCELLED_NOW":
-            return "Your membership was cancelled today, and nothing more will be charged.";
         case "CANCELS_AT_END":
-            return `Your membership is cancelled. You keep your classes until ${on(m)}, and nothing more will be charged.`;
+            return `Your membership ${cancelRest(m)}`;
         case "KEPT":
             return m.on
-                ? `Your membership won't end after all. It renews next on ${on(m)}.`
+                ? `Your membership won't end after all. ${nextLine(m)}`
                 : "Your membership won't end after all.";
         case "PLAN_CHANGE_BOOKED":
             return `From ${on(m)}, your membership moves from ${m.plan} to ${m.toPlan ?? "a new plan"}${at}. Nothing changes until then.`;
         case "PLAN_CHANGE_CALLED_OFF":
             return `Your membership stays on ${m.plan}. The move to ${m.toPlan ?? "another plan"} won't happen.`;
         case "PLAN_CHANGED":
-            return `Your membership has moved from ${m.plan} to ${m.toPlan ?? "a new plan"}${at}. It renews next on ${on(m)}.`;
+            return `Your membership has moved from ${m.plan} to ${m.toPlan ?? "a new plan"}${at}. ${nextLine(m)}`;
     }
 }
 

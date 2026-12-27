@@ -18,24 +18,30 @@ import {
 } from "../bookings/own-diary";
 import { fallbackZone } from "../bookings/staff-availability";
 import { allows } from "../organizations/organization-policy";
+import { enqueueCustomerNotice } from "../site-accounts/customer-notify-queue";
+import { siteOriginOf } from "../sites/site-origin";
 import type { ClassAccess } from "../subscriptions/class-access";
 import {
     CLASS_ACCESS_SELECT,
     includesClass,
 } from "../subscriptions/class-access";
 import { bookEnrollment } from "./batch-book";
+import { creditFor } from "./batch-credit";
 import { placeFreed } from "./batch-offer";
 import type { BatchOwn, BatchRules } from "./batch-rules";
 import {
     BATCH_DESCRIPTION_MAX,
     batchDescription,
+    batchesPath,
     checkedChange,
     dayOf,
     FREED_PLACE,
     loadBatchRules,
+    nextStart,
     PLACES_LEFT,
     rulesOf,
 } from "./batch-rules";
+import { endPlace } from "./member-batches";
 
 /*
  * Bookings › Batches for the team (DEC-315, FD-VG6-3B): the list, one
@@ -57,6 +63,8 @@ export interface BatchPlanTick {
     classesPerMonth: number | null;
     /** Includes every class (ALL, or a plan from before with a limit). */
     everyClass: boolean;
+    /** Classes it includes whole, every batch of them with it. */
+    serviceIds: string[];
 }
 
 export interface BatchRow {
@@ -116,8 +124,12 @@ export interface BatchDetail {
         joinedOn: string;
         days: number[];
         pays: string;
+        /** What paid has ended and nothing else can: no class is booked. */
+        needsCredit: boolean;
         status: "ACTIVE" | "PENDING";
     }[];
+    /** Where a person joins it on the business's site; null: no page shows batches. */
+    joinUrl: string | null;
     singles: {
         bookingId: string;
         contactId: string | null;
@@ -191,6 +203,8 @@ const BATCH_INCLUDE = {
             durationMinutes: true,
             capacity: true,
             timezone: true,
+            id: true,
+            visits: true,
         },
     },
     staff: { select: { name: true } },
@@ -318,6 +332,18 @@ export class BatchesService {
         });
         const planOf = new Map(subs.map((s) => [s.id, s.plan.name]));
         const singles = await this.singleBookings(batch, now, 14, own);
+        const next = batch.status === "ACTIVE" ? nextStart(batch, now) : null;
+        const rules = await loadBatchRules(prisma, ctx.organizationId);
+        const unpaid = new Set<string>();
+        for (const e of enrollments) {
+            if (
+                next &&
+                e.status === "ACTIVE" &&
+                !(await creditFor(prisma, e, batch, next, rules))
+            ) {
+                unpaid.add(e.id);
+            }
+        }
         return {
             batch: row,
             timezone: batch.service.timezone,
@@ -334,8 +360,10 @@ export class BatchesService {
                             ? "Class pack"
                             : (planOf.get(e.subscriptionId ?? "") ??
                               "Membership"),
+                    needsCredit: unpaid.has(e.id),
                     status: e.status as "ACTIVE" | "PENDING",
                 })),
+            joinUrl: await this.joinUrl(ctx.organizationId, id),
             singles: singles.map((b) => ({
                 bookingId: b.id,
                 contactId: b.contactId,
@@ -436,6 +464,34 @@ export class BatchesService {
         return { booked, busy };
     }
 
+    /** This batch, open to join, on a published page that shows batches. */
+    private async joinUrl(
+        organizationId: string,
+        batchId: string,
+    ): Promise<string | null> {
+        const sites = await prisma.site.findMany({
+            where: {
+                organizationId,
+                deletedAt: null,
+                currentPublicationId: { not: null },
+            },
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            select: {
+                id: true,
+                currentPublication: { select: { snapshot: true } },
+            },
+        });
+        for (const site of sites) {
+            const path = batchesPath(site.currentPublication?.snapshot);
+            if (path === null) continue;
+            const origin = await siteOriginOf(organizationId, {
+                siteId: site.id,
+            });
+            if (origin) return `${origin}${path}?batch=${batchId}&join=1`;
+        }
+        return null;
+    }
+
     // ── Writes ─────────────────────────────────────────────────────────
 
     async create(
@@ -528,7 +584,17 @@ export class BatchesService {
         await prisma.$transaction(async (tx) => {
             await tx.classBatch.update({ where: { id }, data });
             if (input.days) {
-                await this.linkDays(tx, batch, checkedDays(input.days));
+                const days = checkedDays(input.days);
+                if (batch.status === "STOPPED") {
+                    // It sells nothing while stopped: kept for its return.
+                    await tx.classBatch.update({
+                        where: { id },
+                        data: { stoppedDays: days },
+                    });
+                } else {
+                    await this.linkDays(tx, batch, days);
+                }
+                await dropDaysInTx(tx, id, days);
             }
             if (input.planIds) {
                 await this.setPlans(
@@ -550,24 +616,37 @@ export class BatchesService {
         return this.row(ctx, id);
     }
 
-    /** Stop: no new dates are made; classes already booked stay. */
+    /**
+     * Stop: no new dates are made; classes already booked stay. The times
+     * the batch added stop selling; the class's own stay as single classes.
+     */
     async stop(ctx: OrganizationContext, id: string): Promise<BatchRow> {
         requireBookingPower(ctx, "service:write", EDIT_REFUSAL);
-        await this.own(ctx, id);
-        await prisma.classBatch.update({
-            where: { id },
-            data: { status: "STOPPED", stoppedAt: new Date() },
+        const batch = await this.own(ctx, id);
+        await prisma.$transaction(async (tx) => {
+            const { count } = await tx.classBatch.updateMany({
+                where: { id, status: "ACTIVE" },
+                data: {
+                    status: "STOPPED",
+                    stoppedAt: new Date(),
+                    stoppedDays: daysOf(batch),
+                },
+            });
+            if (count > 0) await this.linkDays(tx, batch, []);
         });
         return this.row(ctx, id);
     }
 
-    /** Undo a stop. */
+    /** Undo a stop: its days run and sell again. */
     async resume(ctx: OrganizationContext, id: string): Promise<BatchRow> {
         requireBookingPower(ctx, "service:write", EDIT_REFUSAL);
-        await this.own(ctx, id);
-        await prisma.classBatch.update({
-            where: { id },
-            data: { status: "ACTIVE", stoppedAt: null },
+        const batch = await this.own(ctx, id);
+        await prisma.$transaction(async (tx) => {
+            const { count } = await tx.classBatch.updateMany({
+                where: { id, status: "STOPPED" },
+                data: { status: "ACTIVE", stoppedAt: null, stoppedDays: [] },
+            });
+            if (count > 0) await this.linkDays(tx, batch, daysOf(batch));
         });
         return this.row(ctx, id);
     }
@@ -578,7 +657,7 @@ export class BatchesService {
      */
     async remove(ctx: OrganizationContext, id: string): Promise<void> {
         requireBookingPower(ctx, "service:write", EDIT_REFUSAL);
-        const batch = await this.own(ctx, id);
+        await this.own(ctx, id);
         const anyone = await prisma.batchEnrollment.count({
             where: { batchId: id },
         });
@@ -589,7 +668,7 @@ export class BatchesService {
         }
         await prisma.$transaction(async (tx) => {
             await tx.availabilityRule.deleteMany({
-                where: { batchId: id, createdAt: { gte: batch.createdAt } },
+                where: { batchId: id, madeByBatch: true },
             });
             await tx.classBatch.delete({ where: { id } });
         });
@@ -603,19 +682,63 @@ export class BatchesService {
         approve: boolean,
     ): Promise<void> {
         requireBookingPower(ctx, "service:write", EDIT_REFUSAL);
-        await this.own(ctx, id);
+        const batch = await this.own(ctx, id);
+        if (approve && batch.status !== "ACTIVE") {
+            throw new ConflictException(
+                "This batch is stopped. Start it again to approve them, or decline.",
+            );
+        }
         const e = await prisma.batchEnrollment.findFirst({
             where: { id: enrollmentId, batchId: id, status: "PENDING" },
         });
         if (!e) throw new NotFoundException("That join was not found");
-        await prisma.batchEnrollment.update({
-            where: { id: e.id },
-            data: approve
-                ? { status: "ACTIVE" }
-                : { status: "ENDED", endedAt: new Date() },
+        await prisma.$transaction(async (tx) => {
+            // Still waiting: two people answering at once tell them once.
+            const { count } = await tx.batchEnrollment.updateMany({
+                where: { id: e.id, status: "PENDING" },
+                data: approve
+                    ? { status: "ACTIVE" }
+                    : { status: "ENDED", endedAt: new Date() },
+            });
+            if (count === 0) {
+                throw new NotFoundException("That join was not found");
+            }
+            await enqueueCustomerNotice(tx, ctx.organizationId, {
+                kind: approve ? "BATCH_JOIN_APPROVED" : "BATCH_JOIN_DECLINED",
+                eventKey: `batch-join:${e.id}`,
+                batchEnrollmentId: e.id,
+            });
         });
         if (approve) await bookEnrollment(e.id);
         else await placeFreed(id);
+    }
+
+    /**
+     * Take someone who joined out of the batch, as leaving it does: this
+     * week's classes stay booked, later ones go and give their credit back,
+     * they are told once, and the place goes to the next in line.
+     */
+    async takeOut(
+        ctx: OrganizationContext,
+        id: string,
+        enrollmentId: string,
+        now: Date = new Date(),
+    ): Promise<void> {
+        requireBookingPower(ctx, "service:write", EDIT_REFUSAL);
+        const e = await prisma.batchEnrollment.findFirst({
+            where: {
+                id: enrollmentId,
+                batchId: id,
+                organizationId: ctx.organizationId,
+                status: "ACTIVE",
+            },
+            select: { id: true },
+        });
+        const ended =
+            e && (await endPlace(ctx.organizationId, e.id, ctx.userId, now));
+        if (!ended) {
+            throw new NotFoundException("They're no longer in this batch.");
+        }
     }
 
     /** A membership plan's classes (the plan editor's "Classes it includes"). */
@@ -848,8 +971,9 @@ export class BatchesService {
 
     /**
      * The batch's days are its weekly times: a class's own time on a day is
-     * taken into the batch, a day it never ran gets a time of its own, and a
-     * day left out goes back to being a single-class time.
+     * taken into the batch and a day it never ran gets one the batch made. A
+     * day left out: the batch's own time goes, the class's goes back to being
+     * a single-class time.
      */
     private async linkDays(
         tx: Tx,
@@ -862,8 +986,12 @@ export class BatchesService {
         },
         days: number[],
     ): Promise<void> {
+        const leftOut = { batchId: batch.id, dayOfWeek: { notIn: days } };
+        await tx.availabilityRule.deleteMany({
+            where: { ...leftOut, madeByBatch: true },
+        });
         await tx.availabilityRule.updateMany({
-            where: { batchId: batch.id, dayOfWeek: { notIn: days } },
+            where: leftOut,
             data: { batchId: null },
         });
         for (const dayOfWeek of days) {
@@ -877,7 +1005,8 @@ export class BatchesService {
                     serviceId: batch.serviceId,
                     dayOfWeek,
                     startMinute: batch.startMinute,
-                    batchId: null,
+                    // Or left on a batch stopped before stopping let go.
+                    OR: [{ batchId: null }, { batch: { status: "STOPPED" } }],
                 },
                 select: { id: true },
             });
@@ -895,6 +1024,7 @@ export class BatchesService {
                         startMinute: batch.startMinute,
                         endMinute: batch.endMinute,
                         batchId: batch.id,
+                        madeByBatch: true,
                     },
                 });
             }
@@ -964,6 +1094,9 @@ export class BatchesService {
             name: p.name,
             classesPerMonth: p.classesPerMonth,
             everyClass: everyClass(p),
+            serviceIds: p.classAccessItems.flatMap((i) =>
+                p.classAccess === "CHOSEN" && i.serviceId ? [i.serviceId] : [],
+            ),
             items: p.classAccessItems,
             classAccess: p.classAccess,
         }));
@@ -987,7 +1120,7 @@ export class BatchesService {
                 serviceName: b.service.name,
                 durationMinutes: b.service.durationMinutes,
                 capacity: b.service.capacity,
-                days: sortedDays(b.rules.map((r) => r.dayOfWeek)),
+                days: sortedDays(daysOf(b)),
                 startMinute: b.startMinute,
                 staffId: b.staffId,
                 staffName: b.staff?.name ?? null,
@@ -1120,6 +1253,40 @@ type PlanTickFull = BatchPlanTick & {
     classAccess: string | null;
     items: { serviceId: string | null; batchId: string | null }[];
 };
+
+/** The days a batch runs, or ran when it was stopped. */
+function daysOf(b: {
+    status: string;
+    stoppedDays: number[];
+    rules: { dayOfWeek: number }[];
+}): number[] {
+    return b.status === "STOPPED" && b.stoppedDays.length > 0
+        ? b.stoppedDays
+        : b.rules.map((r) => r.dayOfWeek);
+}
+
+/**
+ * A day the batch no longer runs leaves its members' days, for good: put
+ * back later, it is a new day, and theirs only if they say so.
+ */
+async function dropDaysInTx(
+    tx: Tx,
+    batchId: string,
+    days: number[],
+): Promise<void> {
+    const places = await tx.batchEnrollment.findMany({
+        where: { batchId, status: { not: "ENDED" } },
+        select: { id: true, days: true },
+    });
+    for (const e of places) {
+        const left = e.days.filter((d) => days.includes(d));
+        if (left.length === e.days.length) continue;
+        await tx.batchEnrollment.update({
+            where: { id: e.id },
+            data: { days: left },
+        });
+    }
+}
 
 /** A plan that includes every class, whatever the batch. */
 function everyClass(p: {

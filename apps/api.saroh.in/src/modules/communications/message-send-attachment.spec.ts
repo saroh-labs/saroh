@@ -16,7 +16,15 @@ jest.mock("./confirmation-stamp", () => ({
 jest.mock("@saroh/database", () => ({
     prisma: {
         delivery: { findUnique: jest.fn(), update: jest.fn() },
-        message: { findUnique: jest.fn(), update: jest.fn() },
+        message: {
+            findUnique: jest.fn(),
+            update: jest.fn(),
+            count: jest.fn().mockResolvedValue(0),
+        },
+        // Still owed when the email goes.
+        invoice: {
+            findUnique: jest.fn().mockResolvedValue({ status: "ISSUED" }),
+        },
         communicationProvider: { findUnique: jest.fn() },
         customerEmailSender: { findUnique: jest.fn().mockResolvedValue(null) },
         organization: { findUnique: jest.fn().mockResolvedValue(null) },

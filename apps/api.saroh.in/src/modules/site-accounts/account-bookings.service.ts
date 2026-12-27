@@ -193,6 +193,7 @@ export class AccountBookingsService {
             now,
             booking.staffId ?? undefined,
             booking.locationType as BookingLocationType | null,
+            booking.batchEnrollmentId !== null,
         );
         return {
             service: service.name,

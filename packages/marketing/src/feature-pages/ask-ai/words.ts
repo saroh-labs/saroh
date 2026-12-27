@@ -261,13 +261,7 @@ export interface AskAiWords {
         doneNote: string;
         done: string[];
         again: string;
-        can: readonly [
-            readonly [string, string],
-            readonly [string, string],
-            readonly [string, string],
-            readonly [string, string],
-            readonly [string, string],
-        ];
+        can: readonly (readonly [string, string])[];
         never: readonly [string, string];
         /** On a phone, what it can and can't change folds behind this. */
         listMore: string;

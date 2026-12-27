@@ -2,6 +2,7 @@ import { chequesWaiting } from "@/lib/home/cheques";
 import { sinceLinks } from "@/lib/home/last-day";
 import { nextLine } from "@/lib/home/needs";
 import { phoneFigures, phoneNext } from "@/lib/home/phone-home";
+import { rankedCounts } from "@/lib/home/ranked";
 import type { HomeModel } from "@/lib/home/service";
 import { nextBookingSentence } from "@/lib/home/tiles";
 import { showsGoing } from "@/lib/home/week";
@@ -82,6 +83,7 @@ export function PhoneHome({
     const groups = home.needGroups;
     const actions = useInlineActions();
     const ranked = home.needsRanked ?? null;
+    const cheques = chequesWaiting(home.week);
     const owed = home.going?.owed ?? null;
     const paid =
         home.money && home.money.currencies.length > 0 ? home.money : null;
@@ -142,8 +144,9 @@ export function PhoneHome({
                     unavailable={home.unavailable}
                     next={nextLine(home.upcoming, now)}
                     fresh={fresh}
-                    // The cheques line stays with the group lines below.
-                    cheques={null}
+                    cheques={cheques}
+                    // The line stays with the group lines below.
+                    chequesBelow={groups !== null}
                     layout="phone"
                 />
             ) : null}
@@ -160,7 +163,14 @@ export function PhoneHome({
                     unavailable={home.unavailable}
                     fresh={fresh}
                     dueToday={home.tiles?.toPack?.dueToday ?? 0}
-                    cheques={chequesWaiting(home.week)}
+                    cheques={cheques}
+                    // The list above and these lines say one count.
+                    open={
+                        ranked
+                            ? rankedCounts(ranked, { cheques, ...actions })
+                                  .total
+                            : undefined
+                    }
                 />
             ) : ranked ? null : (
                 // An API from before Home A (U1): the flat list.

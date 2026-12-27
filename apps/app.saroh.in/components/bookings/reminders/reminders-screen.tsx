@@ -428,15 +428,20 @@ function withoutRule(patch: ReminderChange): Partial<ReminderSettings> {
 function Status({ view }: { view: ReminderSettingsView }) {
     const on = (b: boolean) => (b ? "on" : "off");
     // The switches live in Emails; while that module is off, /emails is a
-    // 404, so send them to turn it on, or say nothing if it isn't offered.
+    // 404, so send them to turn it on. Where it isn't offered, or that
+    // isn't known, the same switches are in Settings, under "Emails to your
+    // customers".
     const emails = useModulesScreen().data?.modules.find(
         (m) => m.key === "EMAILS",
     );
     const link =
-        !emails || emails.lifecycle === "ENABLED"
+        emails?.lifecycle === "ENABLED"
             ? { href: "/emails", words: "Turn on or off in Emails" }
-            : isHiddenByRollout(emails)
-              ? null
+            : !emails || isHiddenByRollout(emails)
+              ? {
+                    href: "/settings/integrations",
+                    words: "Turn on or off in Settings",
+                }
               : {
                     href: "/settings/modules",
                     words: "Turn on Emails to change them",
@@ -445,14 +450,10 @@ function Status({ view }: { view: ReminderSettingsView }) {
         <p data-ph-unmask="" className="text-sm text-muted-foreground">
             Reminder a day before: {on(view.reminders.dayBefore)} · 2 hours
             before: {on(view.reminders.soon)}
-            {link ? (
-                <>
-                    {" · "}
-                    <IntentLink href={link.href} className="underline">
-                        {link.words}
-                    </IntentLink>
-                </>
-            ) : null}
+            {" · "}
+            <IntentLink href={link.href} className="underline">
+                {link.words}
+            </IntentLink>
             {view.stats.sent > 0 ? (
                 <>
                     <br />

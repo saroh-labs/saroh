@@ -760,7 +760,7 @@ export const features: Record<FeatureSlug, StatedFeature> = {
             {
                 title: "Only what you can do",
                 // Teams and reviewers are paid-plan facts here (#43), not dropped.
-                body: "It acts as you. It can't cancel bookings, give refunds or touch billing, and it never sees sensitive customer details. Teams come with paid plans: there it keeps to your role and can't change who's in it.",
+                body: "It acts as you. It cancels a booking only when you confirm, can't choose a refund or touch billing, and never sees sensitive customer details. Teams come with paid plans: there it keeps to your role, and you send any invitation yourself.",
             },
             {
                 title: "Nothing goes live by itself",
@@ -815,7 +815,7 @@ export const features: Record<FeatureSlug, StatedFeature> = {
             },
             {
                 title: "Confirm a change, or don't",
-                body: "Ask it to add or change something and it fills in a card, checked by the same rules as the form. Nothing is saved until you press the button, and you can undo it the same day.",
+                body: "Ask it to add or change something and it fills in a card, checked by the same rules as the form. Nothing is saved until you press the button, and you can undo an edit the same day.",
                 who: "Thistlewick Bakery (demo bakery)",
                 shot: "ask-confirm",
             },
@@ -823,7 +823,7 @@ export const features: Record<FeatureSlug, StatedFeature> = {
         points: [
             {
                 title: "Nothing saved without you",
-                body: "Every change is a card you confirm.",
+                body: "Every change is a card you confirm, a cancelled booking or an email about a payment too. Those two have no Undo.",
             },
         ],
         worksLead:

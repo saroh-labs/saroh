@@ -16,6 +16,7 @@ import {
     CANT_USE_PACKS,
     requireBookingPower,
 } from "../bookings/booking-access";
+import { DESK_ACTOR, DESK_NOTE } from "../bookings/booking-desk-pay";
 import { resolveContact } from "../customer-workspace/resolve-contact";
 import { assertBusinessDetails } from "../invoices/business-details";
 import type {
@@ -25,6 +26,11 @@ import type {
 } from "../invoices/gst-price";
 import { isGstPriceMode } from "../invoices/gst-price";
 import { assertSaleRated } from "../invoices/gst-rate-required";
+import {
+    ledgerLeftCents,
+    lockInvoiceForLedgerOr404,
+    recordLedgerPaymentInTx,
+} from "../invoices/invoice-ledger";
 import { InvoicesService } from "../invoices/invoices.service";
 import { paymentsOn } from "../invoices/payments-on";
 import { loadPriceTerms } from "../invoices/price-terms";
@@ -84,6 +90,7 @@ import { extendPurchase } from "./pack-extend";
 import type { PackKind, PackPaidBy } from "./pack-kind";
 import {
     DEFAULT_PACK_KIND,
+    DESK_LEDGER_METHOD,
     MIN_VALIDITY_DAYS,
     paidAlready,
     purchasesPayingFor,
@@ -750,20 +757,41 @@ export class ClassPacksService {
                         : pack.credits === 1
                           ? "class"
                           : "classes";
-                await this.invoices.issueInTx(tx, organizationId, {
-                    contactId: buyer.id,
-                    currency: pack.currency,
-                    lines: [
-                        {
-                            description: `${pack.name} · ${pack.credits} ${unit}`,
-                            quantity: 1,
-                            ...charge.line,
-                        },
-                    ],
-                    source: "PACK",
-                    packPurchaseId: purchase.id,
-                    createdByUserId: ctx.userId,
-                });
+                const issued = await this.invoices.issueInTx(
+                    tx,
+                    organizationId,
+                    {
+                        contactId: buyer.id,
+                        currency: pack.currency,
+                        lines: [
+                            {
+                                description: `${pack.name} · ${pack.credits} ${unit}`,
+                                quantity: 1,
+                                ...charge.line,
+                            },
+                        ],
+                        source: "PACK",
+                        packPurchaseId: purchase.id,
+                        createdByUserId: ctx.userId,
+                    },
+                );
+                // Taken at the desk: on the invoice's ledger with the sale,
+                // as a booking's is (`booking-desk-pay.ts`).
+                const method = paidBy && DESK_LEDGER_METHOD[paidBy];
+                if (method && toCents(price) > 0) {
+                    const invoice = await lockInvoiceForLedgerOr404(
+                        tx,
+                        organizationId,
+                        issued.id,
+                    );
+                    await recordLedgerPaymentInTx(tx, invoice, {
+                        amountCents: ledgerLeftCents(invoice),
+                        method,
+                        note: DESK_NOTE,
+                        receivedAt: new Date(),
+                        actor: { userId: ctx.userId, systemActor: DESK_ACTOR },
+                    });
+                }
             }
             await recordPackEvent(tx, {
                 organizationId,

@@ -71,7 +71,7 @@ export function EmailReports({
         setSecret("");
         showSuccess(
             "Resend webhook saved.",
-            "Deliveries and bounces show in Emails.",
+            "Saroh is told when an email is delivered or bounces.",
         );
         save.saved({ shell: true });
     }

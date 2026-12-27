@@ -110,6 +110,9 @@ export function sendOutcome(
     return { ok: true, message: `Posted to ${first}'s account.` };
 }
 
+/** Why an invoice email was dropped before it went: true of each reason. */
+export const DROPPED_WHY = "the invoice was paid, closed or sent again first";
+
 /** One line of "What happened" for a send. */
 export function sentLine(s: InvoiceSent): string {
     const what = s.reminder ? "Reminder" : "Invoice";
@@ -118,6 +121,8 @@ export function sentLine(s: InvoiceSent): string {
             return `${what} not sent to ${s.to}: they've turned off email from you`;
         case "FAILED":
             return `${what} to ${s.to} didn't go: the email provider refused it`;
+        case "CANCELLED":
+            return `${what} not sent to ${s.to}: ${DROPPED_WHY}`;
         default:
             return s.reminder ? `Reminder sent to ${s.to}` : `Sent to ${s.to}`;
     }

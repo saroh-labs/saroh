@@ -63,6 +63,22 @@ export const ANY_TOOL_WORDS: StatusWords = {
     hi: "देख रहे हैं…",
 };
 
+/** Said after a turn's cards when some of the changes asked for have none. */
+export function leftOutWords(n: number): StatusWords {
+    return n === 1
+        ? {
+              en: "One change you asked for couldn't be drafted, so it isn't here. Ask for it again on its own.",
+              hinglish:
+                  "Aapka kaha ek badlaav draft nahi ho paaya, isliye yahan nahi hai. Use alag se dobara kahiye.",
+              hi: "आपका कहा एक बदलाव ड्राफ़्ट नहीं हो पाया, इसलिए यहाँ नहीं है। उसे अलग से फिर कहिए।",
+          }
+        : {
+              en: `${n} changes you asked for couldn't be drafted, so they aren't here. Ask for them again on their own.`,
+              hinglish: `Aapke kahe ${n} badlaav draft nahi ho paaye, isliye yahan nahi hain. Unhe alag se dobara kahiye.`,
+              hi: `आपके कहे ${n} बदलाव ड्राफ़्ट नहीं हो पाए, इसलिए यहाँ नहीं हैं। उन्हें अलग से फिर कहिए।`,
+          };
+}
+
 export function statusWordsFor(
     agent: AgentDefinition,
     tool: string,

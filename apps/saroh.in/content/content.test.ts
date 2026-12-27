@@ -4,6 +4,7 @@ import { faqs, HOME_FAQ, solutionFaq } from "./faq";
 import { features } from "./features";
 import { CTA_BAND, FREE_PLAN_LINE, home, PLAN_TEASERS } from "./home";
 import { aiAppsWords } from "./reach-ai-apps";
+import { askAiWords } from "./reach-ask-ai";
 import { shots } from "./shots";
 import { segmentViews, solutions } from "./solutions";
 import type { ShotRef } from "./types";
@@ -315,14 +316,23 @@ describe("AI apps says only what's true (MARKETING_CLAIMS.md)", () => {
         expect(w).not.toMatch(/\b(Free|Grow|Pro)\b|every plan|\d+ ?%/);
     });
 
-    it("says website changes stay a draft and other changes happen at once, logged", () => {
+    it("says website changes stay a draft and other changes wait for a yes, logged", () => {
         // How it works is three short steps now (variant I, 16 Nov); what
-        // changes at once and the 90-day record are said on the page's own
+        // waits for a yes and the 90-day record are said on the page's own
         // sections ("And there it is", "Everything it did, on record").
         const page = JSON.stringify(
             aiAppsWords({ plans: false, askPlans: false, languages: false }),
         );
-        expect(page).toMatch(/change straight away/);
+        expect(page).toMatch(/change when you confirm/);
+        // A cancel, a reminder and an invitation are cards to confirm (DEC-308).
+        const askAi = JSON.stringify(
+            askAiWords({ plans: false, stockOn: false, languages: false }),
+        );
+        for (const words of [page, askAi, JSON.stringify(features)]) {
+            expect(words).not.toMatch(
+                /can't cancel|never deletes, cancels|No card to confirm/,
+            );
+        }
         expect(page).toMatch(/When a booking moves, the customer is told/);
         expect(page).toMatch(/kept for 90 days/);
         expect(page).toMatch(/Put the website draft back as it was/);

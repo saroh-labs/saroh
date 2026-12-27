@@ -14,6 +14,7 @@ import {
     IMAGES_ONLY_QUESTION,
     imagesTail,
     inLanguage,
+    leftOutWords,
     sharedInstructions,
     statusWordsFor,
     withLanguageTail,
@@ -558,12 +559,17 @@ export class TurnRunner {
             }
 
             const results: AiToolResult[] = [];
+            // Changes this round asked for that have no card of their own.
+            let leftOut = 0;
             for (const call of calls) {
                 if (aborted()) return stopped(state);
                 const drafting = p.agent.draftTools.includes(call.name);
                 // After a draft the turn ends: a read would only be thrown away.
                 if (state.card && !drafting) continue;
-                if (state.card && state.drafts.length >= MORE_DRAFTS) continue;
+                if (state.card && state.drafts.length >= MORE_DRAFTS) {
+                    leftOut++;
+                    continue;
+                }
                 state.tools.push(call.name);
                 yield {
                     type: "status",
@@ -600,6 +606,7 @@ export class TurnRunner {
                     end(state, "DRAFT");
                     continue;
                 }
+                if (drafting) leftOut++;
                 if (run.card) {
                     state.cards.delete(call.name);
                     state.cards.set(call.name, run.card);
@@ -615,7 +622,15 @@ export class TurnRunner {
                 });
             }
             // The round drafted something: the turn ends on its card(s).
-            if (state.card) return;
+            if (state.card) {
+                // Said, so the person never confirms it as all they asked for.
+                if (leftOut) {
+                    const line = `\n\n${inLanguage(leftOutWords(leftOut), p.language, input.question)}`;
+                    state.text += line;
+                    yield { type: "text-delta", text: line };
+                }
+                return;
+            }
             messages = [
                 ...messages,
                 {

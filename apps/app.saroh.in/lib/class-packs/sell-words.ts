@@ -209,12 +209,20 @@ export function sellNote(
     pack: SellPack,
     invoicesOnSale: boolean,
     gst?: GstAsk | null,
+    paidBy?: DeskPaidBy | "",
 ): string {
     const kind = packKind(pack);
     const theirs = `The ${unitWord(kind, 2)} are on their account straight away.`;
-    return invoicesOnSale
-        ? `Books nothing · invoice ${packToPay(pack, gst)}. ${theirs} Saroh doesn't send the invoice. Open it from Invoices to print it or mark it paid.`
-        : `Books nothing. ${theirs}`;
+    if (!invoicesOnSale) return `Books nothing. ${theirs}`;
+    const invoice = `Books nothing · invoice ${packToPay(pack, gst)}`;
+    return tookMoney(paidBy)
+        ? `${invoice}, marked paid. ${theirs} Saroh doesn't send the invoice. Open it from Invoices to print it.`
+        : `${invoice}. ${theirs} Saroh doesn't send the invoice. Open it from Invoices to print it or mark it paid.`;
+}
+
+/** The desk took the money: the API records it on the sale's invoice. */
+function tookMoney(paidBy: DeskPaidBy | "" | undefined): boolean {
+    return !!paidBy && paidBy !== "NONE";
 }
 
 /** "Take ₹1,500" when the desk took money; else "Sell" (and invoice). */
@@ -224,7 +232,7 @@ export function sellLabel(
     invoicesOnSale: boolean,
     gst?: GstAsk | null,
 ): string {
-    if (pack && paidBy && paidBy !== "NONE") {
+    if (pack && tookMoney(paidBy)) {
         return `Take ${packToPay(pack, gst)}`;
     }
     return invoicesOnSale ? "Sell and invoice" : "Sell";
@@ -236,9 +244,13 @@ export function soldMessage(
     pack: SellPack,
     now: number,
     invoiced: boolean,
+    paidBy?: DeskPaidBy | "",
 ): string {
     const first = who.trim().split(/\s+/)[0] || who;
     const kind = packKind(pack);
     const base = `${first} has ${pack.credits} more ${unitWord(kind, pack.credits)}, to use by ${lastDayFor(pack.validityDays, now)}.`;
-    return invoiced ? `${base} The invoice is issued.` : base;
+    if (!invoiced) return base;
+    return tookMoney(paidBy)
+        ? `${base} The invoice is issued and marked paid.`
+        : `${base} The invoice is issued.`;
 }

@@ -691,6 +691,57 @@ describe("her plan first", () => {
         );
     });
 
+    it("shows an ended membership and Renew now beside a live pack", () => {
+        render(
+            <PlanTab
+                account={ACCOUNT}
+                tab={{
+                    ...TAB,
+                    ended: [
+                        {
+                            ref: "sub_0",
+                            name: "Monthly 8",
+                            endedOn: "2026-10-01T00:00:00.000Z",
+                            timezone: "Asia/Kolkata",
+                            renew: true,
+                            plan: {
+                                id: "plan_1",
+                                name: "Monthly 8",
+                                description: null,
+                                price: "2500.00",
+                                currency: "INR",
+                                interval: "MONTH",
+                            },
+                        },
+                    ],
+                }}
+                api={{
+                    ...PLAN_API,
+                    join: { join: vi.fn(), standing: vi.fn() },
+                }}
+                plansHref="/prices"
+                look="folio"
+            />,
+        );
+        expect(screen.getByText("Ended 1 Oct 2026.")).toBeVisible();
+        expect(screen.getByRole("button", { name: "Renew now" })).toBeVisible();
+        expect(screen.queryByText(/You're not on a membership/)).toBeNull();
+    });
+
+    it("says nothing of memberships when the business hides them", () => {
+        render(
+            <PlanTab
+                account={ACCOUNT}
+                tab={{ ...TAB, membership: false }}
+                api={PLAN_API}
+                plansHref="/prices"
+                look="folio"
+            />,
+        );
+        expect(screen.getByText("10-class pack")).toBeVisible();
+        expect(screen.queryByText(/membership/)).toBeNull();
+    });
+
     it("keeps Classic's No plan yet card above the packs", () => {
         const { container } = render(
             <PlanTab

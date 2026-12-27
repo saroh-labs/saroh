@@ -8,6 +8,7 @@ import type {
 } from "../../lib/timetable-read";
 import { levelWords, sessionHref } from "../../lib/timetable-read";
 import { SiteLink } from "../../site-link";
+import { useClassesHrefs } from "../classes-link";
 import { said, StarText } from "../ironworks/parts";
 import type { LookTimetableProps } from "../ironworks/timetable";
 import type { WeekView } from "../week";
@@ -123,6 +124,7 @@ function Week({
 }) {
     const { content, bookHref } = props;
     const view = useWeekView({ ...props, week, counts });
+    const { page } = useClassesHrefs();
     const { rows, show, only } = view;
     // "Today 21" for the business's own today, "Tue 22" for any other day.
     const dayWords = (date: string) => {
@@ -188,9 +190,9 @@ function Week({
                 )}
             </ul>
             <div className="cl-end" />
-            {said(content.weekLinkLabel) ? (
+            {page && said(content.weekLinkLabel) ? (
                 <div className="cl-week">
-                    <SiteLink href="/timetable" className="cl-ul cl-arrowlink">
+                    <SiteLink href={page} className="cl-ul cl-arrowlink">
                         {content.weekLinkLabel}
                         <Arrow size={14} />
                     </SiteLink>

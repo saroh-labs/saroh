@@ -89,10 +89,18 @@ export function stepBar({
         waitMode: flow.waitMode,
         onRequest: service?.onRequest === true,
     });
+    // A membership's or pack's class costs a credit, not the price: past
+    // What, the button and the card never ask a member for money.
+    const credit =
+        view !== "what" &&
+        !words.waiting &&
+        !words.free &&
+        words.pay === "CREDIT";
     // The price as it stands: on the Continue button and in the card.
-    const price = words.waiting
-        ? ""
-        : (words.price ?? (words.free ? words.due : ""));
+    const price =
+        words.waiting || credit
+            ? ""
+            : (words.price ?? (words.free ? words.due : ""));
     const label =
         view === "pay" || (view === "details" && !flow.lookPay)
             ? final
@@ -116,7 +124,7 @@ export function stepBar({
             : view === "pay"
               ? !!flow.block
               : false;
-    const paying = view === "pay" || view === "details";
+    const paying = view === "pay" || view === "details" || credit;
     const rows: [string, string][] = [
         ["What", service?.name ?? "Not picked yet"],
         ["Length", service ? `${service.durationMinutes} minutes` : "—"],

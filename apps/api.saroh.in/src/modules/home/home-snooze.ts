@@ -37,6 +37,14 @@ export function isLateMoney(needId: string): boolean {
 }
 
 /**
+ * Whether a row can sleep. "And N more" can't: it is no one thing, but
+ * whatever stands past the rows shown, what arrives next included.
+ */
+function canSnooze(needId: string): boolean {
+    return !isLateMoney(needId) && !needId.endsWith(":more");
+}
+
+/**
  * The most Home rows one person adds a day, snoozes or done today alike
  * (security review L1): far past a real day's work, short of a script's.
  */
@@ -111,6 +119,11 @@ export async function snoozeNeed(
             details: { reason: "late-money" },
         });
     }
+    if (!canSnooze(needId)) {
+        throw new BadRequestException(
+            "That row stands for several. Snooze them one by one.",
+        );
+    }
     const until = snoozeUntil(clock.now, clock.zone);
     const key = { organizationId: ctx.organizationId, userId, needId };
     const dayStart = startOfDay(clock.now, clock.zone);
@@ -184,6 +197,6 @@ export function withoutSnoozed(
     snoozed: ReadonlySet<string>,
 ): HomeRankedNeed[] {
     return rows
-        .filter((r) => !snoozed.has(r.id))
-        .map((r) => ({ ...r, snoozable: !isLateMoney(r.id) }));
+        .filter((r) => !snoozed.has(r.id) || r.id.endsWith(":more"))
+        .map((r) => ({ ...r, snoozable: canSnooze(r.id) }));
 }

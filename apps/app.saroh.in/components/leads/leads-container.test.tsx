@@ -72,6 +72,7 @@ const BODY: Record<string, unknown> = {
         },
         messages: [],
         consent: {},
+        stops: {},
     },
 };
 

@@ -126,6 +126,8 @@ const TOKEN_PATHS = [
     /^(\/public\/sites\/[^/?#]+\/waitlist-claim\/)[^/?#]+/,
     // A reminder's Move and Cancel link for one booking (DEC-314).
     /^(\/public\/sites\/[^/?#]+\/booking-link\/)[^/?#]+/,
+    // An email's "Stop these emails" link (DEC-321).
+    /^(\/public\/email-stops\/)[^/?#]+/,
     // A back-in-stock watch's stop link (U23, #1154).
     /^(\/public\/sites\/[^/?#]+\/stock-watch\/)[^/?#]+/,
     // An invitation link, read before sign-in and accepted after it.

@@ -1,5 +1,5 @@
-import type { RouteModuleStates } from "@saroh/block-contract";
-import { builtInRoute } from "@saroh/block-contract";
+import type { RouteModuleStates, SiteLookId } from "@saroh/block-contract";
+import { builtInRoute, isGymLook } from "@saroh/block-contract";
 import type { Section } from "@saroh/site-blocks";
 
 import type { BookingPageLookup } from "./booking-page";
@@ -19,8 +19,11 @@ import { getCatalogue } from "./catalogue";
  * its button: the site never guesses a module off.
  */
 
-/** The modules a page's hero and Big button buttons go to. */
-export function routeModulesOf(sections: readonly Section[]): Set<string> {
+/** The modules a page's own buttons go to. */
+export function routeModulesOf(
+    sections: readonly Section[],
+    look?: SiteLookId | null,
+): Set<string> {
     const hrefs: unknown[] = [];
     for (const { type, content } of sections) {
         const c = (content ?? {}) as Record<string, unknown>;
@@ -31,9 +34,13 @@ export function routeModulesOf(sections: readonly Section[]): Set<string> {
             );
         } else if (type === "cta") {
             hrefs.push(c.href);
+        } else if (type === "features") {
+            hrefs.push((c.button as { href?: unknown } | undefined)?.href);
         }
     }
     const needs = new Set<string>();
+    // A gym look's own coaches, classes and week offer Book themselves.
+    if (look && isGymLook(look)) needs.add("BOOK");
     for (const href of hrefs) {
         const needed =
             typeof href === "string" ? builtInRoute(href)?.module : null;
@@ -63,9 +70,10 @@ export function routeStatesOf(
 export async function routeStatesFor(
     siteId: string | null,
     sections: readonly Section[],
+    look?: SiteLookId | null,
 ): Promise<RouteModuleStates | null> {
     if (!siteId) return null;
-    const needs = routeModulesOf(sections);
+    const needs = routeModulesOf(sections, look);
     if (needs.size === 0) return null;
     const [catalogue, booking] = await Promise.all([
         needs.has("SHOP") ? getCatalogue(siteId) : null,

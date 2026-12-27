@@ -7,6 +7,7 @@ import type { CreditFor } from "../../booking-flow/api";
 import type { PublicTimetable } from "../../lib/timetable-read";
 import { levelWords, sessionHref } from "../../lib/timetable-read";
 import { SiteLink } from "../../site-link";
+import { useClassesHrefs } from "../classes-link";
 import { cx } from "../kit";
 import { Round, useKit } from "../kit-scope";
 import type { WeekRowProps } from "../week";
@@ -159,6 +160,7 @@ function Week({
         bookWord,
         waitWord,
     } = useWeekView({ content, week, counts, credit });
+    const { page } = useClassesHrefs();
     return (
         <>
             <div role="tablist" aria-label="Day" className={cx(kit, "iw-days")}>
@@ -227,10 +229,10 @@ function Week({
                     ))
                 )}
             </div>
-            {said(content.weekLinkLabel) ? (
+            {page && said(content.weekLinkLabel) ? (
                 <div className={cx(kit, "iw-week")}>
                     <SiteLink
-                        href="/timetable"
+                        href={page}
                         className={cx(kit, "iw-ul iw-arrowlink")}
                     >
                         {content.weekLinkLabel}

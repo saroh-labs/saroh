@@ -12,6 +12,7 @@ import {
     modulePageTopOf,
     PageSections,
     reachOf,
+    timetablePageOf,
     townOf,
 } from "@saroh/site-blocks";
 
@@ -112,7 +113,7 @@ export async function PublishedPage({
             }),
             // Whether the shop and bookings are on, for a hero or Big button
             // that goes to them (KTD-9): the header's own reads, shared.
-            routeStatesFor(siteId, page.sections),
+            routeStatesFor(siteId, page.sections, snapshot.site.look),
             // A hero Shelf's Add fills the bag only where the site takes
             // orders now (D22): the header's own read, shared.
             siteId && page.sections.some((s) => s.type === "hero")
@@ -148,6 +149,8 @@ export async function PublishedPage({
             look={snapshot.site.look}
             frontDoor={frontDoor}
             routes={routes}
+            // A gym look's links to its classes, from a page without them.
+            timetablePage={timetablePageOf(snapshot.pages, page.path)}
             bagSite={checkout?.canOrder ? siteId : null}
             // Under a look, a Timetable's "1 pack class" (U7): the booking
             // page's own credit read, called from the browser with the

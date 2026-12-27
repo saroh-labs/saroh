@@ -12,6 +12,8 @@ export interface BookingLink {
     afterFreeCancel: "FREE_UP" | "HIDE";
     latestBookingMinutes: number | null;
     cancelledAt: string | null;
+    /** Who cancelled it; null or absent (an older API): not known. */
+    cancelledBy?: "CUSTOMER" | "BUSINESS" | null;
     booking: AccountBookingRow;
 }
 

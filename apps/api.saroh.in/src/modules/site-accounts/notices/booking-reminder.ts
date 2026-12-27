@@ -1,6 +1,7 @@
 import type { Prisma } from "@saroh/database";
 import { DateTime } from "luxon";
 
+import { membershipNamed } from "../../../common/membership-name";
 import { dayWords, isTimeZone, timeWords } from "../../../common/words-format";
 import { reminderSettings } from "../../bookings/reminder-settings";
 import { bookingLinkPath, signBookingLink } from "../booking-link";
@@ -311,7 +312,7 @@ async function loadReminder(
                         : null,
                 paidWith:
                     b.paidWith === "MEMBERSHIP" && b.subscription
-                        ? `${b.subscription.plan.name} membership`
+                        ? membershipNamed(b.subscription.plan.name)
                         : b.paidWith === "PACK"
                           ? "Class pack"
                           : null,

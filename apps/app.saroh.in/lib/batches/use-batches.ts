@@ -16,6 +16,7 @@ import {
     saveBatchSettingsAction,
     savePlanAccessAction,
     stopBatchAction,
+    takeOutAction,
 } from "./actions";
 import {
     batchesKeys,
@@ -60,6 +61,8 @@ export const useRemoveBatch = () =>
     useActionMutation(removeBatchAction, { invalidates: useBatchKeys() });
 export const useDecideJoin = () =>
     useActionMutation(decideJoinAction, { invalidates: useBatchKeys() });
+export const useTakeOut = () =>
+    useActionMutation(takeOutAction, { invalidates: useBatchKeys() });
 export const useCheckBatch = () =>
     useActionMutation(checkBatchAction, { invalidates: [] });
 export const useSaveBatchSettings = () =>

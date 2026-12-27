@@ -31,6 +31,7 @@ import {
 import { assertOrganizationWindingDown } from "../organizations/organization-lifecycle.gate";
 import type { WindowLimiter } from "../rate-limits/shared-window";
 import { SharedRateLimiter } from "../rate-limits/shared-window";
+import { siteOriginOf } from "../sites/site-origin";
 import { parseSiteStyle, siteStyleVariables } from "../sites/site-style";
 import { orderPayOnline } from "./order-pay-online";
 import type { CreateIntentResult } from "./payments.service";
@@ -90,6 +91,8 @@ export interface PublicOrderPayView {
      * a pay page opened on another host here.
      */
     payUrl: string;
+    /** The business's own site, once paid: the way back. Null: none live. */
+    siteUrl?: string | null;
     /**
      * "How to pay us" (R32): the business's UPI ID, bank details and note,
      * while the order is DUE — the customer's own order, read by its link.
@@ -172,6 +175,7 @@ export class PublicOrderPayService {
                 where: { id: found.id, organizationId: found.organizationId },
                 select: {
                     ...PAY_LINK_ORDER_SELECT,
+                    payLinkCreatedAt: true,
                     orderId: true,
                     organization: { select: { name: true } },
                     customer: { select: { firstName: true } },
@@ -193,6 +197,10 @@ export class PublicOrderPayService {
                 },
             });
             if (!order?.organization) notFound();
+            const status = payLinkStanding(order);
+            // The link it was paid through only ever says so: a balance
+            // owed since, or an order undone, has no page here.
+            if (!order.payLinkCreatedAt && status !== "PAID") notFound();
             const [site, payOnline] = await Promise.all([
                 prisma.site.findFirst({
                     where: {
@@ -205,7 +213,6 @@ export class PublicOrderPayService {
                 }),
                 orderPayOnline(prisma, found.organizationId, order.storeId),
             ]);
-            const status = payLinkStanding(order);
             const payInstructions =
                 status === "DUE"
                     ? await businessPayInstructionsOf(found.organizationId)
@@ -236,6 +243,9 @@ export class PublicOrderPayService {
                     ? siteStyleVariables(parseSiteStyle(site.style))
                     : null,
                 payUrl: await orderPayLinkUrlFor(found.organizationId, token),
+                ...(status === "PAID"
+                    ? { siteUrl: await siteOriginOf(found.organizationId) }
+                    : {}),
                 payInstructions,
                 ...(status === "DUE" && (payOnline || payInstructions === null)
                     ? {
@@ -270,9 +280,12 @@ export class PublicOrderPayService {
         return runInOrgContext(found.organizationId, async () => {
             const order = await prisma.order.findFirst({
                 where: { id: found.id, organizationId: found.organizationId },
-                select: PAY_LINK_ORDER_SELECT,
+                select: { ...PAY_LINK_ORDER_SELECT, payLinkCreatedAt: true },
             });
             if (!order?.organizationId) notFound();
+            if (!order.payLinkCreatedAt) {
+                throw new ConflictException("This order is already paid.");
+            }
             // Paid at the counter meanwhile, or no longer payable: no
             // intent is made.
             const refusal = payLinkRefusal(order);

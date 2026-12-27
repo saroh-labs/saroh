@@ -112,6 +112,8 @@ export interface AiDraftData {
         label: string;
         old: unknown;
         new: unknown;
+        /** Said on the card but not done by Confirm, so never counted. */
+        skipped?: boolean;
     }[];
     missing: readonly { field: string; label: string }[];
     refusal: {
@@ -131,6 +133,8 @@ export interface AiDraftData {
     outcome?: AiDraftOutcome | null;
     /** Finished in the Saroh app at this path (an AI app's invite): no Confirm. */
     finishIn?: string | null;
+    /** Read back once confirmed: whether Undo still works on it. */
+    canUndo?: boolean;
 }
 
 /** What a draft's write did (`askAiDraftOutcome`): its words, counts and values. */

@@ -7,7 +7,9 @@ import {
     DraftSaving,
     draftState,
     draftSummary,
+    isConfirmed,
     NOTHING_SAVED,
+    offersUndo,
     outcomeFacts,
     ReceiptCard,
     receiptTitle,
@@ -231,19 +233,11 @@ export function DraftCard({
         );
     }
 
-    const confirmed =
-        result?.outcome === "done" ||
-        result?.outcome === "added" ||
-        (!result && card.status === "confirmed");
-    if (confirmed) {
+    if (isConfirmed(card, result)) {
         const create = card.action === "create";
         // A blog post's preview is long: its card says it is a draft instead.
         const post = card.kind === "blog_post";
-        // A booking made here can be called off the same day (AF 4).
-        const undoable = !create || card.tool === "create_booking";
-        const canUndo = result
-            ? result.canUndo
-            : undoable && now().getTime() < Date.parse(card.expiresAt);
+        const canUndo = offersUndo(card, result, now());
         const openId = result?.open?.id ?? card.targetId;
         const openKind = result?.open?.kind ?? card.kind;
         return (
@@ -251,6 +245,18 @@ export function DraftCard({
                 title={receiptTitle(card, words.done)}
                 details={post || card.outcome ? null : draftSummary(card)}
                 facts={outcomeFacts(card)}
+                notice={
+                    result?.outcome === "refused" ? (
+                        <Notice
+                            tone="warning"
+                            role="alert"
+                            icon={<TriangleAlert />}
+                            className="px-[11px] py-[9px] text-[13px]"
+                        >
+                            {result.words}
+                        </Notice>
+                    ) : null
+                }
                 actions={
                     <>
                         {openId && card.kind !== "section" ? (

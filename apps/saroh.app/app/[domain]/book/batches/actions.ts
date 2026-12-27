@@ -3,12 +3,13 @@
 import type {
     BatchJoinBody,
     BatchJoined,
+    BatchLeft,
+    BatchTaken,
     BookingResult,
     MemberBatches,
 } from "@saroh/site-blocks";
 import {
     isBatchJoined,
-    isMemberBatches,
     OFFLINE_RESULT,
     resultOf,
     TEST_RELEASE_MESSAGE,
@@ -20,6 +21,7 @@ import { siteOrigin } from "@/lib/origin";
 import { testMode } from "@/lib/test-release";
 
 import { batchJoinBody } from "@/lib/batch-join";
+import { readBatchStanding } from "@/lib/batch-standing";
 
 /*
  * Weekly batches on a merchant's site (DEC-315): the signed-in member's
@@ -35,21 +37,7 @@ export async function batchStanding(): Promise<BookingResult<MemberBatches>> {
     if (!(await siteOrigin())) {
         return { ok: false, status: 403, message: TROUBLE };
     }
-    const call = await accountFetch("batches");
-    if (!call) {
-        return {
-            ok: false,
-            status: 401,
-            message: "Sign in first.",
-            reason: "signed-out",
-        };
-    }
-    if (!call.ok) return OFFLINE_RESULT;
-    return resultOf(
-        call.res.status,
-        await call.res.json().catch(() => null),
-        isMemberBatches,
-    );
+    return readBatchStanding();
 }
 
 export async function joinBatch(
@@ -92,10 +80,10 @@ export async function joinBatch(
     );
 }
 
-/** Leave a batch (DEC-315): this week's classes stay booked, later ones go. */
+/** Leave a batch (this week's classes stay booked, later ones go) or its waitlist (DEC-315). */
 export async function leaveBatch(
     batchId: unknown,
-): Promise<BookingResult<{ keptUntil: string }>> {
+): Promise<BookingResult<BatchLeft>> {
     if (!(await siteOrigin())) {
         return { ok: false, status: 403, message: TROUBLE };
     }
@@ -125,7 +113,7 @@ export async function leaveBatch(
     return resultOf(
         call.res.status,
         await call.res.json().catch(() => null),
-        (v): v is { keptUntil: string } =>
+        (v): v is BatchLeft =>
             typeof v === "object" &&
             v !== null &&
             typeof (v as { keptUntil?: unknown }).keptUntil === "string",
@@ -135,7 +123,7 @@ export async function leaveBatch(
 /** Take the batch place held for the member (BATCH_PLACE_OFFER, DEC-315). */
 export async function takeBatchPlace(
     batchId: unknown,
-): Promise<BookingResult<{ booked: number }>> {
+): Promise<BookingResult<BatchTaken>> {
     if (!(await siteOrigin())) {
         return { ok: false, status: 403, message: TROUBLE };
     }
@@ -165,7 +153,7 @@ export async function takeBatchPlace(
     return resultOf(
         call.res.status,
         await call.res.json().catch(() => null),
-        (v): v is { booked: number } =>
+        (v): v is BatchTaken =>
             typeof v === "object" &&
             v !== null &&
             typeof (v as { booked?: unknown }).booked === "number",

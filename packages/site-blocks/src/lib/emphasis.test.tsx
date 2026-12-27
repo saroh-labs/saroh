@@ -31,15 +31,13 @@ describe("a heading's starred words (DEC-317)", () => {
         }
     });
 
-    it("draws plain text untouched, and keeps the stars as marks", () => {
+    it("draws plain text untouched, and never the stars", () => {
         expect(renderToStaticMarkup(<Emphasised text="No marks here" />)).toBe(
             "No marks here",
         );
         expect(
             renderToStaticMarkup(<Emphasised text="Four ways *in*." />),
-        ).toBe(
-            'Four ways <em data-site-em="" class="not-italic"><span data-site-em-mark="">*</span>in<span data-site-em-mark="">*</span></em>.',
-        );
+        ).toBe('Four ways <em data-site-em="" class="not-italic">in</em>.');
     });
 
     it("escapes the words: no other markup gets through", () => {

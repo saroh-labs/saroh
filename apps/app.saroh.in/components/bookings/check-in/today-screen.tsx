@@ -30,6 +30,7 @@ import {
     dayIn,
     initials,
     keep,
+    noticeWords,
     rowSub,
 } from "@/lib/check-in/today-words";
 import type { TodayClass, TodayRow } from "@/lib/check-in/types";
@@ -208,16 +209,7 @@ export function TodayScreen() {
                 <Notice tone="warning" role="status">
                     <div className="space-y-3">
                         <p className="font-medium">
-                            {notice.name} checked in at{" "}
-                            {clockIn(notice.at, zone)}.{" "}
-                            {notice.plan
-                                ? `Their ${notice.plan} `
-                                : "Their membership "}
-                            ended
-                            {notice.endedOn
-                                ? ` on ${dayIn(notice.endedOn, zone)}`
-                                : ""}
-                            . Ask them to renew or pay at the desk.
+                            {noticeWords(notice, zone)}
                         </p>
                         <div className="flex flex-wrap gap-2">
                             <Button size="sm" asChild>
@@ -489,11 +481,12 @@ function PersonRow({
                 <span className="block text-sm text-muted-foreground">
                     {sub}
                 </span>
-                {row.flagged ||
-                (row.state === "none" && row.standing?.kind === "ENDED") ? (
+                {row.warn ? (
                     <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-destructive-subtle px-2 py-0.5 text-xs font-semibold text-destructive-subtle-foreground">
                         <AlertTriangle aria-hidden className="size-3" />
-                        Membership ended
+                        {row.warn === "PAUSED"
+                            ? "Membership paused"
+                            : "Membership ended"}
                     </span>
                 ) : null}
             </span>

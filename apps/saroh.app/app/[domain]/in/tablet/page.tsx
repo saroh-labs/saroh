@@ -36,10 +36,13 @@ export default async function TabletPage({
     }
     if (tablet.state !== "ok" || !tablet.code) {
         return (
-            <CheckInMessage
-                kind={tablet.state === "off" ? "off" : "old"}
-                business={business}
-            />
+            <>
+                <CheckInMessage
+                    kind={tablet.state === "off" ? "off" : "old"}
+                    business={business}
+                />
+                <TabletRefresh inMs={30_000} />
+            </>
         );
     }
     return (

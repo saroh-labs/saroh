@@ -1,6 +1,8 @@
 "use client";
 
 import { cn } from "../../lib/utils";
+import { SiteLink } from "../../site-link";
+import { useClassesHrefs } from "../classes-link";
 import { clockParts } from "../ironworks/data";
 import { said } from "../ironworks/parts";
 import type { IronworksPacks, IwBatchCard, IwPack } from "../ironworks/prices";
@@ -16,6 +18,7 @@ import { Time } from "./parts";
 
 /** The batches as the board's three dark cards. */
 export function PulseBatchCards({ cards }: { cards: readonly IwBatchCard[] }) {
+    const { classes } = useClassesHrefs();
     return (
         <ul className="pz-cards">
             {cards.map((c) => {
@@ -60,14 +63,14 @@ export function PulseBatchCards({ cards }: { cards: readonly IwBatchCard[] }) {
                                     >
                                         See dates
                                     </button>
-                                ) : (
-                                    <a
-                                        href="#timetable"
+                                ) : classes ? (
+                                    <SiteLink
+                                        href={classes}
                                         className="pz-btn pz-sm pz-bo"
                                     >
                                         See dates
-                                    </a>
-                                )}
+                                    </SiteLink>
+                                ) : null}
                             </div>
                         </div>
                     </li>

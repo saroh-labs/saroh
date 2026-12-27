@@ -19,7 +19,12 @@ jest.mock("./confirmation-stamp", () => ({
 jest.mock("@saroh/database", () => {
     const client = {
         delivery: { findUnique: jest.fn(), update: jest.fn() },
-        message: { findUnique: jest.fn(), update: jest.fn() },
+        message: {
+            findUnique: jest.fn(),
+            update: jest.fn(),
+            count: jest.fn().mockResolvedValue(0),
+        },
+        invoice: { findUnique: jest.fn() },
         communicationProvider: { findUnique: jest.fn(), updateMany: jest.fn() },
         job: { create: jest.fn() },
         customerNotice: { findFirst: jest.fn() },
@@ -414,6 +419,82 @@ describe("MessageSendHandler", () => {
         expect(fake.calls).toHaveLength(0);
         expect(messageFindUnique).not.toHaveBeenCalled();
         expect(deliveryUpdate).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["paid since", { status: "PAID" }, 0],
+        ["voided since", { status: "VOID" }, 0],
+        ["sent again since, its link replaced", { status: "ISSUED" }, 1],
+    ])(
+        "a retried invoice email never goes once the invoice was %s",
+        async (_why, invoice, newer) => {
+            deliveryFindUnique.mockResolvedValue({
+                id: "del_1",
+                status: "FAILED",
+            });
+            messageFindUnique.mockResolvedValue({
+                ...message,
+                template: "INVOICE_REMINDER",
+                invoiceId: "inv_1",
+                createdAt: new Date(),
+            });
+            providerFindUnique.mockResolvedValue(sealedProviderRow());
+            (prisma.invoice.findUnique as jest.Mock).mockResolvedValue(invoice);
+            (prisma.message.count as jest.Mock).mockResolvedValue(newer);
+            const fake = new FakeCommsProvider("EMAIL");
+            await new MessageSendHandler(
+                new FakeCommsProviderFactory(fake),
+            ).handle(job());
+            expect(fake.calls).toHaveLength(0);
+            expect(deliveryUpdate).toHaveBeenCalledWith({
+                where: { id: "del_1" },
+                data: { status: "CANCELLED" },
+            });
+            expect(messageUpdate).toHaveBeenCalledWith({
+                where: { id: "msg_1" },
+                data: { status: "CANCELLED" },
+            });
+        },
+    );
+
+    it.each([
+        ["BOOKING_REMINDER_SOON", 61, 0],
+        ["BOOKING_REMINDER_SOON", 36, 1],
+        ["BOOKING_REMINDER", 156, 1],
+    ])(
+        "%s retried after %i minutes is sent %i times",
+        async (template, minutes, sent) => {
+            deliveryFindUnique.mockResolvedValue({
+                id: "del_1",
+                status: "FAILED",
+            });
+            messageFindUnique.mockResolvedValue({
+                ...message,
+                template,
+                createdAt: new Date(Date.now() - minutes * 60_000),
+            });
+            providerFindUnique.mockResolvedValue(sealedProviderRow());
+            const fake = new FakeCommsProvider("EMAIL");
+            await new MessageSendHandler(
+                new FakeCommsProviderFactory(fake),
+            ).handle(job());
+            expect(fake.calls).toHaveLength(sent);
+        },
+    );
+
+    it("a receipt still goes on a paid invoice", async () => {
+        deliveryFindUnique.mockResolvedValue({ id: "del_1", status: "QUEUED" });
+        messageFindUnique.mockResolvedValue({
+            ...message,
+            template: "INVOICE_RECEIPT",
+            invoiceId: "inv_1",
+        });
+        providerFindUnique.mockResolvedValue(sealedProviderRow());
+        const fake = new FakeCommsProvider("EMAIL");
+        await new MessageSendHandler(new FakeCommsProviderFactory(fake)).handle(
+            job(),
+        );
+        expect(fake.calls).toHaveLength(1);
     });
 
     it("records FAILED (no send) when no provider is connected for the channel", async () => {

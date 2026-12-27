@@ -581,21 +581,27 @@ ${stripSlide("iw")}
 ${PHONE}{
 .iw.iw-pad{padding:64px 20px}
 .iw .iw-head{flex-direction:column;align-items:flex-start;gap:14px;margin-bottom:28px}
-.iw .iw-h2{font-size:64px}
+/* A merchant's long word wraps in any heading: the page never slides sideways. */
+.iw h2{max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+.iw .iw-h2{font-size:min(64px,16vw)}
 .iw .iw-head p{font-size:16px}
 
-.iw.iw-hero{height:760px}
+.iw.iw-hero{height:auto;min-height:760px;display:flex;align-items:flex-end}
 .iw-hero .iw-hero-img{object-position:62% 50%}
 .iw-hero .iw-wash1{background:linear-gradient(180deg,color-mix(in srgb,var(--iw-ink) 55%,transparent) 0%,color-mix(in srgb,var(--iw-ink) 20%,transparent) 30%,color-mix(in srgb,var(--iw-ink) 75%,transparent) 58%,color-mix(in srgb,var(--iw-ink) 96%,transparent) 100%)}
 .iw-hero .iw-wash2{display:none}
-.iw-hero .iw-hero-body{left:20px;right:20px;top:auto;bottom:28px;gap:18px;max-width:none}
-.iw-hero h1{font-size:112px;margin-left:0}
+.iw-hero .iw-hero-body{position:relative;inset:auto;flex:1;min-width:0;padding:96px 20px 28px;gap:18px;max-width:none}
+.iw-hero h1{font-size:min(112px,28vw);margin-left:0}
+/* A long headline or word is set smaller and wraps, and the opening grows: never cut off. */
+.iw-hero .iw-w{max-width:100%;overflow-wrap:anywhere}
+.iw-hero .iw-w[data-len=m]{font-size:min(80px,20vw)}
+.iw-hero .iw-w[data-len=l]{font-size:min(56px,14.4vw)}
 .iw-hero .iw-hero-line{font-size:17px;max-width:330px}
 .iw-hero .iw-hero-go{flex-direction:column;align-items:stretch;gap:10px}
 .iw-hero .iw-hero-go .iw-btn{width:100%;min-height:52px;padding:0 24px;font-size:15px}
 .iw-hero .iw-next{display:none}
 .iw-hero .iw-next-phone{display:flex;min-height:44px;margin:-13px 0;font:600 14px/1.3 var(--site-font-body);gap:8px;align-items:center;color:inherit;text-decoration:none}
-.iw.iw-foot{padding:56px 20px 120px}
+.iw.iw-foot{padding:56px 20px calc(120px + env(safe-area-inset-bottom))}
 .iw-foot .iw-foot-grid{display:flex;flex-direction:column;gap:32px}
 .iw-foot .iw-foot-lead .d{font-size:72px}
 .iw-foot li a{min-height:44px;margin:-4px 0}

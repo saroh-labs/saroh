@@ -73,6 +73,7 @@ import {
     isSupportedComms,
     sendable,
 } from "./providers/provider.port";
+import { isCustomerStop, recordTeamConsent } from "./team-consent";
 import type {
     AutopayTemplate,
     InvoiceMailVars,
@@ -564,11 +565,13 @@ export class CommunicationsService {
      * Set (upsert) a contact's consent for a channel. `consent:write`. The
      * contact must belong to the org (404 otherwise). The stored row is what
      * {@link sendMessage} checks before ever handing a message to a provider.
+     * A customer's own stop is a 409 ({@link recordTeamConsent}); null when a
+     * bounce was cleared, which leaves nothing on record.
      */
     async setConsent(
         ctx: OrganizationContext,
         input: SetConsentInput,
-    ): Promise<Consent> {
+    ): Promise<Consent | null> {
         authorize(ctx, "consent:write");
 
         const channel = input.channel.toUpperCase();
@@ -586,23 +589,16 @@ export class CommunicationsService {
 
         await this.requireOwnedContact(ctx.organizationId, input.contactId);
 
-        return prisma.consent.upsert({
+        await recordTeamConsent({
+            organizationId: ctx.organizationId,
+            contactId: input.contactId,
+            channel,
+            status,
+            source: input.source ?? null,
+        });
+        return prisma.consent.findUnique({
             where: {
-                contactId_channel: {
-                    contactId: input.contactId,
-                    channel,
-                },
-            },
-            create: {
-                organizationId: ctx.organizationId,
-                contactId: input.contactId,
-                channel,
-                status,
-                source: input.source ?? null,
-            },
-            update: {
-                status,
-                source: input.source ?? null,
+                contactId_channel: { contactId: input.contactId, channel },
             },
         });
     }
@@ -610,17 +606,18 @@ export class CommunicationsService {
     /**
      * List the org's consents, optionally scoped to one contact. `consent:read`.
      * When a `contactId` is given it must belong to the org (404 otherwise).
-     * The newest `LIST_LIMIT`; one contact has one per channel.
+     * The newest `LIST_LIMIT`; one contact has one per channel. `theirs`: a
+     * stop the customer made, which only they can undo.
      */
     async listConsents(
         ctx: OrganizationContext,
         contactId?: string,
-    ): Promise<Consent[]> {
+    ): Promise<(Consent & { theirs: boolean })[]> {
         authorize(ctx, "consent:read");
         if (contactId) {
             await this.requireOwnedContact(ctx.organizationId, contactId);
         }
-        return prisma.consent.findMany({
+        const rows = await prisma.consent.findMany({
             where: {
                 organizationId: ctx.organizationId,
                 ...(contactId ? { contactId } : {}),
@@ -628,6 +625,7 @@ export class CommunicationsService {
             orderBy: { createdAt: "desc" },
             take: LIST_LIMIT,
         });
+        return rows.map((r) => ({ ...r, theirs: isCustomerStop(r) }));
     }
 
     /**
@@ -921,10 +919,11 @@ export class CommunicationsService {
                     status: true,
                     billToEmail: true,
                     contactId: true,
-                    contact: { select: { email: true } },
+                    contact: { select: { email: true, removedAt: true } },
                 },
             });
-            if (!invoice) return null;
+            // Their details were removed on request: nothing is emailed.
+            if (!invoice || invoice.contact?.removedAt) return null;
             contactId = invoice.contactId;
             candidate =
                 invoice.status === "DRAFT"

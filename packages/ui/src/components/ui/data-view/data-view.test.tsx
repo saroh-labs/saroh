@@ -298,6 +298,43 @@ describe("DataView — the one toolbar and the one table", () => {
         expect(screen.getAllByText("Asha Rao").length).toBeGreaterThan(0);
     });
 
+    it("says a search's match is in another view, and shows it there", async () => {
+        setWidth(true);
+        render(
+            filtered({
+                initialFilterId: "owes",
+                columns: columns.map((c) =>
+                    c.id === "name"
+                        ? { ...c, sortValue: (r: Row) => r.name }
+                        : c,
+                ),
+            }),
+        );
+        const type = (value: string) =>
+            fireEvent.change(screen.getByRole("searchbox"), {
+                target: { value },
+            });
+        type("asha");
+        expect(
+            await screen.findByText("No match in “Owes”"),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                "1 customer elsewhere in the list matches your search.",
+            ),
+        ).toBeInTheDocument();
+        fireEvent.click(
+            screen.getByRole("button", { name: "Show all customers" }),
+        );
+        // The search is kept: only the one searched for is listed.
+        expect(screen.getAllByText("Asha Rao").length).toBeGreaterThan(0);
+        expect(screen.queryByText("Bela Shah")).toBeNull();
+        type("zzz");
+        expect(
+            await screen.findByText("No customers match “zzz”"),
+        ).toBeInTheDocument();
+    });
+
     it("narrows the rows when an option is chosen, and says how many are showing", async () => {
         setWidth(true);
         render(filtered());

@@ -15,6 +15,7 @@ import {
     planTakesOnlinePayment,
 } from "../billing/online-payments-plan";
 import { businessTimezone } from "../bookings/staff-availability";
+import { endPackOfInvoiceInTx } from "../class-packs/end-pack";
 import { contactEmailForDisplay } from "../contacts/contact-email";
 import { resolveContact } from "../customer-workspace/resolve-contact";
 import { asksDates, listRange } from "../orders/order-list-filters";
@@ -996,15 +997,16 @@ export class InvoicesService {
         dto: VoidInvoiceDto,
     ): Promise<InvoiceViewModel> {
         authorize(ctx, "invoice:write");
-        await prisma.$transaction((tx) =>
-            this.voidInTx(
+        await prisma.$transaction(async (tx) => {
+            await this.voidInTx(
                 tx,
                 ctx.organizationId,
                 id,
                 dto.reason,
                 personActor(ctx),
-            ),
-        );
+            );
+            await endPackOfInvoiceInTx(tx, ctx.organizationId, id);
+        });
         return this.read(ctx.organizationId, id);
     }
 
@@ -1026,6 +1028,7 @@ export class InvoicesService {
         const seen = creditSeenOf(dto, current);
         const noteId = await prisma.$transaction(async (tx) => {
             const note = await this.creditInTx(tx, ctx, id, dto.reason, seen);
+            await endPackOfInvoiceInTx(tx, ctx.organizationId, id);
             return note.id;
         });
         return this.read(ctx.organizationId, noteId);
@@ -1125,7 +1128,8 @@ export class InvoicesService {
      * same person, reason for being and lines. Once only: a void invoice
      * already written again answers 409 naming the draft's way, so a
      * double tap makes one draft. A subscription period that has a live
-     * invoice again is refused rather than given a second.
+     * invoice again is refused rather than given a second, and so is a pack
+     * that has ended: its classes are gone, so it is sold again.
      */
     async writeAgain(
         ctx: OrganizationContext,
@@ -1145,6 +1149,7 @@ export class InvoicesService {
                     bookingId: true,
                     subscriptionId: true,
                     periodStart: true,
+                    packPurchase: { select: { expiresAt: true } },
                     reissues: { select: { id: true }, take: 1 },
                 },
             });
@@ -1164,6 +1169,12 @@ export class InvoicesService {
             if (row.reissues.length > 0) {
                 throw new ConflictException(
                     "This invoice was already written again. Open that draft instead.",
+                );
+            }
+            // Cancelling a pack's invoice ended its classes (DEC-324).
+            if (row.packPurchase && row.packPurchase.expiresAt <= new Date()) {
+                throw new ConflictException(
+                    "This pack has ended, so there are no classes left to bill for. Sell the pack again instead.",
                 );
             }
             if (row.subscriptionId && row.periodStart) {

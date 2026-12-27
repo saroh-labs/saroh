@@ -29,7 +29,9 @@
   would most likely take, nothing taken), refused as the credit itself
   would be. A void invoice nobody wrote again gets **Write again**
   (`POST :id/write-again`): the same draft, once, under the row lock, and
-  never beside a live invoice for the same subscription period. Every
+  never beside a live invoice for the same subscription period, nor for a
+  pack that has ended (cancelling its invoice ended its classes: it is sold
+  again; `packEnded` hides the button). Every
   draft made this way points back with `reissuedFromId`. A partly paid
   invoice is refused everywhere until its payments are removed; Refund…
   on a paid one is unchanged (`RefundInvoiceDialog`).
@@ -132,7 +134,9 @@ requireProvider: false })`), the email says "view it and download a copy",
   (`settleCapturedChargeInTx`) and a pay-now hold, a pack or a plan bought
   online (numbered, issued, then `payIssuedDraftOnlineInTx`) all go through
   `recordOnlinePaymentInTx`; the desk (`booking-desk-pay.ts`) issues its
-  paper and records its one payment with `recordLedgerPaymentInTx`. An
+  paper and records its one payment with `recordLedgerPaymentInTx`, and a
+  pack sold at the desk for money already taken does the same in its sale
+  (`class-packs.service.ts` `sell`). An
   order's paper is stamped paid by `stampOrderPaperPaidInTx` or
   `order-invoicing.ts`, with no row. `invoice-ledger.guard.spec.ts` reads the
   sources and fails a write anywhere else that sets an invoice PAID or
@@ -338,7 +342,9 @@ requireProvider: false })`), the email says "view it and download a copy",
   its day until the day before the next one's, a week at most
   (`reminderWindows`). Only through
   `remindAutomatic`, never a send path of its own. The sweep and its
-  claim are in `backend-jobs.md` → Customer notices.
+  claim are in `backend-jobs.md` → Customer notices. A bill for a period
+  that never ran (its membership ended first) is never reminded
+  automatically (`periodNeverRan`); the invoice stays for the desk.
 - **Remind many:** `POST invoices/reminders/preview` and `POST
 invoices/reminders` (`InvoiceRemindersService`, `invoice:write`, at most
   100 ids, duplicates once). Each invoice is EMAIL when an email can go
@@ -1984,7 +1990,15 @@ options, items, more }` and a sentence with the count, the first
     - A member's own Renew now never takes back a booked end by itself
       (DEC-316): `keepPaidRenewalInTx` (`subscriptions/renew-paid.ts`) does,
       once that invoice is paid. Unpaid, `renewOne` ends it and drops the
-      invoice.
+      invoice. A bank payment still clearing on it (PROCESSING) is waited
+      for, two weeks at most and never past the period it pays for
+      (`renewalClearing`); one that fails ends it as set.
+    - A next period paid before its day moves `currentPeriodEnd` as it is
+      paid (`extendPaidAheadInTx`, `subscriptions/renew-paid.ts`), so every
+      reader of that date is right; `retractPaidAheadInTx` moves it back
+      when the payment is removed or credited first. A new way to settle an
+      invoice, or to undo one, goes through `invoices/invoice-ledger.ts` or
+      calls these itself. The hourly job catches any the row lock skipped.
     - The customer's "Next autopay charge" (`subscriptions/next-autopay-charge.ts`)
       is a queued charge's planned debit, else the next renewal's projected
       from the renewal date, the timing and the mandate's method.
@@ -1994,7 +2008,10 @@ options, items, more }` and a sentence with the count, the first
   its checkout, Send and Send reminder, the account's "Pay now" and Retry
   are refused with 409 "Autopay charge in progress", and the reads say
   "Autopay charge in progress · ‹date›" (`autopayCharge`,
-  `online.autopayCharge`, `autopayCharging`).
+  `online.autopayCharge`, `autopayCharging`). A cancel or a pause lets go
+  of a charge not asked for yet when its period is still to come, and a
+  cancel of a paused plan lets go of any: words that promise the payment is
+  still taken read `stays`, never the charge alone.
 - **And the other way round: autopay stands aside for an open pay-link
   checkout** (`openCheckoutWhere`, `checkoutOpenOn`). A pay-link intent
   counts as open for `CHECKOUT_LIFE_MS` (3 days) after its last activity —
@@ -2006,6 +2023,17 @@ options, items, more }` and a sentence with the count, the first
   "Autopay didn't charge — paying by link", never "Payment failed") and a
   resume step for
   the moment the checkout closes (`checkoutOpenUntil`), so autopay comes back without the merchant.
+- **When a membership ends is one answer: `paidUpTo` (`renew-paid.ts`).** A
+  next period can be paid before it begins, so `currentPeriodEnd` alone is
+  wrong. Every screen, email and alert that names an end or a renewal reads
+  `paidUpTo`.
+- **A paid Renew now keeps before it extends**, on every path that can
+  settle it (payment, the hourly job, the renewal day): use
+  `extendPaidAheadInTx`, never the date alone. Taking that payment back
+  (`retractPaidAheadInTx`) brings the booked end back too.
+- **A pause is refused while the next period is part paid or its payment is
+  on its way**: its invoice is matched by the exact period start, so moving
+  the end would bill the same days twice.
 
 ## Courses and class packs — **Current**
 
@@ -2019,6 +2047,10 @@ options, items, more }` and a sentence with the count, the first
   `BookingsService.reserveInTx(tx, …)` on the caller's transaction, so a
   refusal takes everything back. Course bookings link to their enrolment and
   queue no `booking.notify`.
+- **Taking a pack's money back ends the pack:** crediting its invoice in full
+  or voiding it ends what is left on that purchase (`endPackOfInvoiceInTx`);
+  used and booked classes stay. A part credit, or writing the invoice again,
+  ends nothing.
 - **Held seats:** an OPEN course's unsold seats count as taken for everyone
   else on its sessions (`bookings/course-seats.ts`) — in the booking gate,
   rescheduling and the availability listing — but not for the course's own

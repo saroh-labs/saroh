@@ -507,10 +507,13 @@ describe("Plans Show and Compare (DEC-228, U5)", () => {
     it("feed failure says so with Try again", () => {
         render(
             <PlansSection
-                content={{ variant: "compare", title: "Plans" }}
+                content={{ variant: "compare", title: "Pick *your plan.*" }}
                 feed={{ plans: [], joinHref: null, failed: true }}
             />,
         );
+        expect(
+            screen.getByRole("heading", { name: "Pick your plan." }),
+        ).toBeTruthy();
         expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     });
 });

@@ -99,7 +99,7 @@ export const REMOVAL_RULES: Readonly<Record<string, RemovalRule>> = {
     },
     "BatchEnrollment.contactId": {
         kind: "kept",
-        note: "Batch places are kept; they hold no personal values.",
+        note: "A live place ends and goes to the next in line; the row is kept and holds no personal values (DEC-315).",
     },
     "CourseEnrollment.contactId": {
         kind: "kept",

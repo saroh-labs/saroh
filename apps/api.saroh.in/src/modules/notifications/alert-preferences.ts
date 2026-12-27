@@ -166,6 +166,8 @@ export const ALERT_NOTIFICATION_TYPES: Record<AlertEvent, readonly string[]> = {
         "booking.request",
         "booking.moved",
         "booking.cancelled",
+        // DEC-315: someone waits for a yes to join a batch.
+        "booking.batch_join",
     ],
     // UX-012: a provider that refused the business's keys, and (#555) one
     // that works again.

@@ -64,6 +64,8 @@ export class MarkDto {
 export class JoinDto {
     @IsString() @MaxLength(64) serviceId!: string;
     @IsISO8601() startAt!: string;
+    /** What the sheet said pays: that credit's id, or "none". */
+    @IsOptional() @IsString() @MaxLength(64) uses?: string;
 }
 
 export class HandCheckInDto {

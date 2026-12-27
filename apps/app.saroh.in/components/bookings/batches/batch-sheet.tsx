@@ -23,8 +23,16 @@ import {
     useBatch,
     useDecideJoin,
     useStopBatch,
+    useTakeOut,
 } from "@/lib/batches/use-batches";
-import { daysText, timeText } from "@/lib/batches/words";
+import {
+    daysText,
+    joinedNote,
+    joinMail,
+    lineText,
+    takeOutWords,
+    timeText,
+} from "@/lib/batches/words";
 import { formatDate, formatDateTime, formatDay } from "@/lib/format/datetime";
 
 type Tab = "joined" | "singles" | "waitlist";
@@ -69,6 +77,10 @@ export function BatchSheet({
     const [stopping, setStopping] = useState(false);
     const stop = useStopBatch();
     const decide = useDecideJoin();
+    const takeOut = useTakeOut();
+    const [leaver, setLeaver] = useState<
+        (BatchDetail["joined"][number] & { batchId: string }) | null
+    >(null);
     const d = query.data;
     const b = d?.batch;
 
@@ -190,6 +202,9 @@ export function BatchSheet({
                             {tab === "joined" ? (
                                 <Joined
                                     d={d}
+                                    onTakeOut={(j) =>
+                                        setLeaver({ ...j, batchId: b.id })
+                                    }
                                     onDecide={async (enrollmentId, approve) => {
                                         const r = await decide.mutateAsync({
                                             id: b.id,
@@ -212,14 +227,14 @@ export function BatchSheet({
                                 />
                             ) : (
                                 <ul className="divide-y divide-border rounded-lg border border-border">
-                                    {d.waiting.map((w, i) => (
+                                    {d.waiting.map((w) => (
                                         <Person
                                             key={w.id}
                                             name={w.name}
                                             line={
                                                 w.heldUntil
                                                     ? `Emailed a place · held until ${formatDateTime(w.heldUntil, d.timezone)}`
-                                                    : `${i + 1} in line · since ${dayMonth(w.since, d.timezone)}`
+                                                    : `${lineText(d.waiting, w.id)} · since ${dayMonth(w.since, d.timezone)}`
                                             }
                                         />
                                     ))}
@@ -246,10 +261,38 @@ export function BatchSheet({
                             ) : null}
                         </div>
                         <ConfirmDialog
+                            open={leaver !== null}
+                            onOpenChange={(o) => !o && setLeaver(null)}
+                            title={`Take ${leaver?.name ?? "them"} out of ${b.name}?`}
+                            description={takeOutWords(
+                                d.waiting.some((w) => !w.heldUntil),
+                            )}
+                            confirmLabel="Take them out"
+                            busyLabel="Taking them out…"
+                            keepLabel="Keep their place"
+                            tone="neutral"
+                            onConfirm={async () => {
+                                if (!leaver) return false;
+                                const r = await takeOut.mutateAsync({
+                                    id: leaver.batchId,
+                                    enrollmentId: leaver.id,
+                                });
+                                if (!r?.ok) {
+                                    return {
+                                        ok: false,
+                                        error:
+                                            r?.error ??
+                                            "Couldn't take them out. Check your connection and try again.",
+                                    };
+                                }
+                                return true;
+                            }}
+                        />
+                        <ConfirmDialog
                             open={stopping}
                             onOpenChange={setStopping}
                             title={`Stop ${b.name}?`}
-                            description={`${b.joined} ${b.joined === 1 ? "member" : "members"} joined. Their classes already booked stay booked. No new dates are made after that.`}
+                            description={`${b.joined > 0 ? `${b.joined} ${b.joined === 1 ? "member" : "members"} joined. Their classes already booked stay booked. No new dates are made after that.` : "No one has joined. Single classes already booked stay booked."} Times this batch added stop selling. Times the class already had stay open as single classes.`}
                             confirmLabel="Stop the batch"
                             keepLabel="Keep it"
                             tone="neutral"
@@ -362,21 +405,30 @@ function Empty({
 function Joined({
     d,
     onDecide,
+    onTakeOut,
 }: {
     d: BatchDetail;
+    onTakeOut: (j: BatchDetail["joined"][number]) => void;
     onDecide: (enrollmentId: string, approve: boolean) => void;
 }) {
     if (d.joined.length === 0) {
         const n = d.singles.length;
+        const ask = d.canEdit ? joinMail(d) : null;
         return (
             <Empty
                 title="No one has joined yet"
                 text={
                     n > 0
-                        ? `${n} ${n === 1 ? "person" : "people"} booked single classes at these times. Send them a Join link by email.`
+                        ? `${n} ${n === 1 ? "single class is" : "single classes are"} booked at these times.${ask ? " Send them a Join link by email." : ""}`
                         : "Members join from your site's Classes page."
                 }
-                action={n > 0 && d.canEdit ? <AskToJoin d={d} /> : null}
+                action={
+                    ask ? (
+                        <Button asChild variant="outline">
+                            <a href={ask}>Ask them to join</a>
+                        </Button>
+                    ) : null
+                }
             />
         );
     }
@@ -386,17 +438,20 @@ function Joined({
                 <Person
                     key={j.id}
                     name={j.name}
-                    line={`Joined ${dayMonth(j.joinedOn, d.timezone)} · ${daysText(j.days)}`}
+                    line={`${j.status === "PENDING" ? "Asked" : "Joined"} ${dayMonth(j.joinedOn, d.timezone)} · ${daysText(j.days)}`}
                     end={
                         j.status === "PENDING" && d.canEdit ? (
-                            <span className="flex gap-2">
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    onClick={() => onDecide(j.id, true)}
-                                >
-                                    Approve
-                                </Button>
+                            <span className="flex flex-col gap-2 sm:flex-row">
+                                {/* A stopped batch books nobody: start it first. */}
+                                {d.batch.status === "ACTIVE" ? (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={() => onDecide(j.id, true)}
+                                    >
+                                        Approve
+                                    </Button>
+                                ) : null}
                                 <Button
                                     type="button"
                                     size="sm"
@@ -407,13 +462,24 @@ function Joined({
                                 </Button>
                             </span>
                         ) : (
-                            <span
-                                className="text-sm text-muted-foreground"
-                                data-ph-mask=""
-                            >
-                                {j.status === "PENDING"
-                                    ? "Waiting for you"
-                                    : j.pays}
+                            <span className="flex max-w-[45%] flex-col items-end gap-1 text-right sm:max-w-none sm:flex-row sm:items-center sm:gap-3">
+                                <span
+                                    className="text-sm text-muted-foreground"
+                                    data-ph-mask=""
+                                >
+                                    {joinedNote(j)}
+                                </span>
+                                {d.canEdit ? (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        aria-label={`Take out ${j.name}`}
+                                        onClick={() => onTakeOut(j)}
+                                    >
+                                        Take out
+                                    </Button>
+                                ) : null}
                             </span>
                         )
                     }
@@ -454,20 +520,5 @@ function Singles({ d }: { d: BatchDetail }) {
                 </li>
             ) : null}
         </ul>
-    );
-}
-
-/** A Join link by email: the business's own mail app, addressed to them. */
-function AskToJoin({ d }: { d: BatchDetail }) {
-    const emails = Array.from(
-        new Set(d.singles.flatMap((s) => (s.email ? [s.email] : []))),
-    );
-    const subject = `Join ${d.batch.name}`;
-    const body = `Keep your place every week: join ${d.batch.name}, ${daysText(d.batch.days)} at ${timeText(d.batch.startMinute)}, on our Classes page.`;
-    const href = `mailto:?bcc=${encodeURIComponent(emails.join(","))}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    return (
-        <Button asChild variant="outline">
-            <a href={href}>Ask them to join</a>
-        </Button>
     );
 }

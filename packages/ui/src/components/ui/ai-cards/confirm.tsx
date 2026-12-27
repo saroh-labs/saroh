@@ -22,7 +22,13 @@ import {
     PlainLink,
 } from "./frame";
 import type { AiDraftData, AiLink, AiTone } from "./types";
-import { draftWords, recordHref, valueText } from "./words";
+import {
+    draftWords,
+    isConfirmed,
+    offersUndo,
+    recordHref,
+    valueText,
+} from "./words";
 
 /**
  * Every write is a confirm card (DEC-308): what will change, old → new,
@@ -32,6 +38,9 @@ import { draftWords, recordHref, valueText } from "./words";
  */
 
 export const NOTHING_SAVED = "Nothing is saved until you confirm.";
+
+const refusedClass =
+    "m-0 rounded-lg bg-warning-subtle px-3 py-2 text-[13px] text-warning-subtle-foreground";
 
 /** The frame of a change to confirm (catalogue 7, 9). */
 export function ConfirmCard({
@@ -82,6 +91,7 @@ export function ReceiptCard({
     details,
     facts,
     icon,
+    notice,
     actions,
     footnote,
 }: {
@@ -94,6 +104,8 @@ export function ReceiptCard({
     }[];
     /** In place of the tick (a post opened in the editor). */
     icon?: React.ReactNode;
+    /** Why an Undo was refused, above the actions. */
+    notice?: React.ReactNode;
     actions?: React.ReactNode;
     footnote?: string | null;
 }) {
@@ -113,6 +125,7 @@ export function ReceiptCard({
                 </div>
             </div>
             {facts?.length ? <AiFacts rows={facts} /> : null}
+            {notice}
             {actions ? <AiActions>{actions}</AiActions> : null}
             {footnote ? <AiFootnote>{footnote}</AiFootnote> : null}
         </AiCard>
@@ -220,10 +233,6 @@ export function DraftConfirmCard({
     const [cancelled, setCancelled] = React.useState(false);
     const words = draftWords(card);
     if (cancelled) return <AiMuted>{words.cancelled}</AiMuted>;
-    const confirmed =
-        result?.outcome === "done" ||
-        result?.outcome === "added" ||
-        (!result && card.status === "confirmed");
     if (result?.outcome === "undone" || card.status === "undone") {
         return (
             <p
@@ -235,17 +244,20 @@ export function DraftConfirmCard({
             </p>
         );
     }
-    if (confirmed) {
-        const create = card.action === "create";
-        const canUndo = result
-            ? result.canUndo
-            : (!create || card.tool === "create_booking") &&
-              now().getTime() < Date.parse(card.expiresAt);
+    if (isConfirmed(card, result)) {
+        const canUndo = offersUndo(card, result, now());
         return (
             <ReceiptCard
                 title={receiptTitle(card, words.done)}
                 details={card.outcome ? null : draftSummary(card)}
                 facts={outcomeFacts(card)}
+                notice={
+                    result?.outcome === "refused" ? (
+                        <p role="alert" className={refusedClass}>
+                            {result.words}
+                        </p>
+                    ) : null
+                }
                 actions={
                     <>
                         {canUndo && onUndo ? (
@@ -320,10 +332,7 @@ export function DraftConfirmCard({
                 ) : failed ? (
                     <DraftFailedNotice card={card} />
                 ) : refused ? (
-                    <p
-                        role="alert"
-                        className="m-0 rounded-lg bg-warning-subtle px-3 py-2 text-[13px] text-warning-subtle-foreground"
-                    >
+                    <p role="alert" className={refusedClass}>
                         {refused.words}
                     </p>
                 ) : null

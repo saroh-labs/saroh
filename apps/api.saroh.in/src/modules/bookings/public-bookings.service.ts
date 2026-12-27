@@ -665,7 +665,7 @@ export class PublicBookingsService {
         //    only to the same booker: a key alone does not hand over someone
         //    else's booking (or its meeting link).
         const existing = await bookingByKey(serviceId, input);
-        if (existing) return this.replay(existing, input, place, now);
+        if (existing) return this.replay(existing, input, place, now, signedIn);
 
         // Per recipient, after the replay (a retry sends nothing new): each
         // booking emails its booker, and a request may email them twice
@@ -731,7 +731,7 @@ export class PublicBookingsService {
             );
         } catch (err) {
             const twin = await bookingByKey(serviceId, input);
-            if (twin) return this.replay(twin, input, place, now);
+            if (twin) return this.replay(twin, input, place, now, signedIn);
             throw err;
         }
         if (input.pay === "DESK") person.paidWith = "DESK";
@@ -909,7 +909,7 @@ export class PublicBookingsService {
         }
         // An idempotency race replays the winner, which made its own token.
         if (made.bookingId !== booking.id) {
-            return this.replay(booking, input, place, now);
+            return this.replay(booking, input, place, now, signedIn);
         }
         if (mailbox) await this.mailboxLimiter.take(mailbox);
         // A treatment's visit 1 names its order, written after the booking.
@@ -1007,10 +1007,11 @@ export class PublicBookingsService {
 
     /**
      * An idempotent replay, to the same booker for the same booking only: the
-     * same email, time, person (when one was asked for), way of paying and
+     * same account when signed in, else the same email; and the same time, person (when one was asked for), way of paying and
      * place (when Where was answered, E7).
      * A retry that changed any of them is not the request that booked — the
-     * page would show the new time over the old booking. A hold still inside
+     * page would show the new time over the old booking. Nor is one cancelled
+     * since: it isn't booked. A hold still inside
      * its time gets a fresh pay token (only the first one's hash was kept).
      */
     private async replay(
@@ -1018,7 +1019,21 @@ export class PublicBookingsService {
         input: BookInput,
         place: string | null,
         now: Date = new Date(),
+        signedIn?: SignedInCustomer,
     ): Promise<{ booking: Booking; payToken: string | null }> {
+        if (existing.status === "CANCELLED") {
+            throw new ConflictException(
+                "That booking was cancelled. Refresh the page and book again.",
+            );
+        }
+        const email = (input.bookerEmail ?? "").trim().toLowerCase();
+        // Two accounts by phone alone both have no email, so it never tells
+        // them apart. The contact covers an account merged since.
+        const theirs = signedIn
+            ? existing.customerAccountId === signedIn.accountId ||
+              existing.contactId === signedIn.contactId
+            : email !== "" &&
+              (existing.bookerEmail ?? "").toLowerCase() === email;
         const paidAs =
             existing.paidWith === "DESK"
                 ? "DESK"
@@ -1031,8 +1046,7 @@ export class PublicBookingsService {
                         : "NOW"
                     : undefined;
         if (
-            (existing.bookerEmail ?? "").toLowerCase() !==
-                (input.bookerEmail ?? "").trim().toLowerCase() ||
+            !theirs ||
             existing.startAt.getTime() !== new Date(input.startAt).getTime() ||
             (input.staffId !== undefined &&
                 existing.staffId !== input.staffId) ||

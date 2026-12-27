@@ -34,6 +34,8 @@ jest.mock("@saroh/database", () => {
         },
         // The invoice's history (U9 #1140).
         invoiceEvent: { createMany: jest.fn() },
+        // A voided pack invoice ends its unused classes (DEC-324).
+        packPurchase: { updateMany: jest.fn() },
     };
     return {
         ...actual,

@@ -1,3 +1,4 @@
+import { shownWhenUnknown } from "@/lib/modules/rollout";
 import { permits } from "@/lib/organizations/permits";
 
 /**
@@ -83,12 +84,11 @@ export function viewerCan(viewer: Viewer, action: string): boolean {
 /**
  * Is a module on for this viewer? Readiness, not lifecycle — the rail's
  * question. An empty or failed list, or a module it does not name, is
- * unknown and allowed through (see `moduleAccess`).
+ * unknown and allowed through, but for the newest (`shownWhenUnknown`).
  */
 export function moduleOn(modules: ModuleStates, key: string): boolean {
-    if (!modules || modules.length === 0) return true;
-    const found = modules.find((m) => m.key === key);
-    return found ? found.readiness !== "DISABLED" : true;
+    const found = modules?.find((m) => m.key === key);
+    return found ? found.readiness !== "DISABLED" : shownWhenUnknown(key);
 }
 
 export interface PanelPlan {

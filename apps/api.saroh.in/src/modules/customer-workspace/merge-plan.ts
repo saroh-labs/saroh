@@ -1,5 +1,6 @@
 import type { ContactEmailVerifiedVia } from "@saroh/database";
 
+import { EMAIL_BOUNCE } from "../communications/email-bounce";
 import type { ContactAddress } from "../contacts/contact-address";
 import { ADDRESS_FIELDS, isEmptyAddress } from "../contacts/contact-address";
 import { contactEmailForDisplay } from "../contacts/contact-email";
@@ -103,7 +104,7 @@ export const MERGE_RULES: Readonly<Record<string, MergeRule>> = {
     },
     "BatchEnrollment.contactId": {
         kind: "repoint",
-        note: "Batches follow them; in a batch both joined, the survivor's place stays (DEC-315).",
+        note: "Batches follow them; in a batch both are in, the stronger place stays (DEC-315).",
     },
     "CourseEnrollment.contactId": {
         kind: "refuse-same-active-course",
@@ -345,16 +346,34 @@ function addressOf(c: ContactAddress): ContactAddress {
 
 // ── Consent ─────────────────────────────────────────────────────────────
 
-// WHATSAPP_MARKETING: offers on WhatsApp; Meta's Stop turns only it off (DEC-306).
+// EMAIL is every email to them. The _MARKETING ones are offers and news
+// alone; Meta's Stop turns only WhatsApp's off (DEC-306).
 export const CONSENT_CHANNELS = [
     "EMAIL",
+    "EMAIL_MARKETING",
     "WHATSAPP",
     "WHATSAPP_MARKETING",
 ] as const;
 export type ConsentChannel = (typeof CONSENT_CHANNELS)[number];
 
+/**
+ * What they last said about offers by email. A stop of every email stops
+ * offers; with nothing said about offers alone, the answer from before the
+ * two were apart (EMAIL's) stands. Anything that sends offers reads this.
+ */
+export function offersByEmail<T extends { channel: string; status: string }>(
+    rows: readonly T[],
+): T | null {
+    const of = (channel: ConsentChannel) =>
+        rows.find((r) => r.channel === channel) ?? null;
+    const all = of("EMAIL");
+    if (all?.status === "REVOKED") return all;
+    return of("EMAIL_MARKETING") ?? all;
+}
+
 export interface ConsentAnswer {
     status: string; // GRANTED | REVOKED
+    source?: string | null;
     updatedAt: Date;
 }
 
@@ -373,7 +392,8 @@ export interface ConsentOutcome {
  *   (`keeps[side]`: the chosen email, or phone, was that side's); otherwise
  *   it is dropped;
  * - a REVOKED always counts, so an opt-out is never lost, and an older
- *   grant never replaces it.
+ *   grant never replaces it. A bounce isn't an opt-out: it is the address's,
+ *   and goes with it.
  */
 export function consentOutcome(
     answers: Partial<Record<MergeSide, ConsentAnswer>>,
@@ -384,8 +404,9 @@ export function consentOutcome(
         .filter(
             (a): a is { side: MergeSide; answer: ConsentAnswer } =>
                 !!a.answer &&
-                (a.answer.status === "REVOKED" ||
-                    (a.answer.status === "GRANTED" && keeps[a.side])),
+                (keeps[a.side] ||
+                    (a.answer.status === "REVOKED" &&
+                        a.answer.source !== EMAIL_BOUNCE)),
         )
         .sort(
             (x, y) =>
@@ -406,14 +427,16 @@ export function keptAddresses(
     accounts: Record<MergeSide, MergeAccount | null>,
     fields: Pick<SurvivorFields, "email" | "phone">,
 ): Record<ConsentChannel, Record<MergeSide, boolean>> {
+    const email = {
+        survivor: sameEmail(
+            fields.email,
+            offeredEmail(survivor, accounts.survivor),
+        ),
+        other: sameEmail(fields.email, offeredEmail(other, accounts.other)),
+    };
     return {
-        EMAIL: {
-            survivor: sameEmail(
-                fields.email,
-                offeredEmail(survivor, accounts.survivor),
-            ),
-            other: sameEmail(fields.email, offeredEmail(other, accounts.other)),
-        },
+        EMAIL: email,
+        EMAIL_MARKETING: email,
         WHATSAPP: {
             survivor: samePhone(fields.phone, survivor.phone),
             other: samePhone(fields.phone, other.phone),

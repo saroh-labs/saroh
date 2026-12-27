@@ -30,7 +30,7 @@ export interface Holdings {
 }
 
 const GENERAL =
-    "Any subscription, class pack or course seat they hold ends, and their bookings paid with a pack or for a course are cancelled. ";
+    "Any subscription, class pack or course seat they hold ends, and their bookings paid with a pack, for a course or in a batch are cancelled. ";
 
 /**
  * The delete confirmation's middle sentence. With every count known — the
@@ -66,8 +66,10 @@ export function holdingsSentence(h: Holdings): string {
           : `${held.slice(0, -1).join(", ")} and ${last}`;
     const bookings =
         packs > 0 || courses > 0
-            ? ", and their bookings paid with a pack or for a course are cancelled"
-            : "";
+            ? ", and their bookings paid with a pack, for a course or in a batch are cancelled"
+            : subscriptions > 0
+              ? ", and any class a batch booked for them is cancelled"
+              : "";
     return `Their ${list} ${one ? "goes" : "go"} too${bookings}. `;
 }
 

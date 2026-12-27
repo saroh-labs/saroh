@@ -2,6 +2,7 @@ import { ConflictException, Injectable, Logger } from "@nestjs/common";
 import type { Job, Prisma } from "@saroh/database";
 import { prisma, runInOrgContext } from "@saroh/database";
 
+import { enqueueTeamAlert } from "../notifications/team-alerts";
 import { enqueueCustomerNotice } from "../site-accounts/customer-notify-queue";
 import { bookEnrollment } from "./batch-book";
 import { batchRules, loadBatchRules, OFFER_HOLD_HOURS } from "./batch-rules";
@@ -18,6 +19,9 @@ import { batchRules, loadBatchRules, OFFER_HOLD_HOURS } from "./batch-rules";
  *   the next person, who queues the next job. A self-requeuing chain per
  *   batch, no cron (`backend-jobs.md`).
  * - AUTO: the first in line is added straight away and their classes booked.
+ *
+ * Either way a batch that asks for the business's yes still asks for it: the
+ * place waits PENDING and the team is told.
  *
  * Idempotent: everything is counted again under the batch's row lock, so a
  * job run twice, or a run racing a join, never offers one place twice.
@@ -40,6 +44,76 @@ export function holdsBatchPlace(now: Date): Prisma.BatchEnrollmentWhereInput {
 /** An offer's notice key: once per enrollment offered. */
 export function batchOfferNoticeKey(enrollmentId: string): string {
     return `batch-offer:${enrollmentId}`;
+}
+
+/** Queue a freed place for the next in line, once the caller commits. */
+export async function queueFreedPlaceInTx(
+    tx: Tx,
+    organizationId: string,
+    batchId: string,
+): Promise<void> {
+    await tx.job.create({
+        data: { organizationId, type: BATCH_OFFER_TYPE, payload: { batchId } },
+        select: { id: true },
+    });
+}
+
+/**
+ * Someone the business removes gives up every batch place, and each one
+ * they held is offered to the next in line. Their classes are the caller's.
+ */
+export async function endPlacesInTx(
+    tx: Tx,
+    who: { organizationId: string; contactId: string },
+    now: Date,
+): Promise<void> {
+    const where = { ...who, status: { not: "ENDED" } };
+    const live = await tx.batchEnrollment.findMany({
+        where,
+        select: { batchId: true, status: true },
+    });
+    await tx.batchEnrollment.updateMany({
+        where,
+        data: { status: "ENDED", endedAt: now, position: null },
+    });
+    for (const e of live) {
+        if (e.status === "WAITING") continue;
+        await queueFreedPlaceInTx(tx, who.organizationId, e.batchId);
+    }
+}
+
+/**
+ * Where someone waiting stands: how many wait ahead of them, plus one.
+ * `position` only orders the line; it keeps its gaps when people leave.
+ */
+export async function placeInLine(
+    db: Pick<Tx, "batchEnrollment">,
+    e: { batchId: string; position: number | null; createdAt: Date },
+): Promise<number> {
+    const position = e.position ?? 0;
+    const ahead = await db.batchEnrollment.count({
+        where: {
+            batchId: e.batchId,
+            status: "WAITING",
+            OR: [
+                { position: { lt: position } },
+                { position, createdAt: { lt: e.createdAt } },
+            ],
+        },
+    });
+    return ahead + 1;
+}
+
+/** Tell the team someone waits for their yes, on the join's transaction. */
+export function askTeamInTx(
+    tx: Tx,
+    organizationId: string,
+    enrollmentId: string,
+): Promise<void> {
+    return enqueueTeamAlert(tx, organizationId, {
+        event: "batch-join",
+        enrollmentId,
+    });
 }
 
 /** The hold's end for an offer made at `now`. */
@@ -77,33 +151,45 @@ export async function fillFreedPlacesInTx(
     const line = await tx.batchEnrollment.findMany({
         where: { batchId, status: "WAITING" },
         orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-        take: free,
         select: { id: true },
     });
     const added: string[] = [];
     const until = batchOfferUntil(now);
+    let offered = 0;
     for (const e of line) {
         if (free <= 0) break;
-        free -= 1;
         if (rules.freedPlace === "AUTO") {
-            await tx.batchEnrollment.update({
-                where: { id: e.id },
-                data: { status: "ACTIVE", position: null },
+            // Still waiting: they may have left, or been removed, since.
+            const { count } = await tx.batchEnrollment.updateMany({
+                where: { id: e.id, status: "WAITING" },
+                data: {
+                    status: rules.approval ? "PENDING" : "ACTIVE",
+                    position: null,
+                },
             });
-            added.push(e.id);
+            if (count === 0) continue;
+            free -= 1;
+            if (rules.approval) {
+                await askTeamInTx(tx, batch.organizationId, e.id);
+            } else {
+                added.push(e.id);
+            }
             continue;
         }
-        await tx.batchEnrollment.update({
-            where: { id: e.id },
+        const { count } = await tx.batchEnrollment.updateMany({
+            where: { id: e.id, status: "WAITING" },
             data: { status: "OFFERED", offeredUntil: until },
         });
+        if (count === 0) continue;
+        free -= 1;
+        offered += 1;
         await enqueueCustomerNotice(tx, batch.organizationId, {
             kind: "BATCH_PLACE_OFFER",
             eventKey: batchOfferNoticeKey(e.id),
             batchEnrollmentId: e.id,
         });
     }
-    if (line.length > 0 && rules.freedPlace === "OFFER") {
+    if (offered > 0) {
         // When the hold ends unanswered, the next in line is offered it.
         await tx.job.create({
             data: {
@@ -131,14 +217,15 @@ export async function placeFreed(
 }
 
 /**
- * The member takes the place held for them. Safe to press twice: the
- * second finds the place already theirs and books nothing more.
+ * The member takes the place held for them, or asks for it when the batch
+ * needs the business's yes. Safe to press twice: the second finds the place
+ * already theirs and books nothing more.
  */
 export async function takeHeldPlace(
     who: { organizationId: string; contactId: string },
     batchId: string,
     now: Date = new Date(),
-): Promise<{ booked: number }> {
+): Promise<{ booked: number; status: "ACTIVE" | "PENDING" }> {
     const taken = await prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM "ClassBatch" WHERE id = ${batchId} FOR UPDATE`;
         const e = await tx.batchEnrollment.findFirst({
@@ -146,25 +233,44 @@ export async function takeHeldPlace(
                 batchId,
                 organizationId: who.organizationId,
                 contactId: who.contactId,
-                status: { in: ["OFFERED", "ACTIVE"] },
+                status: { in: ["OFFERED", "ACTIVE", "PENDING"] },
             },
-            select: { id: true, status: true, offeredUntil: true },
+            select: {
+                id: true,
+                status: true,
+                offeredUntil: true,
+                batch: true,
+            },
         });
-        if (e?.status === "ACTIVE") return null;
+        if (e?.status === "ACTIVE")
+            return { id: null, status: "ACTIVE" as const };
+        if (e?.status === "PENDING")
+            return { id: null, status: "PENDING" as const };
         if (!e?.offeredUntil || e.offeredUntil <= now) {
             throw new ConflictException(
                 "The hold on this place has ended, so it went to the next person.",
             );
         }
-        await tx.batchEnrollment.update({
-            where: { id: e.id },
-            data: { status: "ACTIVE", position: null, offeredUntil: null },
+        const { approval } = batchRules(
+            await loadBatchRules(tx, who.organizationId),
+            e.batch,
+        );
+        const status = approval ? ("PENDING" as const) : ("ACTIVE" as const);
+        const { count } = await tx.batchEnrollment.updateMany({
+            where: { id: e.id, status: "OFFERED" },
+            data: { status, position: null, offeredUntil: null },
         });
-        return e.id;
+        if (count === 0) {
+            throw new ConflictException("You're no longer in this batch.");
+        }
+        if (approval) await askTeamInTx(tx, who.organizationId, e.id);
+        return { id: e.id, status };
     });
-    if (!taken) return { booked: 0 };
-    const run = await bookEnrollment(taken, now);
-    return { booked: run.booked };
+    if (!taken.id || taken.status === "PENDING") {
+        return { booked: 0, status: taken.status };
+    }
+    const run = await bookEnrollment(taken.id, now);
+    return { booked: run.booked, status: "ACTIVE" };
 }
 
 /** `batches.offer`: a hold ended; offer the place to the next in line. */

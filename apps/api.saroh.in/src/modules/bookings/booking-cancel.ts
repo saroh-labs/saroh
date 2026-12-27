@@ -183,6 +183,8 @@ export async function cancelFoundBooking(
          * whose start has come, else nothing changes.
          */
         expired?: boolean;
+        /** Let go because they left its batch, which tells them once. */
+        leavesBatch?: boolean;
     },
     send: (refundId: string) => Promise<RefundStatus>,
 ): Promise<CancelledBooking> {
@@ -364,8 +366,8 @@ export async function cancelFoundBooking(
         // The outbox, as a booking and a move: A14's `booking.notify`
         // tells the customer, and the team when the customer cancelled.
         // A course's sessions are not told one by one (ADR-007).
-        // Nor a batch's classes (DEC-315): leaving the batch is told once.
-        const told = !booking.courseEnrollmentId && !booking.batchEnrollmentId;
+        // Nor those let go by leaving a batch (DEC-315): that is told once.
+        const told = !booking.courseEnrollmentId && !options.leavesBatch;
         if (told) {
             await tx.job.create({
                 data: {

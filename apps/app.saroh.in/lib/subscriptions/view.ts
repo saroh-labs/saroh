@@ -287,6 +287,58 @@ export function failWhy(
 }
 
 /**
+ * Its last day has passed and it still runs: it waits a while for a bank
+ * payment for the next period that is still clearing.
+ */
+function pastItsEnd(
+    sub: Pick<Subscription, "endsAt">,
+    now: Date,
+): sub is { endsAt: string } {
+    return sub.endsAt !== null && Date.parse(sub.endsAt) <= now.getTime();
+}
+
+/** "Ends 3 Nov", or "Was to end 3 Nov" once that day has passed. */
+export function endsText(
+    sub: Pick<Subscription, "timezone"> & { endsAt: string },
+    now: Date,
+): string {
+    const day = formatDate(sub.endsAt, sub.timezone, { now });
+    return pastItsEnd(sub, now) ? `Was to end ${day}` : `Ends ${day}`;
+}
+
+/** What an ending one still gets, or what it waits for past its last day. */
+export function endsLine(
+    sub: Pick<Subscription, "timezone"> & { endsAt: string },
+    now: Date,
+): string {
+    return pastItsEnd(sub, now)
+        ? `${endsText(sub, now)}. If a payment for the next period is still clearing, it carries on once that is paid. If not, it ends.`
+        : `${endsText(sub, now)}. No more charges. What's paid for still happens.`;
+}
+
+/** The day a cancel would end it: the day paid up to. */
+export function lastPaidDay(
+    sub: Pick<Subscription, "paidUpTo" | "currentPeriodEnd">,
+): string {
+    return sub.paidUpTo ?? sub.currentPeriodEnd;
+}
+
+/**
+ * " Set to end on 20 Jan.": beside a renewal that isn't paid or a pause,
+ * which hides the "Ends" pill; "" when it isn't ending.
+ */
+export function endingNote(
+    sub: Pick<Subscription, "endsAt" | "timezone">,
+    now: Date,
+): string {
+    if (!sub.endsAt) return "";
+    const day = formatDate(sub.endsAt, sub.timezone, { now });
+    return pastItsEnd(sub, now)
+        ? ` Was to end ${day}.`
+        : ` Set to end on ${day}.`;
+}
+
+/**
  * "Autopay charge in progress · 14 Oct" while a charge is under way (D13),
  * the day being when the debit is asked for; null when none is.
  */
@@ -355,25 +407,28 @@ function pauseHasEnded(
  * paid period only waits for the hourly check; one that outlasted it
  * restarts with a new invoice at the next hourly check, which needs
  * Payments on — the job leaves it paused while Payments is off. The detail
- * doesn't know which, so the line is true either way (re-review 6).
+ * doesn't know which, so the line is true either way (re-review 6). One set
+ * to end never restarts: it gets the days it had left, then ends.
  */
 function pausedLine(
     sub: Pick<
         Subscription,
-        "pausedAt" | "pausedUntil" | "timezone" | "currentPeriodEnd"
+        "pausedAt" | "pausedUntil" | "timezone" | "currentPeriodEnd" | "endsAt"
     >,
     now: Date,
 ): string {
-    if (!sub.pausedUntil) return `${pausedText(sub, now)}.`;
+    const ending = endingNote(sub, now);
+    if (!sub.pausedUntil) return `${pausedText(sub, now)}.${ending}`;
     const day = formatDate(sub.pausedUntil, sub.timezone, { now });
     if (!pauseHasEnded(sub, now)) {
-        return `Paused until ${day} · resumes on its own.`;
+        return `Paused until ${day} · resumes on its own.${ending}`;
     }
     const extendsPeriod =
+        sub.endsAt !== null ||
         new Date(sub.pausedUntil).getTime() <=
-        new Date(sub.currentPeriodEnd).getTime();
+            new Date(sub.currentPeriodEnd).getTime();
     return extendsPeriod
-        ? `Pause ended ${day} · resumes at the next hourly check.`
+        ? `Pause ended ${day} · resumes at the next hourly check.${ending}`
         : `Pause ended ${day} · restarts with a new invoice at the next hourly check, or once Payments is on if it's off.`;
 }
 
@@ -394,7 +449,12 @@ export function rowWhen(
         };
     }
     if (tab === "paused") {
-        return { text: pausedText(sub, now), danger: false };
+        return {
+            text: sub.endsAt
+                ? `${pausedText(sub, now)} · ends ${formatDate(sub.endsAt, tz, { now })}`
+                : pausedText(sub, now),
+            danger: false,
+        };
     }
     if (sub.startsAt) {
         return {
@@ -404,7 +464,7 @@ export function rowWhen(
     }
     if (sub.endsAt) {
         return {
-            text: `Ends ${formatDate(sub.endsAt, tz, { now })}`,
+            text: endsText({ ...sub, endsAt: sub.endsAt }, now),
             danger: false,
         };
     }
@@ -543,9 +603,10 @@ export function headline(
     const tz = sub.timezone;
     const tab = listTab(sub);
     const d = (at: string) => formatDate(at, tz, { now });
-    const ending = tab === "active" && sub.endsAt ? sub.endsAt : null;
+    const ending =
+        tab === "active" && sub.endsAt ? { ...sub, endsAt: sub.endsAt } : null;
     const pill = ending
-        ? { tone: "accent" as const, label: `Ends ${d(ending)}` }
+        ? { tone: "accent" as const, label: endsText(ending, now) }
         : { tone: TAB_TONE[tab], label: statusLabel(sub) };
     // The next charge is money expected: what it comes to, GST and all.
     const next = sub.pendingPlan ?? sub;
@@ -569,7 +630,7 @@ export function headline(
                   : "not paid",
             line: charging
                 ? `${charging}. Nothing else can be charged until the bank answers.`
-                : `${failWhy(sub, now)}. Nothing is collected until it's paid.`,
+                : `${failWhy(sub, now)}. Nothing is collected until it's paid.${endingNote(sub, now)}`,
         };
     }
     if (tab === "paused") {
@@ -593,7 +654,7 @@ export function headline(
             pill,
             big: absentText(),
             when: "",
-            line: `Ends ${d(ending)}. No more charges. What's paid for still happens.`,
+            line: endsLine(ending, now),
         };
     }
     if (sub.startsAt) {

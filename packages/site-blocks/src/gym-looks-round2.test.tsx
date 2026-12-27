@@ -243,33 +243,22 @@ describe("a gym look's grounds and starred words", () => {
         expect(dressRules(".s", "live")).toBe("");
     });
 
-    it("hides the stars and sets the words as the look's board does", () => {
+    it("sets the starred words as the look's board does", () => {
         expect(dressRules(".s", "club")).toMatch(
             /em\[data-site-em\] \{\s*font-style: italic;\s*\}/,
         );
         expect(dressRules(".s", "ring")).toContain("-webkit-text-stroke");
         expect(dressRules(".s", "ring")).toContain("forced-colors: active");
-        for (const look of [
-            "ironworks",
-            "ring",
-            "flow",
-            "pulse",
-            "club",
-        ] as const) {
-            expect(dressRules(".s", look)).toMatch(
-                /\[data-site-em-mark\] \{\s*display: none;/,
-            );
-        }
     });
 
-    it("draws a heading's starred words as marks, the field's own words in the editor", () => {
+    it("draws a heading's starred words without the stars, the field's own words in the editor", () => {
         const { container } = render(
             <h2>
                 <EditableText field="heading">Four ways *in*.</EditableText>
             </h2>,
         );
         expect(container.querySelector("em[data-site-em]")?.textContent).toBe(
-            "*in*",
+            "in",
         );
         // An intro is never read for stars.
         const intro = render(

@@ -20,7 +20,8 @@ import { ClassPacksService } from "./class-packs.service";
 import { FIRST_PACK_ONLY } from "./first-pack";
 import { KIND_LOCKED } from "./pack-kind";
 
-const packs = new ClassPacksService(new InvoicesService());
+const invoices = new InvoicesService();
+const packs = new ClassPacksService(invoices);
 
 const DAY = 86_400_000;
 let owner: OrganizationContext;
@@ -155,6 +156,109 @@ beforeAll(async () => {
     pt = await service("Personal training", 1);
 });
 
+describe("a pack's invoice taken back", () => {
+    const purchase = (id: string) =>
+        prisma.packPurchase.findUniqueOrThrow({
+            where: { id },
+            include: { redemptions: { where: { reversedAt: null } } },
+        });
+
+    it("refunded in full: the classes left end, the booked one stays", async () => {
+        const pack = await classesPack();
+        const who = await person();
+        const sold = await packs.sell(owner, pack.id, {
+            contactId: who,
+            paidBy: "CASH",
+        });
+        const booked = await booking(hiit, who, new Date(Date.now() + 3 * DAY));
+        await prisma.packRedemption.create({
+            data: {
+                organizationId: owner.organizationId,
+                purchaseId: sold.id,
+                bookingId: booked.id,
+            },
+        });
+        await invoices.credit(owner, sold.invoiceId as string, {
+            reason: "Moving away",
+        });
+        const after = await purchase(sold.id);
+        expect(after.expiresAt.getTime()).toBeLessThanOrEqual(Date.now());
+        expect(after.redemptions).toHaveLength(1);
+        expect(
+            (
+                await prisma.booking.findUniqueOrThrow({
+                    where: { id: booked.id },
+                })
+            ).status,
+        ).toBe("CONFIRMED");
+    });
+
+    it("voided: the classes left end", async () => {
+        const pack = await classesPack();
+        const sold = await packs.sell(owner, pack.id, {
+            contactId: await person(),
+            paidBy: "NONE",
+        });
+        await invoices.voidInvoice(owner, sold.invoiceId as string, {
+            reason: "Sold by mistake",
+        });
+        expect(
+            (await purchase(sold.id)).expiresAt.getTime(),
+        ).toBeLessThanOrEqual(Date.now());
+    });
+
+    it("voided, then Write again: refused, as its classes are gone", async () => {
+        const pack = await classesPack();
+        const sold = await packs.sell(owner, pack.id, {
+            contactId: await person(),
+            paidBy: "NONE",
+        });
+        const id = sold.invoiceId as string;
+        expect((await invoices.get(owner, id)).packEnded).toBe(false);
+        await invoices.voidInvoice(owner, id, { reason: "Sold by mistake" });
+        expect((await invoices.get(owner, id)).packEnded).toBe(true);
+        expect(message(await refusal(invoices.writeAgain(owner, id)))).toBe(
+            "This pack has ended, so there are no classes left to bill for. Sell the pack again instead.",
+        );
+        expect(
+            await prisma.invoice.count({ where: { packPurchaseId: sold.id } }),
+        ).toBe(1);
+    });
+
+    it("voided and written again, that draft deleted: Write again still works", async () => {
+        const pack = await classesPack();
+        const sold = await packs.sell(owner, pack.id, {
+            contactId: await person(),
+            paidBy: "NONE",
+        });
+        const id = sold.invoiceId as string;
+        const draft = await invoices.reissue(owner, id, {
+            reason: "Wrong name",
+        });
+        await prisma.invoice.delete({ where: { id: draft.id } });
+        expect(await invoices.writeAgain(owner, id)).toMatchObject({
+            status: "DRAFT",
+            packPurchaseId: sold.id,
+        });
+    });
+
+    it("written again to correct it: the classes stay", async () => {
+        const pack = await classesPack();
+        for (const fix of ["reissue", "creditAndRewrite"] as const) {
+            const sold = await packs.sell(owner, pack.id, {
+                contactId: await person(),
+                paidBy: "NONE",
+            });
+            await invoices[fix](owner, sold.invoiceId as string, {
+                reason: "Wrong name",
+            });
+            expect(
+                (await purchase(sold.id)).expiresAt.getTime(),
+            ).toBeGreaterThan(Date.now() + DAY);
+        }
+    });
+});
+
 describe("how a sale was paid (E13)", () => {
     it("sells with paidBy=UPI, and the Sales read shows the method, amount and seller", async () => {
         const pack = await classesPack();
@@ -180,6 +284,52 @@ describe("how a sale was paid (E13)", () => {
         expect((await packs.listSales(owner, pack.id))[0]!.invoiceId).toBe(
             sold.invoiceId,
         );
+    });
+
+    it.each([
+        ["CASH", "CASH"],
+        ["UPI", "UPI"],
+        ["CARD", "CARD"],
+        ["BANK", "BANK_TRANSFER"],
+    ] as const)(
+        "money taken at the desk by %s is one full payment on its invoice",
+        async (paidBy, method) => {
+            const pack = await classesPack();
+            const sold = await packs.sell(owner, pack.id, {
+                contactId: await person(),
+                paidBy,
+            });
+            const invoice = await prisma.invoice.findUniqueOrThrow({
+                where: { id: sold.invoiceId as string },
+                include: { payments: true },
+            });
+            expect(invoice).toMatchObject({
+                status: "PAID",
+                paidCents: 220_000,
+                payments: [{ method, amountCents: 220_000 }],
+            });
+            // Paid already: a second press takes nothing more.
+            await expect(
+                invoices.recordPayment(owner, invoice.id, {
+                    amount: "2200",
+                    method,
+                } as never),
+            ).rejects.toBeInstanceOf(ConflictException);
+        },
+    );
+
+    it("no payment taken leaves the invoice to be paid", async () => {
+        const pack = await classesPack();
+        const sold = await packs.sell(owner, pack.id, {
+            contactId: await person(),
+            paidBy: "NONE",
+        });
+        expect(
+            await prisma.invoice.findUniqueOrThrow({
+                where: { id: sold.invoiceId as string },
+                include: { payments: true },
+            }),
+        ).toMatchObject({ status: "ISSUED", paidCents: 0, payments: [] });
     });
 
     it("a sale with no payment is NONE, and one from an older app records none", async () => {

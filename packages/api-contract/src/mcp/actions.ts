@@ -13,6 +13,14 @@ const ymd = z
     .regex(/^\d{4}-\d{2}-\d{2}$/, "a date as YYYY-MM-DD")
     .describe("A day as YYYY-MM-DD, in the business's time zone.");
 
+/**
+ * How the customer hears of it: by email, in their account on the site,
+ * only once they sign in there, or not from Saroh. unknown: Saroh couldn't
+ * read which.
+ */
+const customerTold = z.enum(["email", "account", "sign_in", "no", "unknown"]);
+export type CustomerTold = z.infer<typeof customerTold>;
+
 /** Remind about unpaid bills (Top 1): the email ones go; the rest are said. */
 export const sendPaymentRemindersTool = {
     input: z
@@ -37,7 +45,20 @@ export const sendPaymentRemindersTool = {
 /** Cancel a booking (Top 2), the app's way: its refund and notice rules. */
 export const cancelBookingTool = {
     input: z.object({ booking_id: toolId }).strict(),
-    output: z.object({ booking_id: z.string(), status: z.string() }),
+    output: z.object({
+        booking_id: z.string(),
+        status: z.string(),
+        customer_told: customerTold,
+        /** What a payment for it did; none: nothing was paid online. */
+        money: z.enum([
+            "refunded",
+            "refund_confirming",
+            "refund_refused",
+            "kept",
+            "on_order",
+            "none",
+        ]),
+    }),
 };
 
 /** Came or no-show (Top 3). */
@@ -101,5 +122,10 @@ export const addToMembershipPlanTool = {
             start_date: ymd.optional().describe("Left out, today."),
         })
         .strict(),
-    output: z.object({ subscription_id: z.string() }),
+    output: z.object({
+        subscription_id: z.string(),
+        /** now: issued; on_start: when the membership starts. */
+        first_invoice: z.enum(["now", "on_start"]),
+        customer_told: customerTold,
+    }),
 };

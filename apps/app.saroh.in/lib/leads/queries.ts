@@ -1,7 +1,11 @@
 import { z } from "zod";
 
 import type { LeadContactOption } from "@/components/leads/add-lead-dialog";
-import type { ConsentStatus, MessageChannel } from "@/lib/messages/constants";
+import type {
+    ConsentStatus,
+    ConsentStop,
+    MessageChannel,
+} from "@/lib/messages/constants";
 import type { LeadMessage, MessageDelivery } from "@/lib/messages/service";
 import type { Pipeline } from "@/lib/pipelines/service";
 import { defineRead } from "@/lib/query/define-read";
@@ -65,6 +69,8 @@ export interface LeadView {
     lead: LeadDetail;
     messages: ShownMessage[];
     consent: Partial<Record<MessageChannel, ConsentStatus>>;
+    /** The channels that are stopped, and by whom. */
+    stops: Partial<Record<MessageChannel, ConsentStop>>;
 }
 
 export const leadRead = defineRead<LeadView>()({

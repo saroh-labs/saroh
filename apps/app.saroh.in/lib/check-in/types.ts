@@ -56,6 +56,8 @@ export interface CheckInSettingsView extends CheckInRules {
     posterKey: string;
     tabletKey: string;
     canEdit: boolean;
+    /** Where the site opens, and whether it is live; an older API omits it. */
+    site?: { origin: string; live: boolean };
 }
 
 /** The business's site look, for the poster and the scan page (DEC-313). */
@@ -72,7 +74,7 @@ export interface PosterBrand {
 /** The settings screen's read: the settings and where the poster points. */
 export interface CheckInSettingsRead {
     settings: CheckInSettingsView;
-    /** The site's address (`https://ironworks.saroh.app`), or null with no site. */
+    /** The site's address (`https://ironworks.saroh.app`), or null when not known. */
     origin: string | null;
     business: string;
     /** The site's look; null with no site, or none this person can read. */
@@ -87,6 +89,7 @@ export interface CheckInSettingsRead {
 export type Standing =
     | { kind: "MEMBERSHIP"; name: string; renewsOn: string; daysLeft: number }
     | { kind: "PACK"; name: string; left: number }
+    | { kind: "PAUSED"; name: string; until: string | null }
     | { kind: "ENDED"; name: string; endedOn: string }
     | { kind: "NONE" };
 
@@ -103,6 +106,8 @@ export interface TodayRow {
     how: VisitHow | null;
     markedBy: string | null;
     flagged: boolean;
+    /** A plan ended or paused now, with the class not paid for. */
+    warn?: "ENDED" | "PAUSED" | null;
     /** Not paid for or answered yet: it can't be marked until it is. */
     waiting?: boolean;
     /** The one payment word (DEC-272), as Calendar says it. */
@@ -131,6 +136,8 @@ export interface CheckInToday {
         at: string;
         endedOn: string | null;
         plan: string | null;
+        /** Paused, not ended, and until when. */
+        paused?: { until: string | null } | null;
     }[];
     can?: { mark: boolean; byHand: boolean; takePayment: boolean };
 }
@@ -145,6 +152,16 @@ export interface PersonOptions {
         name: string;
         startAt: string;
         placesLeft: number;
+        free?: boolean;
+        /** What joining it really uses; null: nothing. An older API omits it. */
+        credit?: {
+            kind: "PACK" | "MEMBERSHIP";
+            id: string;
+            name: string;
+            left: number | null;
+        } | null;
+        /** Why this role can't join them on it. */
+        refusal?: string | null;
     }[];
     joinUsesCredit: boolean;
     alreadyInAt: string | null;

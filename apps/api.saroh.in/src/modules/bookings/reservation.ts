@@ -9,6 +9,7 @@ import { Prisma, prisma } from "@saroh/database";
 
 import { prismaErrorCode } from "../../common/prisma-errors";
 import type { ActivationEvents } from "../analytics/activation-events";
+import { openToSingles } from "../batches/closed-starts";
 import { planMeter } from "../billing/metering.service";
 import { bookingsPaused } from "../billing/plan-limit-errors";
 import { queueCalendarSyncInTx } from "../calendar-sync/queue-sync";
@@ -308,7 +309,14 @@ export async function loadBookableService(
         );
     }
     const { availabilityRules, ...rest } = service;
-    return { service: rest, rules: availabilityRules };
+    return {
+        service: rest,
+        // A batch with single classes off is the desk's to book, not the
+        // site's.
+        rules: bookingPage
+            ? await openToSingles(prisma, rest, availabilityRules)
+            : availabilityRules,
+    };
 }
 
 /** The booking an idempotency key already made for this service, if any. */

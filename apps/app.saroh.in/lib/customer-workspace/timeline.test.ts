@@ -68,6 +68,9 @@ describe("the customer's Messages tab words (WA14)", () => {
         };
         expect(consentWords(stop, d)).toBe("Stopped · 3 Dec");
         expect(consentSource(stop)).toMatch(/Only they can turn it back on/);
+        expect(consentSource({ ...stop, source: "email-bounce" })).toBe(
+            "Emails to this address bounced. Correct the address, or turn this on to try it again.",
+        );
     });
 });
 
@@ -89,6 +92,10 @@ describe("an email's outcome on the timeline", () => {
         expect(
             statusWords(email("SUPPRESSED", "2026-12-05T11:00:00Z"), now),
         ).toMatch(/^Not sent/);
+        // Paid, voided, sent again or too late: true of each.
+        expect(
+            statusWords(email("CANCELLED", "2026-12-05T11:00:00Z"), now),
+        ).toBe("Not sent: out of date by then");
     });
 
     it("reads one waiting over an hour as not sent yet, never sending", () => {

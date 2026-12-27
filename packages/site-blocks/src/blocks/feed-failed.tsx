@@ -5,6 +5,7 @@ import { useId } from "react";
 import type { LookId } from "@saroh/block-contract";
 
 import { destructiveAlertClasses } from "../alert";
+import { Emphasised } from "../lib/emphasis";
 import { cn } from "../lib/utils";
 import { ctaClasses } from "./cta";
 import { frontButton } from "./look-front";
@@ -38,7 +39,7 @@ export function FeedFailed({
                 data-site-title=""
                 className="font-site-heading text-[calc(1.5rem*var(--site-heading-scale))] font-semibold tracking-tight"
             >
-                {title}
+                <Emphasised text={title} />
             </h2>
             <p role="alert" className={cn(destructiveAlertClasses, "mt-4")}>
                 We couldn&apos;t load {things} right now.

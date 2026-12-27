@@ -2705,8 +2705,8 @@ export class PaymentsService {
      * The order's id alone is not enough (pentest 29 Oct): the caller must
      * hold the order's pay-link token, the one credential its customer is
      * given. A wrong token reads as a missing order, so neither says which
-     * orders exist. The token is cleared when the order is paid online, so
-     * from then on the pay page and the customer's account show the order.
+     * orders exist. The token outlives the online payment (read-only) and is
+     * cleared when the order is paid at the counter, cancelled or refunded.
      */
     async getReceipt(
         orderId: string,

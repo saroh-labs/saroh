@@ -1,6 +1,7 @@
 import {
     BATCH_DESCRIPTION_MAX,
     batchDescription,
+    batchesPath,
     batchRules,
     checkedChange,
     classesAMonth,
@@ -117,5 +118,25 @@ describe("batch rules (DEC-315)", () => {
     it("about 13 classes a month for three days, 9 for two", () => {
         expect(classesAMonth(3)).toBe(13);
         expect(classesAMonth(2)).toBe(9);
+    });
+});
+
+describe("batchesPath", () => {
+    const page = (path: string, variant: string, isHome = false) => ({
+        path,
+        isHome,
+        sections: [{ type: "timetable", content: { variant } }],
+    });
+    it("finds the published page that shows batches", () => {
+        expect(
+            batchesPath({
+                pages: [page("/week", "list"), page("classes", "batches")],
+            }),
+        ).toBe("/classes");
+        expect(batchesPath({ pages: [page("home", "batches", true)] })).toBe(
+            "/",
+        );
+        expect(batchesPath({ pages: [page("/week", "list")] })).toBeNull();
+        expect(batchesPath(null)).toBeNull();
     });
 });

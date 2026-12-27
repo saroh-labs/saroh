@@ -331,7 +331,7 @@ describe("Snooze till tomorrow", () => {
     it("hides the row, with Undo on the toast bringing it back", async () => {
         calls.snoozeNeed.mockResolvedValue({
             ok: true,
-            data: { needId: REQUEST.id, until: "x" },
+            data: { needId: REQUEST.id, until: "2099-01-01T00:30:00.000Z" },
         });
         calls.unsnoozeNeed.mockResolvedValue({ ok: true, data: {} });
         draw([REQUEST, LATE_BILL]);

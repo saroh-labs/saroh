@@ -12,27 +12,36 @@ import { DateTime } from "luxon";
 import { appointmentsOpen } from "../bookings/appointments-open";
 import { cancelFoundBooking } from "../bookings/booking-cancel";
 import type { PublicCredit } from "../bookings/booking-credit";
-import { membershipCredit, packCredit } from "../bookings/booking-credit";
+import { loadBookingRules } from "../bookings/booking-rules";
 import type { ServiceLevel } from "../bookings/class-level";
 import { levelOf } from "../bookings/class-level";
 import { offeredOnSite } from "../bookings/public-booking-page";
 import type { PublicTimetableService } from "../bookings/public-timetable";
 import { serviceCharge } from "../bookings/service-price";
 import { fallbackZone } from "../bookings/staff-availability";
-import { classPacksOn } from "../class-packs/class-packs-on";
+import { noticeOn } from "../communications/notice-settings";
 import type { GstOnPrice } from "../invoices/gst-price";
 import { loadPriceTerms } from "../invoices/price-terms";
 import type { WindowLimiter } from "../rate-limits/shared-window";
 import { SharedRateLimiter } from "../rate-limits/shared-window";
 import type { CustomerContext } from "../site-accounts/customer-context.decorator";
+import { enqueueCustomerNotice } from "../site-accounts/customer-notify-queue";
 import { bookEnrollment } from "./batch-book";
-import { holdsBatchPlace, placeFreed, takeHeldPlace } from "./batch-offer";
+import { batchPays, creditFor, packsJoin, tooFewClasses } from "./batch-credit";
+import {
+    askTeamInTx,
+    holdsBatchPlace,
+    placeFreed,
+    placeInLine,
+    takeHeldPlace,
+} from "./batch-offer";
 import {
     batchRules,
     classesAMonth,
     dayOf,
     endOfWeek,
     loadBatchRules,
+    nextStart,
     placesShown,
 } from "./batch-rules";
 
@@ -84,6 +93,10 @@ export interface PublicBatches {
     /** Packs book the next classes of a batch (NEXT) or singles only. */
     packs: "NEXT" | "SINGLES";
     skipHours: number;
+    /** A single class is free to cancel until then; null: no such rule. */
+    freeCancelHours: number | null;
+    /** The business emails a reminder the day before each class. */
+    remindsDayBefore: boolean;
 }
 
 export interface MemberBatchStanding {
@@ -93,7 +106,13 @@ export interface MemberBatchStanding {
     timezone: string;
     /** What pays, first is the one chosen by default. */
     pays: PublicCredit[];
-    joined: { days: number[]; startsOn: string; status: string } | null;
+    joined: {
+        days: number[];
+        startsOn: string;
+        status: string;
+        /** What paid has ended and nothing else can: no class is booked. */
+        needsCredit: boolean;
+    } | null;
     /** Their place in the line while waiting. */
     position: number | null;
     /** A freed place held for them until then (ISO); null when none is. */
@@ -120,7 +139,15 @@ export interface JoinResult {
     booked: number;
     /** Dates that were full: they wait for those. */
     full: string[];
+    /** Dates with no class: the business closed, or the coach off. */
+    closed: string[];
     position: number | null;
+}
+
+/** Where a place stood when it ended. */
+interface EndedPlace {
+    keptUntil: string;
+    was: string;
 }
 
 const READS = 120;
@@ -181,7 +208,9 @@ export class MemberBatchesService {
             });
             const terms =
                 batches.length > 0 ? await loadPriceTerms(prisma, org) : null;
-            return { rules, batches, terms };
+            const reminds = await noticeOn(prisma, org, "REMINDER_DAY_BEFORE");
+            const { freeCancelHours } = await loadBookingRules(prisma, org);
+            return { rules, batches, terms, reminds, freeCancelHours };
         });
         if (!read || read.batches.length === 0) {
             return {
@@ -189,6 +218,8 @@ export class MemberBatchesService {
                 batches: [],
                 packs: read?.rules.packs ?? "NEXT",
                 skipHours: read?.rules.skipHours ?? 12,
+                freeCancelHours: read?.freeCancelHours ?? null,
+                remindsDayBefore: read?.reminds ?? false,
             };
         }
         const { rules, batches, terms } = read;
@@ -210,8 +241,11 @@ export class MemberBatchesService {
             timezone: week?.timezone ?? batches[0].service.timezone,
             packs: rules.packs,
             skipHours: rules.skipHours,
+            freeCancelHours: read.freeCancelHours,
+            remindsDayBefore: read.reminds,
             batches: batches.map((b) => {
                 const own = batchRules(rules, b);
+                const open = b.openForSingles && rules.singlesFill;
                 const days = mondayFirst(b.rules.map((r) => r.dayOfWeek));
                 const left = Math.max(0, b.places - b._count.enrollments);
                 const zone = b.service.timezone;
@@ -243,8 +277,8 @@ export class MemberBatchesService {
                     pickDays: own.pickDays,
                     approval: own.approval,
                     freedPlace: own.freedPlace,
-                    openForSingles: b.openForSingles && rules.singlesFill,
-                    singles: b.openForSingles
+                    openForSingles: open,
+                    singles: open
                         ? (week?.sessions ?? [])
                               .filter((s) => {
                                   if (s.serviceId !== b.serviceId) return false;
@@ -277,43 +311,38 @@ export class MemberBatchesService {
             contactId: customer.contactId,
         };
         const rules = await loadBatchRules(prisma, customer.organizationId);
-        const packsOn =
-            rules.packs === "NEXT" &&
-            (await classPacksOn(prisma, customer.organizationId));
+        const packs = await packsJoin(prisma, customer.organizationId, rules);
+        const mineHere = {
+            contactId: customer.contactId,
+            status: { not: "ENDED" },
+        };
         const batches = await prisma.classBatch.findMany({
             where: {
                 organizationId: customer.organizationId,
                 status: "ACTIVE",
+                // This site's, and any they are in already.
+                OR: [
+                    {
+                        service: offeredOnSite(
+                            customer.organizationId,
+                            customer.siteId,
+                        ),
+                    },
+                    { enrollments: { some: mineHere } },
+                ],
             },
             include: {
                 service: true,
                 rules: { select: { dayOfWeek: true } },
-                enrollments: {
-                    where: {
-                        contactId: customer.contactId,
-                        status: { not: "ENDED" },
-                    },
-                },
+                enrollments: { where: mineHere },
             },
         });
         const out: MemberBatchStanding[] = [];
         for (const b of batches) {
             const next = nextStart(b, now);
-            const pays: PublicCredit[] = [];
-            if (next) {
-                const m = await membershipCredit(
-                    prisma,
-                    who,
-                    b.serviceId,
-                    next,
-                    b.id,
-                );
-                if (m) pays.push(m);
-                if (packsOn) {
-                    const p = await packCredit(prisma, who, b.service, next);
-                    if (p) pays.push(p);
-                }
-            }
+            const pays = next
+                ? await batchPays(prisma, who, b, next, packs)
+                : [];
             const found = b.enrollments.length > 0 ? b.enrollments[0] : null;
             // A hold that ran out is theirs no longer (the job ends it).
             const lapsed =
@@ -334,10 +363,22 @@ export class MemberBatchesService {
                                   .toISOString()
                                   .slice(0, 10),
                               status: mine.status,
+                              needsCredit:
+                                  mine.status === "ACTIVE" &&
+                                  next !== null &&
+                                  !(await creditFor(
+                                      prisma,
+                                      mine,
+                                      b,
+                                      next,
+                                      rules,
+                                  )),
                           }
                         : null,
                 position:
-                    mine?.status === "WAITING" ? (mine.position ?? 1) : null,
+                    mine?.status === "WAITING"
+                        ? await placeInLine(prisma, mine)
+                        : null,
                 offeredUntil:
                     offered && mine.offeredUntil
                         ? mine.offeredUntil.toISOString()
@@ -398,6 +439,11 @@ export class MemberBatchesService {
                 id: batchId,
                 organizationId: customer.organizationId,
                 status: "ACTIVE",
+                // Only what this site shows can be joined from it.
+                service: offeredOnSite(
+                    customer.organizationId,
+                    customer.siteId,
+                ),
             },
             include: { service: true, rules: { select: { dayOfWeek: true } } },
         });
@@ -442,19 +488,16 @@ export class MemberBatchesService {
             organizationId: customer.organizationId,
             contactId: customer.contactId,
         };
-        let credit: PublicCredit | null = null;
-        if (input.pay === "MEMBERSHIP") {
-            credit = await membershipCredit(
+        const credit = (
+            await batchPays(
                 prisma,
                 who,
-                batch.serviceId,
+                batch,
                 next,
-                batch.id,
-            );
-        } else if (rules.packs === "NEXT") {
-            credit = await packCredit(prisma, who, batch.service, next);
-        }
-        if (credit?.id !== input.creditId) {
+                await packsJoin(prisma, customer.organizationId, rules),
+            )
+        ).find((p) => p.kind === input.pay && p.id === input.creditId);
+        if (!credit) {
             throw new BadRequestException({
                 message: "That membership or pack doesn't pay for this batch.",
                 field: "pay",
@@ -462,8 +505,7 @@ export class MemberBatchesService {
         }
         if (
             credit.kind === "MEMBERSHIP" &&
-            credit.allowance !== null &&
-            classesAMonth(days.length) > credit.allowance
+            tooFewClasses(credit, days.length)
         ) {
             throw new BadRequestException({
                 message: `That is about ${classesAMonth(days.length)} classes a month, more than the ${credit.allowance} in your membership.`,
@@ -503,26 +545,41 @@ export class MemberBatchesService {
                         details: { reason: "batch-full" },
                     });
                 }
-                const ahead = await tx.batchEnrollment.count({
-                    where: { batchId, status: "WAITING" },
+                // After the last in line, gaps and all: a count would put
+                // them ahead once someone has left.
+                const last = await tx.batchEnrollment.aggregate({
+                    where: { batchId, status: { not: "ENDED" } },
+                    _max: { position: true },
                 });
                 return tx.batchEnrollment.create({
-                    data: { ...data, status: "WAITING", position: ahead + 1 },
+                    data: {
+                        ...data,
+                        status: "WAITING",
+                        position: (last._max.position ?? 0) + 1,
+                    },
                 });
             }
-            return tx.batchEnrollment.create({
+            const joined = await tx.batchEnrollment.create({
                 data: {
                     ...data,
                     status: rules.approval ? "PENDING" : "ACTIVE",
                 },
             });
+            if (rules.approval) {
+                await askTeamInTx(tx, customer.organizationId, joined.id);
+            }
+            return joined;
         });
         if (made.status !== "ACTIVE") {
             return {
                 status: made.status as "PENDING" | "WAITING",
                 booked: 0,
                 full: [],
-                position: made.position,
+                closed: [],
+                position:
+                    made.status === "WAITING"
+                        ? await placeInLine(prisma, made)
+                        : null,
             };
         }
         const run = await bookEnrollment(made.id, now);
@@ -530,6 +587,7 @@ export class MemberBatchesService {
             status: "ACTIVE",
             booked: run.booked,
             full: run.full.map((d) => d.toISOString()),
+            closed: run.closed.map((d) => d.toISOString()),
             position: null,
         };
     }
@@ -542,7 +600,7 @@ export class MemberBatchesService {
         customer: CustomerContext,
         batchId: string,
         now: Date = new Date(),
-    ): Promise<{ keptUntil: string }> {
+    ): Promise<EndedPlace> {
         const e = await prisma.batchEnrollment.findFirst({
             where: {
                 batchId,
@@ -550,39 +608,12 @@ export class MemberBatchesService {
                 contactId: customer.contactId,
                 status: { not: "ENDED" },
             },
-            include: {
-                batch: { include: { service: { select: { timezone: true } } } },
-            },
+            select: { id: true },
         });
-        if (!e) throw new NotFoundException("You're not in this batch.");
-        const keepUntil = endOfWeek(now, e.batch.service.timezone);
-        await prisma.batchEnrollment.update({
-            where: { id: e.id },
-            data: { status: "ENDED", endedAt: now, keepUntil },
-        });
-        const later = await prisma.booking.findMany({
-            where: {
-                batchEnrollmentId: e.id,
-                status: { not: "CANCELLED" },
-                startAt: { gt: keepUntil },
-            },
-        });
-        for (const b of later) {
-            await cancelFoundBooking(
-                b,
-                {
-                    organizationId: customer.organizationId,
-                    userId: null,
-                    mayRefundByHand: false,
-                },
-                now,
-                {},
-                // A batch class is paid with a credit: no money to send back.
-                () => Promise.resolve("REFUSED" as const),
-            );
-        }
-        if (e.status !== "WAITING") await placeFreed(batchId, now);
-        return { keptUntil: keepUntil.toISOString() };
+        const ended =
+            e && (await endPlace(customer.organizationId, e.id, null, now));
+        if (!ended) throw new NotFoundException("You're not in this batch.");
+        return ended;
     }
 
     /** Take the place held for them (BATCH_PLACE_OFFER's link). */
@@ -590,7 +621,7 @@ export class MemberBatchesService {
         customer: CustomerContext,
         batchId: string,
         now: Date = new Date(),
-    ): Promise<{ booked: number }> {
+    ): ReturnType<typeof takeHeldPlace> {
         return takeHeldPlace(customer, batchId, now);
     }
 }
@@ -599,24 +630,66 @@ function mondayFirst(days: number[]): number[] {
     return [...new Set(days)].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
 }
 
-/** The batch's next class start from now, in its class's zone. */
-function nextStart(
-    b: {
-        startMinute: number;
-        service: { timezone: string };
-        rules: { dayOfWeek: number }[];
-    },
+/**
+ * End a live place: the member leaves (`takenOutBy` null), or the business
+ * takes someone who joined out of the batch, naming who did. Null when there
+ * is no such place any more.
+ */
+export async function endPlace(
+    organizationId: string,
+    enrollmentId: string,
+    takenOutBy: string | null,
     now: Date,
-): Date | null {
-    const days = new Set(b.rules.map((r) => r.dayOfWeek));
-    if (days.size === 0) return null;
-    let day = DateTime.fromJSDate(now, { zone: b.service.timezone }).startOf(
-        "day",
-    );
-    for (let i = 0; i < 8; i += 1) {
-        const at = day.plus({ minutes: b.startMinute });
-        if (days.has(dayOf(day)) && at.toJSDate() > now) return at.toJSDate();
-        day = day.plus({ days: 1 });
+): Promise<EndedPlace | null> {
+    const e = await prisma.batchEnrollment.findFirst({
+        where: { id: enrollmentId, organizationId, status: { not: "ENDED" } },
+        include: {
+            batch: { include: { service: { select: { timezone: true } } } },
+        },
+    });
+    if (!e) return null;
+    const keepUntil = endOfWeek(now, e.batch.service.timezone);
+    const was = await prisma.$transaction(async (tx) => {
+        // Where it stands now, under its lock: a second press ends nothing,
+        // and one given a place since the page was read has classes to let go.
+        const [place] = await tx.$queryRaw<
+            ({ status: string } | undefined)[]
+        >`SELECT status FROM "BatchEnrollment" WHERE id = ${e.id} FOR UPDATE`;
+        const status = place?.status;
+        if (!status || status === "ENDED") return null;
+        await tx.batchEnrollment.update({
+            where: { id: e.id },
+            data: { status: "ENDED", endedAt: now, keepUntil },
+        });
+        // One message for all of it, never one per class.
+        if (status === "ACTIVE") {
+            await enqueueCustomerNotice(tx, organizationId, {
+                kind: "BATCH_LEFT",
+                eventKey: `batch-left:${e.id}`,
+                batchEnrollmentId: e.id,
+            });
+        }
+        return status;
+    });
+    if (!was) return null;
+    const later = await prisma.booking.findMany({
+        where: {
+            batchEnrollmentId: e.id,
+            status: { not: "CANCELLED" },
+            startAt: { gt: keepUntil },
+        },
+    });
+    for (const b of later) {
+        await cancelFoundBooking(
+            b,
+            { organizationId, userId: takenOutBy, mayRefundByHand: false },
+            now,
+            // The business's own cancel is never late for the member.
+            { leavesBatch: true, returnCredit: takenOutBy !== null },
+            // A batch class is paid with a credit: no money to send back.
+            () => Promise.resolve("REFUSED" as const),
+        );
     }
-    return null;
+    if (was !== "WAITING") await placeFreed(e.batchId, now);
+    return { keptUntil: keepUntil.toISOString(), was };
 }

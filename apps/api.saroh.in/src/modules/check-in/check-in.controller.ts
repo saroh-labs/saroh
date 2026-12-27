@@ -73,6 +73,16 @@ export class CheckInController {
         return this.checkIn.mark(ctx, bookingId, dto.outcome);
     }
 
+    /** Undo a class joined at the desk: that booking, and its credit back. */
+    @Post("bookings/:bookingId/undo-join")
+    @HttpCode(200)
+    undoJoin(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("bookingId") bookingId: string,
+    ): Promise<{ bookingId: string }> {
+        return this.checkIn.undoJoin(ctx, bookingId);
+    }
+
     @Post("visits")
     @HttpCode(201)
     byHand(

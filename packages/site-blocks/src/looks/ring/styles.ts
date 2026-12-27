@@ -149,7 +149,6 @@ const RULES = `
 .rg .d{font-family:var(--site-font-heading);font-variation-settings:'opsz' 96;font-stretch:75%;font-weight:800;text-transform:uppercase;line-height:.88;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .rg :is(h1,h2).d{white-space:pre-line}
 .rg .ol,.rg h2 em[data-site-em]{font-style:normal;color:transparent;-webkit-text-stroke:2px var(--fgc)}
-.rg [data-site-em-mark]{display:none}
 .rg .lb{font:700 12px/1.2 ${BODY};letter-spacing:.16em;text-transform:uppercase}
 .rg .mk{color:var(--mk)}
 .rg .rg-ph{display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.35) brightness(.92)}
@@ -463,6 +462,12 @@ ${PHONE}{
 .rg-hero .rg-hero-pic img{object-position:58% 30%}
 .rg-hero .rg-hero-body{position:relative;left:auto;top:auto;margin-top:-74px;padding:0 20px;gap:18px;max-width:none}
 .rg-hero h1{font-size:96px;margin-left:0}
+/* A merchant's long word wraps in any heading: the page never slides sideways. */
+.rg h2{max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+/* A long headline or word is set smaller and wraps: never cut off. */
+.rg-hero .rg-w{max-width:100%;overflow-wrap:anywhere}
+.rg-hero .rg-w[data-len=m]{font-size:min(80px,20vw)}
+.rg-hero .rg-w[data-len=l]{font-size:60px}
 /* The board stacks the red words one to a line on a phone. */
 .rg-hero h1 em[data-site-em]{word-spacing:100vw}
 .rg-hero .rg-hero-body>.lb{display:none}
@@ -663,7 +668,7 @@ body:has([data-site-first-hero]) .rg.rg-hd{background:linear-gradient(180deg,col
 .rg-hd .rg-hd-acct :is(button,a){padding:0 10px;font-size:14px}
 .rg-hd .rg-hd-acct button::before{content:none}
 .rg-hd [data-site-menu-button]{display:inline-flex;width:48px;height:48px;border-radius:999px;background:transparent;color:inherit;border:1.5px solid color-mix(in srgb,var(--rg-bone) 60%,transparent)}
-.rg.rg-foot{padding:56px 20px 120px}
+.rg.rg-foot{padding:56px 20px calc(120px + env(safe-area-inset-bottom))}
 .rg-foot .rg-foot-grid{display:flex;flex-direction:column;gap:32px}
 .rg-foot .rg-foot-lead .d{font-size:72px}
 }

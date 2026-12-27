@@ -158,13 +158,15 @@ export function movesLine(preview: MergePreview, keptName: string): string {
 
 const CHANNEL_WORD: Record<MergePreview["consent"][number]["channel"], string> =
     {
-        EMAIL: "Offers by email",
-        WHATSAPP: "Offers on WhatsApp",
+        EMAIL: "All emails",
+        EMAIL_MARKETING: "Offers by email",
+        WHATSAPP: "WhatsApp messages",
+        WHATSAPP_MARKETING: "Offers on WhatsApp",
     };
 
 /**
  * Offers per channel after the merge, as the picks leave it (default 24):
- * the email pick decides email, the phone pick WhatsApp. A channel neither
+ * the email pick decides email, the phone pick WhatsApp. One neither
  * record has an answer for is left out.
  */
 export function consentLines(
@@ -174,12 +176,35 @@ export function consentLines(
     names: Record<MergeColumn, string>,
 ): string[] {
     const lines: string[] = [];
+    const asked = (c: MergePreview["consent"][number]) =>
+        c.ifKept.survivor.status !== null || c.ifKept.other.status !== null;
+    const outcomeOf = (c: MergePreview["consent"][number]) =>
+        c.ifKept[
+            sideOf(
+                preview,
+                hereId,
+                c.channel.startsWith("EMAIL") ? picks.email : picks.phone,
+            )
+        ];
+    const emailsStopped = preview.consent.some(
+        (c) => c.channel === "EMAIL" && outcomeOf(c).status === "REVOKED",
+    );
+    const offersAsked = preview.consent.some(
+        (c) => c.channel === "EMAIL_MARKETING" && asked(c),
+    );
     for (const c of preview.consent) {
-        const { survivor, other } = c.ifKept;
-        if (survivor.status === null && other.status === null) continue;
-        const column = c.channel === "EMAIL" ? picks.email : picks.phone;
-        const outcome = c.ifKept[sideOf(preview, hereId, column)];
-        const word = CHANNEL_WORD[c.channel];
+        if (!asked(c)) continue;
+        // One line about email: all of it stopped, else the offers. A yes
+        // from before the two were apart was a yes to offers.
+        if (c.channel === "EMAIL" && !emailsStopped && offersAsked) continue;
+        if (c.channel === "EMAIL_MARKETING" && emailsStopped) continue;
+        const outcome = outcomeOf(c);
+        const word =
+            CHANNEL_WORD[
+                c.channel === "EMAIL" && !emailsStopped
+                    ? "EMAIL_MARKETING"
+                    : c.channel
+            ];
         if (outcome.status === null) {
             lines.push(`${word}: not asked. They'll need to say yes again`);
             continue;

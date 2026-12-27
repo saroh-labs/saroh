@@ -21,6 +21,7 @@ import { siteTakingOrders } from "../orders/checkout-paused";
 import { assertOrganizationOpen } from "../organizations/organization-lifecycle.gate";
 import type { AutopayStart } from "../payments/autopay.service";
 import { AutopayService } from "../payments/autopay.service";
+import { CAPTURE_OWED_BACK_WHERE } from "../payments/intent-state";
 import type { CreateIntentResult } from "../payments/payments.service";
 import { PaymentsService } from "../payments/payments.service";
 import type { MandateMethod } from "../payments/providers/provider.port";
@@ -110,7 +111,8 @@ export interface AccountPlanJoin {
 
 /** How a started join stands. */
 export interface AccountPlanJoinAttempt {
-    state: "paying" | "joined" | "closed";
+    /** `owed-back`: paid, but they couldn't be put on it; not refunded yet. */
+    state: "paying" | "joined" | "closed" | "owed-back";
     plan: { name: string };
     /** Once joined: the new plan's ref, to set autopay up on it (D12). */
     subscriptionRef?: string | null;
@@ -365,7 +367,16 @@ export class PublicPlanJoinService {
                 kind: "INVOICE",
                 source: "SUBSCRIPTION",
             },
-            select: { status: true, planTerms: true, subscriptionId: true },
+            select: {
+                status: true,
+                planTerms: true,
+                subscriptionId: true,
+                paymentIntents: {
+                    where: CAPTURE_OWED_BACK_WHERE,
+                    select: { id: true },
+                    take: 1,
+                },
+            },
         });
         const terms = readPlanTerms(row?.planTerms);
         // A period's invoice the desk issued has no snapshot: not a join.
@@ -373,11 +384,13 @@ export class PublicPlanJoinService {
             throw new NotFoundException("Plan payment not found");
         }
         const state =
-            row.status === "DRAFT"
-                ? "paying"
-                : row.status === "PAID"
-                  ? "joined"
-                  : "closed";
+            row.status === "PAID"
+                ? "joined"
+                : row.paymentIntents.length > 0
+                  ? "owed-back"
+                  : row.status === "DRAFT"
+                    ? "paying"
+                    : "closed";
         return {
             state,
             plan: { name: terms.name },

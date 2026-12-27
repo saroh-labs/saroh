@@ -4,7 +4,12 @@ import type { VisitsOfContact } from "@/lib/check-in/types";
 
 import type { TimelineRow } from "./contact-timeline";
 import { byDay, failedLine } from "./contact-timeline";
-import type { CustomerDetail, DetailBooking, DetailOrder } from "./detail";
+import type {
+    CustomerDetail,
+    DetailBooking,
+    DetailOrder,
+    DetailSubscription,
+} from "./detail";
 import { isNewPerson, stripFor, stripMissing } from "./person-strip";
 
 const IST = "Asia/Kolkata";
@@ -182,30 +187,42 @@ describe("the strip picks its numbers (DEC-316)", () => {
         expect(tiles[0]?.sub).toBe("Powerlifting");
     });
 
-    it("an unlimited membership says so", () => {
-        const d = gym({
-            stats: { ...gym().stats, classesLeft: null },
-            subscriptions: {
-                from: "contact",
-                rows: [
-                    {
-                        id: "s1",
-                        plan: { id: "p", name: "Monthly" },
-                        status: "ACTIVE",
-                        interval: "MONTH",
-                        price: "1500.00",
-                        currency: "INR",
-                        currentPeriodStart: "2026-09-04T00:00:00Z",
-                        currentPeriodEnd: "2026-10-04T00:00:00Z",
-                        nextChargeAt: "2026-10-04T00:00:00Z",
-                        cancelAtPeriodEnd: false,
-                        pausedAt: null,
-                        cancelledAt: null,
-                    },
-                ],
-            },
-        });
-        expect(stripFor(d, visits(), NOW)[2]?.value).toBe("Unlimited");
+    it("an unlimited membership says so, and only that one", () => {
+        const plan = (over: Partial<DetailSubscription>) =>
+            gym({
+                stats: { ...gym().stats, classesLeft: null },
+                subscriptions: {
+                    from: "contact",
+                    rows: [
+                        {
+                            id: "s1",
+                            plan: { id: "p", name: "Monthly" },
+                            status: "ACTIVE",
+                            interval: "MONTH",
+                            price: "1500.00",
+                            currency: "INR",
+                            currentPeriodStart: "2026-09-04T00:00:00Z",
+                            currentPeriodEnd: "2026-10-04T00:00:00Z",
+                            nextChargeAt: "2026-10-04T00:00:00Z",
+                            cancelAtPeriodEnd: false,
+                            pausedAt: null,
+                            cancelledAt: null,
+                            ...over,
+                        },
+                    ],
+                },
+            });
+        const used = (d: CustomerDetail) => stripFor(d, visits(), NOW)[2];
+        expect(used(plan({ unlimitedClasses: "ALL" })).value).toBe("Unlimited");
+        // No classes in the plan, or an API that doesn't say.
+        expect(used(plan({ unlimitedClasses: null })).value).toBe("Active");
+        expect(used(plan({})).value).toBe("Active");
+        // The count of classes failed: a dash, never "Unlimited".
+        const failed = {
+            ...plan({}),
+            unavailable: [{ source: "membership", label: "Membership" }],
+        };
+        expect(used(failed).value).toBeNull();
     });
 
     it("visits that didn't load are dashes, with one line", () => {

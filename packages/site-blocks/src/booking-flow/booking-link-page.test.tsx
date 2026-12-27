@@ -150,6 +150,57 @@ describe("the reminder's booking page", () => {
         expect(screen.getByText("This class is off")).toBeTruthy();
     });
 
+    it("says who cancelled: them, the business, or neither when it isn't known", () => {
+        const gone = {
+            ...LINK,
+            state: "cancelled" as const,
+            cancelledAt: "2026-12-20T05:00:00.000Z",
+        };
+        const text = (cancelledBy?: "CUSTOMER" | "BUSINESS" | null) => {
+            const { container, unmount } = render(
+                <BookingLinkPage link={{ ...gone, cancelledBy }} api={api()} />,
+            );
+            const words = container.textContent;
+            unmount();
+            return words;
+        };
+        expect(text("CUSTOMER")).toContain("You cancelled this place on");
+        const theirs = text("BUSINESS");
+        expect(theirs).toContain("Ironworks cancelled this place on");
+        expect(theirs).toContain("call +91 98XXX XXXXX");
+        expect(theirs).not.toContain("You cancelled");
+        for (const words of [text(null), text(undefined)]) {
+            expect(words).toContain("This place was cancelled on");
+            expect(words).not.toContain("You cancelled");
+        }
+    });
+
+    it("never calls a one-to-one booking a class, nor claims an email", () => {
+        const one = { ...ROW, kind: "one" as const, service: "Deep tissue" };
+        const late = {
+            ...one,
+            move: "call" as const,
+            cancel: { ...TERMS, late: true },
+        };
+        const pages: BookingLink[] = [
+            { ...LINK, booking: one },
+            { ...LINK, booking: late },
+            { ...LINK, booking: late, afterFreeCancel: "HIDE" },
+            { ...LINK, booking: one, state: "started" },
+            { ...LINK, booking: one, state: "cancelled" },
+            { ...LINK, booking: one, state: "class-cancelled" },
+        ];
+        for (const link of pages) {
+            const { container, unmount } = render(
+                <BookingLinkPage link={link} api={api()} />,
+            );
+            const words = container.textContent;
+            expect(words).not.toMatch(/class|timetable|place/i);
+            expect(words).not.toMatch(/email/i);
+            unmount();
+        }
+    });
+
     it("reads only a link it knows", () => {
         expect(isBookingLink(LINK)).toBe(true);
         expect(isBookingLink({ ...LINK, state: "nope" })).toBe(false);

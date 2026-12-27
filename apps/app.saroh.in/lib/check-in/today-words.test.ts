@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { classMeta, initials, rowSub, standingWords } from "./today-words";
+import {
+    classMeta,
+    initials,
+    noticeWords,
+    rowSub,
+    standingWords,
+} from "./today-words";
 import type { TodayClass, TodayRow } from "./types";
 
 const zone = "Asia/Kolkata";
@@ -19,6 +25,30 @@ const row = (over: Partial<TodayRow>): TodayRow => ({
 });
 
 describe("Today at the desk (DEC-313)", () => {
+    it("says a paused plan is paused, until when, and an ended one ended", () => {
+        expect(
+            standingWords({ kind: "PAUSED", name: "Monthly", until: null }),
+        ).toBe("Monthly paused");
+        const n = {
+            contactId: "c1",
+            name: "Kavya",
+            at: "2026-12-21T00:54:00Z",
+            endedOn: null,
+            plan: "Monthly",
+        };
+        expect(
+            noticeWords(
+                { ...n, paused: { until: "2027-01-03T18:30:00Z" } },
+                zone,
+            ),
+        ).toBe(
+            "Kavya checked in at 6:24 am. Their Monthly is paused until 4 Jan. Ask them to resume or pay at the desk.",
+        );
+        expect(noticeWords({ ...n, plan: null }, zone)).toBe(
+            "Kavya checked in at 6:24 am. Their membership ended. Ask them to renew or pay at the desk.",
+        );
+    });
+
     it("says what a row is, and how they came in", () => {
         expect(rowSub(row({}), zone)).toBe("Pack · 2 left");
         expect(

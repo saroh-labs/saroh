@@ -30,6 +30,7 @@
         "check:private-terms": "node --test scripts/check-private-terms.test.mjs",
         "check:route-lists": "bash scripts/check-route-lists.sh",
         "check:replay-marks": "pnpm --filter application exec vitest run lib/usage-sharing/replay-marks.test.ts",
+        "check:disk-tests": "bash scripts/check-disk-tests.sh",
         "check:e2e-covers": "node --test scripts/e2e-affected.test.mjs && node scripts/e2e-affected.mjs --check",
         "check:e2e-signed-in-request": "node scripts/check-e2e-signed-in-request.mjs",
         "check:formats": "node scripts/check-formats.mjs",

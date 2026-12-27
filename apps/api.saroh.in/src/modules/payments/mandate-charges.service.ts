@@ -156,7 +156,7 @@ export type QueueChargeResult =
      * The customer has a pay-link checkout open on the invoice
      * (`checkoutOpenOn`): nothing is queued, so they are never charged twice.
      */
-    | { status: "CHECKOUT_OPEN" };
+    | { status: "CHECKOUT_OPEN"; mandateId: string };
 
 /** What a look-up found and did (D13; Retry asks the provider first). */
 export type LookUpResult =
@@ -715,7 +715,7 @@ export class MandateChargesService {
             return { status: "NONE" };
         }
         if (await checkoutOpenOn(tx, organizationId, invoiceId, now)) {
-            return { status: "CHECKOUT_OPEN" };
+            return { status: "CHECKOUT_OPEN", mandateId: mandate.id };
         }
         if (
             mandate.maxAmountCents === null ||

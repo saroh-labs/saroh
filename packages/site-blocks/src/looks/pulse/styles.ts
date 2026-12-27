@@ -620,7 +620,7 @@ ${PHONE}{
 .pz-close .pz-close-body>.pz-btn{width:100%;min-height:56px;margin-top:20px}
 .pz-close .pz-close-body>.pz-btn svg{display:none}
 
-.pz.pz-foot{padding:64px 20px 40px}
+.pz.pz-foot{padding:64px 20px calc(120px + env(safe-area-inset-bottom))}
 .pz-foot .pz-foot-top{display:block}
 .pz-foot .pz-foot-name{font-size:46px}
 .pz-foot .pz-foot-line{font-size:15px;margin-top:14px;max-width:none}
@@ -637,15 +637,20 @@ ${PHONE}{
 .pz .pz-label{margin-bottom:14px}
 .pz .pz-head>p{max-width:none;font-size:16px;margin-top:16px}
 
-.pz.pz-hero{height:740px}
+.pz.pz-hero{height:auto;min-height:740px;display:flex;align-items:flex-end}
 .pz-hero .pz-wash{background:linear-gradient(180deg,${INK(20)} 0%,${INK(35)} 35%,${INK(95)} 78%)}
 .pz-hero .pz-next,.pz-hero .pz-hero-body>.lb{display:none}
 /* The board's 36px tag inside a 44px target: the clear border is the rest of the touch. */
 .pz-hero .pz-next-phone{order:-1;display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:100%;margin:-4px 0 16px;padding:7px 11px;border:solid transparent;border-width:4px 0;background-clip:padding-box;border-radius:999px;background:var(--pz-pink);color:var(--pz-pink-fg);font:700 12px/1.2 var(--site-font-body);letter-spacing:.08em;text-transform:uppercase}
 .pz-hero .pz-next-phone svg{flex:none}
-.pz-hero .pz-hero-body{left:20px;right:20px;bottom:36px;max-width:none;align-items:stretch}
+.pz-hero .pz-hero-body{position:relative;inset:auto;flex:1;min-width:0;padding:96px 20px 36px;max-width:none;align-items:stretch}
 .pz-hero .pz-hero-body>.pz-next-phone{align-self:flex-start}
-.pz-hero :is(h1,h2).d{font-size:78px}
+.pz-hero :is(h1,h2).d{font-size:min(78px,19.5vw);overflow-wrap:anywhere}
+/* A merchant's long word wraps in any heading: the page never slides sideways. */
+.pz h2{max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+/* A long headline or word is set smaller and wraps, and the opening grows: never cut off. */
+.pz-hero :is(h1,h2).d[data-len=m]{font-size:min(64px,16vw)}
+.pz-hero :is(h1,h2).d[data-len=l]{font-size:min(46px,11.6vw)}
 .pz-hero .pz-hero-line{font-size:17px;line-height:1.5;margin-top:18px}
 .pz-hero .pz-hero-go{flex-direction:column;gap:12px;margin-top:24px}
 .pz-hero .pz-hero-go .pz-btn{width:100%;min-height:56px;padding:0 26px;font-size:15px}

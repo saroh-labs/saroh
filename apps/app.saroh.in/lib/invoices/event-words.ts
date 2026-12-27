@@ -1,3 +1,4 @@
+import { DROPPED_WHY } from "./send";
 import type { InvoiceEvent } from "./service";
 
 /**
@@ -72,6 +73,9 @@ export function eventLine(
             if (e.status === "SUPPRESSED" && e.channel !== "THREAD") {
                 return `${what} not sent to ${e.to ?? "them"}: they've turned off email from you`;
             }
+            if (e.status === "CANCELLED" && e.channel !== "THREAD") {
+                return `${what} not sent to ${e.to ?? "them"}: ${DROPPED_WHY}`;
+            }
             return e.kind === "REMINDED"
                 ? `Reminder sent${by}${where(e)}`
                 : `Sent${by}${where(e)}`;
@@ -81,6 +85,9 @@ export function eventLine(
             const what = e.kind === "AUTO_REMINDED" ? "Reminder" : "Invoice";
             if (e.status === "SUPPRESSED" && e.channel !== "THREAD") {
                 return `${what} not sent automatically to ${e.to ?? "them"}: they've turned off email from you`;
+            }
+            if (e.status === "CANCELLED" && e.channel !== "THREAD") {
+                return `${what} not sent automatically to ${e.to ?? "them"}: ${DROPPED_WHY}`;
             }
             return e.kind === "AUTO_REMINDED"
                 ? `Reminder sent automatically${where(e)}`

@@ -8,7 +8,7 @@ import {
     showUndo,
     showWarning,
 } from "@saroh/ui/toast";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 
 import { makePayLink } from "@/components/bookings/booking-page/pay-link-panel";
 import { UNREACHED } from "@/lib/api/unreached";
@@ -57,18 +57,9 @@ import { confirmBooking, turnDownBooking } from "@/lib/services/actions";
 import { cancelledMessage } from "@/lib/services/booking-money";
 import { retrySubscription } from "@/lib/subscriptions/actions";
 
-/** A row once its action has run here. */
-export interface DoneRow {
-    text: string;
-    /** Undo, while it can still be undone. */
-    undo?: () => void;
-    /** Retry by payment link, Send payment link: the new link, to copy. */
-    link?: string;
-    /** When it was done here, "2:14 pm": "Marked sent 2:14 pm". */
-    at?: string;
-    /** Remind all on the bills group (U8): waiting, or sent. */
-    remind?: RemindAllState;
-}
+import { HomeMarksContext, useHomeMarks } from "./home-marks";
+
+export type { DoneRow } from "./home-marks";
 
 /** The row once Turn down found the customer had paid (review #11). */
 export const JUST_PAID_ROW = "They just paid";
@@ -121,27 +112,22 @@ function nowWords(): string {
  */
 export function useInlineActions() {
     const save = useHomeSave();
+    // Shared by the desk, the phone and the header; a part rendered on its
+    // own keeps its own.
+    const own = useHomeMarks();
+    const marks = useContext(HomeMarksContext) ?? own;
+    const { done, setDone, snoozed, setSnoozed } = marks;
     const [open, setOpen] = useState<string | null>(null);
     const [drafts, setDrafts] = useState<Record<string, string>>({});
-    const [done, setDoneMap] = useState<Record<string, DoneRow>>({});
     const [busy, setBusy] = useState<string | null>(null);
     const slotRef = useRef<HoldSlot | null>(null);
-    // DEC-307: what was done here today (before Home is read again), the
-    // rows snoozed here, and the replies that started as Send prices.
+    // DEC-307: what was done here today (before Home is read again), and the
+    // replies that started as Send prices.
     const [doneItems, setDoneItems] = useState<HomeDoneItem[]>([]);
-    const [snoozed, setSnoozed] = useState<ReadonlySet<string>>(new Set());
     const priced = useRef(new Set<string>());
 
     // Leaving Home: what was held without Undo goes, as asked.
     useEffect(() => () => void slotRef.current?.leave(), []);
-
-    const setDone = (id: string, row: DoneRow | null) =>
-        setDoneMap((all) => {
-            const next = { ...all };
-            if (row) next[id] = row;
-            else delete next[id];
-            return next;
-        });
 
     const slot = () => (slotRef.current ??= createHoldSlot());
 
@@ -618,21 +604,15 @@ export function useInlineActions() {
             showError("It wasn't snoozed.", res.error);
             return;
         }
-        const mark = (on: boolean) =>
-            setSnoozed((all) => {
-                const next = new Set(all);
-                if (on) next.add(need.id);
-                else next.delete(need.id);
-                return next;
-            });
-        mark(true);
+        setSnoozed(need.id, res.data.until);
         showUndo("Snoozed till tomorrow", async () => {
             const back = await save((...org) => unsnoozeNeed(need.id, ...org), {
-                reread: false,
+                // Home may have been read without it meanwhile.
+                reread: true,
                 quiet: true,
             });
             if (!back) return { ok: false, error: UNREACHED };
-            if (back.ok) mark(false);
+            if (back.ok) setSnoozed(need.id, null);
             return back;
         });
     }

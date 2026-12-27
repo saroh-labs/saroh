@@ -217,8 +217,10 @@ export interface AccountPlan {
     /** The next renewal; null while paused or ending. */
     renewsAt: string | null;
     pausedUntil: string | null;
-    /** Set to end at the close of this period. */
+    /** Set to end: the day it does. */
     endsAt: string | null;
+    /** The day it is paid up to. Absent from an older API. */
+    paidUpTo?: string;
     /** The zone its dates are days in (a pause ends at the start of a day there). */
     timezone: string;
 }
@@ -261,9 +263,10 @@ export interface AccountSubscription extends AccountPlan {
     /**
      * An autopay charge is under way on the plan (D13): "Autopay charge in
      * progress · ‹date›", `at` being when the debit is asked for. "Pay now"
-     * is hidden meanwhile. Null: none. Absent from an API older than D13.
+     * is hidden meanwhile. `stays`: still taken if the plan is cancelled or
+     * paused now. Null: none. Absent from an API older than D13.
      */
-    autopayCharging?: { at: string } | null;
+    autopayCharging?: { at: string; stays?: boolean } | null;
     /**
      * When autopay next takes money for this plan (D13B, DEC-065): "Next
      * autopay charge: ‹date›". A charge queued but not yet asked for gives
@@ -767,6 +770,8 @@ export function planView(row: {
     plan: { name: string };
     /** The GST on a renewal, worked out by the caller (`sale-price.ts`). */
     gst?: GstOnPrice | null;
+    /** The day it is paid up to (`renew-paid.ts`): the end, when ending. */
+    paidUpTo: Date;
 }): AccountPlan {
     const paused = row.status === "PAUSED";
     return {
@@ -783,9 +788,8 @@ export function planView(row: {
                 ? null
                 : row.currentPeriodEnd.toISOString(),
         pausedUntil: paused ? (row.pausedUntil?.toISOString() ?? null) : null,
-        endsAt: row.cancelAtPeriodEnd
-            ? row.currentPeriodEnd.toISOString()
-            : null,
+        endsAt: row.cancelAtPeriodEnd ? row.paidUpTo.toISOString() : null,
+        paidUpTo: row.paidUpTo.toISOString(),
     };
 }
 
@@ -854,12 +858,28 @@ function planDay(at: Date, timezone: string): string {
 
 /** What the member reads after an action on their plan (A8). */
 export const planMessages = {
-    paused(until: Date | null, timezone: string): string {
+    paused(
+        until: Date | null,
+        timezone: string,
+        /** An autopay payment for this period is on its way already. */
+        paymentComing = false,
+    ): string {
+        const charged = paymentComing
+            ? "The autopay payment already on its way will still be taken; nothing else is charged till then."
+            : "Nothing is charged till then.";
         return until
-            ? `Paused until ${planDay(until, timezone)}. Nothing is charged till then.`
+            ? `Paused until ${planDay(until, timezone)}. ${charged}`
             : "Paused. Nothing is charged until you resume.";
     },
-    resumed(restarted: boolean, renewsAt: Date, timezone: string): string {
+    resumed(
+        restarted: boolean,
+        renewsAt: Date,
+        timezone: string,
+        ends = false,
+    ): string {
+        if (ends) {
+            return `Resumed. Your plan ends on ${planDay(renewsAt, timezone)}.`;
+        }
         return restarted
             ? `Resumed. Your plan starts again today and renews on ${planDay(renewsAt, timezone)}.`
             : `Resumed. Your next payment is on ${planDay(renewsAt, timezone)}.`;
@@ -868,14 +888,16 @@ export const planMessages = {
         outcome: "scheduled" | "already" | "now",
         endsAt: Date,
         timezone: string,
+        paymentComing = false,
     ): string {
-        if (outcome === "now") {
-            return "Cancelled. Nothing more is charged.";
-        }
-        if (outcome === "already") {
-            return `Your plan is already set to end on ${planDay(endsAt, timezone)}. Nothing more is charged.`;
-        }
-        return `Cancelled. You keep it until ${planDay(endsAt, timezone)}, and nothing more is charged.`;
+        const charged = paymentComing
+            ? "The autopay payment already on its way will still be taken, and nothing after it."
+            : "Nothing more is charged.";
+        if (outcome === "now") return `Cancelled. ${charged}`;
+        const on = planDay(endsAt, timezone);
+        return outcome === "already"
+            ? `Your plan is already set to end on ${on}. ${charged}`
+            : `Cancelled. You keep it until ${on}. ${charged}`;
     },
 };
 

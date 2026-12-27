@@ -20,6 +20,7 @@ import {
     staffSlots,
     stepMinutes,
     subtractIntervals,
+    withoutStarts,
     workingIntervals,
 } from "./availability";
 
@@ -906,5 +907,38 @@ describe("half-hour starts — a service of 30 minutes or more (DEC-052)", () =>
             endAt: iso("2026-07-20T11:15:00Z"),
         });
         expect(guarded(slot, svc())).toEqual(slot);
+    });
+});
+
+describe("withoutStarts — times closed to single bookings", () => {
+    const at = (rules: AvailabilityRuleWindow[]) =>
+        enumerateSlots(
+            svc({ durationMinutes: 60, capacity: 12 }),
+            rules,
+            // Monday 20 July 2026.
+            iso("2026-07-20T00:00:00Z"),
+            iso("2026-07-21T00:00:00Z"),
+        ).map((s) => s.startAt.getUTCHours());
+
+    it("takes out one start and leaves the rest where they were", () => {
+        const day = [{ dayOfWeek: 1, startMinute: 360, endMinute: 600 }];
+        const cut = (startMinute: number, dayOfWeek = 1) =>
+            at(
+                withoutStarts(svc({ durationMinutes: 60, capacity: 12 }), day, [
+                    { dayOfWeek, startMinute },
+                ]),
+            );
+        expect(at(day)).toEqual([6, 7, 8, 9]);
+        expect(cut(360)).toEqual([7, 8, 9]);
+        expect(cut(480)).toEqual([6, 7, 9]);
+        expect(cut(540)).toEqual([6, 7, 8]);
+        // Another day, or a minute no class starts at: nothing goes.
+        expect(cut(480, 2)).toEqual([6, 7, 8, 9]);
+        expect(cut(390)).toEqual([6, 7, 8, 9]);
+    });
+
+    it("lists a start two rules share once", () => {
+        const rule = { dayOfWeek: 1, startMinute: 360, endMinute: 420 };
+        expect(at([rule, rule])).toEqual([6]);
     });
 });

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
-import type { Job, Prisma } from "@saroh/database";
+import type { Job } from "@saroh/database";
 import { prisma, runInOrgContext } from "@saroh/database";
 
 import { fromMinor, toMoneyString } from "../../common/money";
@@ -33,7 +33,6 @@ import {
 } from "./autopay-timing";
 import type { ChargeJobPayload } from "./charge-job";
 import {
-    chargeKey,
     chargePayloadOf,
     DEBIT_RETRY_MS,
     DEBIT_TRIES,
@@ -44,6 +43,7 @@ import {
     PREPARE_RETRY_MS,
     PREPARE_TRIES,
 } from "./charge-job";
+import { resumeWhenClosedInTx, standAsideInTx } from "./charge-stand-aside";
 import type { EarlyDropReason } from "./early-renewal";
 import { dropEarlyRenewalInTx } from "./early-renewal";
 import { sendRenewalUnlessCharged } from "./renewal-send";
@@ -625,74 +625,14 @@ export class SubscriptionChargeHandler {
         });
     }
 
-    /**
-     * Autopay stood aside for a pay-link checkout the customer had open on
-     * the invoice (its charge is already CANCELLED): RENEWAL_FAILED
-     * (CHECKOUT_OPEN), so the renewal reads as not charged on Home and the
-     * subscription's history. Not the team's "Payment failed" alert:
-     * nothing was declined, and that alert words only a FAILED intent.
-     *
-     * And autopay comes back on its own: a PREPARE under a new key is
-     * written, on the same transaction, for the moment that checkout stops
-     * counting as open (`checkoutOpenUntil`). Until then Retry offers the
-     * pay link; from then, the charge is queued again (`resume`) without
-     * the merchant pressing anything. It can't charge twice: every step
-     * still re-asks for an open checkout, and the debit's claim does too.
-     */
+    /** Its charge is already CANCELLED: see {@link standAsideInTx}. */
     private async stoodAside(
         organizationId: string,
         p: ChargeJobPayload,
         now: Date,
     ): Promise<void> {
-        await prisma.$transaction(async (tx) => {
-            await recordChargeEventInTx(
-                tx,
-                organizationId,
-                p.invoiceId,
-                "RENEWAL_FAILED",
-                { reason: "CHECKOUT_OPEN" },
-            );
-            await this.resumeWhenClosed(tx, organizationId, p, now);
-        });
-    }
-
-    /**
-     * The resume step, at the moment the checkout open on the invoice now
-     * closes (or now, should it have closed meanwhile). A new key: the
-     * charge that stood aside keeps its own, CANCELLED.
-     */
-    private async resumeWhenClosed(
-        tx: Prisma.TransactionClient,
-        organizationId: string,
-        p: ChargeJobPayload,
-        now: Date,
-    ): Promise<void> {
-        const until = await checkoutOpenUntil(
-            tx,
-            organizationId,
-            p.invoiceId,
-            now,
-        );
-        const earlier = await tx.paymentIntent.count({
-            where: {
-                organizationId,
-                invoiceId: p.invoiceId,
-                viaMandateId: { not: null },
-                purpose: null,
-            },
-        });
-        await enqueueChargeStepInTx(
-            tx,
-            organizationId,
-            {
-                invoiceId: p.invoiceId,
-                mandateId: p.mandateId,
-                key: chargeKey(p.invoiceId, earlier + 1),
-                step: "PREPARE",
-                tries: 0,
-                resume: true,
-            },
-            until && until > now ? until : now,
+        await prisma.$transaction((tx) =>
+            standAsideInTx(tx, organizationId, p, now),
         );
     }
 
@@ -735,7 +675,7 @@ export class SubscriptionChargeHandler {
                 return;
             }
             if (await checkoutOpenUntil(tx, organizationId, p.invoiceId, now)) {
-                return this.resumeWhenClosed(tx, organizationId, p, now);
+                return resumeWhenClosedInTx(tx, organizationId, p, now);
             }
             const last = await tx.paymentIntent.findFirst({
                 where: {

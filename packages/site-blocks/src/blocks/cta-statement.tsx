@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { Emphasised } from "../lib/emphasis";
+
 /**
  * The Big button's `statement` layout (U4, board FTT-Cta D, the overdrive
  * take): the heading set huge between two hairlines on the page, the line
@@ -22,7 +24,7 @@ export function CtaStatement({
         >
             <div className="mx-auto w-full max-w-screen-xl px-5 sm:px-[var(--site-page-margin)]">
                 <h2 className="font-site-heading text-balance text-[calc(clamp(4rem,10vw_+_0.5rem,9.375rem)*var(--site-heading-scale))] font-semibold leading-[0.95] tracking-[-0.03em] [overflow-wrap:anywhere]">
-                    {heading}
+                    <Emphasised text={heading} />
                 </h2>
                 <div className="mt-6 flex flex-col gap-6 md:mt-10 md:flex-row md:items-end md:justify-between md:gap-10">
                     {text ? (

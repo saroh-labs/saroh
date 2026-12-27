@@ -7,6 +7,7 @@
 import { prisma, runInOrgContext } from "@saroh/database";
 
 import type { OrganizationContext } from "../../common/types/organization-context";
+import { CommunicationsService } from "../communications/communications.service";
 import { MandatesService } from "../payments/mandates.service";
 import { PaymentsService } from "../payments/payments.service";
 import {
@@ -325,6 +326,7 @@ describe("customer consents", () => {
         const read = await as(ctx, () => service.consents(ctx, meera));
         expect(read.channels).toEqual({
             EMAIL: null,
+            EMAIL_MARKETING: null,
             WHATSAPP: null,
             WHATSAPP_MARKETING: null,
         });
@@ -388,6 +390,130 @@ describe("customer consents", () => {
             }),
         );
         expect(back.channels.EMAIL?.status).toBe("GRANTED");
+    });
+
+    it("stops offers alone, and a stop of everything still stops offers", async () => {
+        const ctx = await business();
+        const meera = await person(ctx);
+        const set = (channel: string, status: string) =>
+            as(ctx, () => service.setConsent(ctx, meera, { channel, status }));
+
+        const noOffers = await set("EMAIL_MARKETING", "REVOKED");
+        expect(noOffers.channels.EMAIL_MARKETING?.status).toBe("REVOKED");
+        // Receipts, invoices and reminders read this one: untouched.
+        expect(noOffers.channels.EMAIL).toBeNull();
+
+        await set("EMAIL_MARKETING", "GRANTED");
+        const nothing = await set("EMAIL", "REVOKED");
+        expect(nothing.channels.EMAIL_MARKETING?.status).toBe("REVOKED");
+    });
+
+    it("turning all email back on doesn't turn offers on for someone who opted out before the split", async () => {
+        const ctx = await business();
+        const meera = await person(ctx);
+        await prisma.consent.create({
+            data: {
+                organizationId: ctx.organizationId,
+                contactId: meera,
+                channel: "EMAIL",
+                status: "REVOKED",
+                source: "asked to stop",
+            },
+        });
+        const before = await as(ctx, () => service.consents(ctx, meera));
+        expect(before.channels.EMAIL?.status).toBe("REVOKED");
+        expect(before.channels.EMAIL_MARKETING?.status).toBe("REVOKED");
+
+        const on = await as(ctx, () =>
+            service.setConsent(ctx, meera, {
+                channel: "EMAIL",
+                status: "GRANTED",
+            }),
+        );
+        expect(on.channels.EMAIL?.status).toBe("GRANTED");
+        expect(on.channels.EMAIL_MARKETING?.status).toBe("REVOKED");
+    });
+
+    it("a bounce is the address's, so the team may turn email back on", async () => {
+        const ctx = await business();
+        const meera = await person(ctx);
+        await prisma.consent.create({
+            data: {
+                organizationId: ctx.organizationId,
+                contactId: meera,
+                channel: "EMAIL",
+                status: "REVOKED",
+                source: "email-bounce",
+            },
+        });
+        const stopped = await as(ctx, () => service.consents(ctx, meera));
+        expect(stopped.channels.EMAIL?.theirs).toBe(false);
+        const on = await as(ctx, () =>
+            service.setConsent(ctx, meera, {
+                channel: "EMAIL",
+                status: "GRANTED",
+            }),
+        );
+        // Not a yes to anything: the stop is lifted, nothing is recorded.
+        expect(on.channels.EMAIL).toBeNull();
+        expect(on.channels.EMAIL_MARKETING).toBeNull();
+    });
+
+    it("the lead page follows the same rules: their own stop stays, a bounce only clears, offers stay stopped", async () => {
+        const ctx = await business();
+        const comms = new CommunicationsService();
+        const stoppedBy = async (source: string) => {
+            const contactId = await person(ctx);
+            await prisma.consent.create({
+                data: {
+                    organizationId: ctx.organizationId,
+                    contactId,
+                    channel: "EMAIL",
+                    status: "REVOKED",
+                    source,
+                },
+            });
+            return contactId;
+        };
+        const grant = (contactId: string) =>
+            as(ctx, () =>
+                comms.setConsent(ctx, {
+                    contactId,
+                    channel: "EMAIL",
+                    status: "GRANTED",
+                    source: "crm-ui",
+                }),
+            );
+        const read = async (contactId: string) =>
+            (await as(ctx, () => service.consents(ctx, contactId))).channels;
+
+        for (const source of ["site-account", "email-complaint"]) {
+            const theirs = await stoppedBy(source);
+            await expect(grant(theirs)).rejects.toMatchObject({ status: 409 });
+            expect((await read(theirs)).EMAIL).toMatchObject({
+                status: "REVOKED",
+                source,
+            });
+            expect(
+                await as(ctx, () => comms.listConsents(ctx, theirs)),
+            ).toMatchObject([{ channel: "EMAIL", theirs: true }]);
+        }
+
+        const bounced = await stoppedBy("email-bounce");
+        await grant(bounced);
+        expect(await read(bounced)).toMatchObject({
+            EMAIL: null,
+            EMAIL_MARKETING: null,
+        });
+
+        const ours = await stoppedBy("crm-ui");
+        expect(
+            await as(ctx, () => comms.listConsents(ctx, ours)),
+        ).toMatchObject([{ theirs: false }]);
+        await grant(ours);
+        const after = await read(ours);
+        expect(after.EMAIL?.status).toBe("GRANTED");
+        expect(after.EMAIL_MARKETING?.status).toBe("REVOKED");
     });
 
     it("refuses an unknown channel and a role without consent:write", async () => {

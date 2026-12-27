@@ -22,7 +22,7 @@ export interface StripTile {
 export type VisitsRead = VisitsOfContact | "loading" | "failed" | null;
 
 function membershipUsed(d: CustomerDetail): {
-    value: string;
+    value: string | null;
     sub: string | null;
 } {
     const allowance = d.stats.classesLeft?.allowance;
@@ -37,8 +37,17 @@ function membershipUsed(d: CustomerDetail): {
         (s) => s.status === "ACTIVE" || s.status === "PAUSED",
     );
     if (running) {
+        // Their classes couldn't be counted: a dash, never a guess.
+        const failed = d.unavailable.some((u) => u.source === "membership");
         return {
-            value: running.status === "PAUSED" ? "Paused" : "Unlimited",
+            value:
+                running.status === "PAUSED"
+                    ? "Paused"
+                    : failed
+                      ? null
+                      : running.unlimitedClasses
+                        ? "Unlimited"
+                        : "Active",
             sub: running.plan.name,
         };
     }

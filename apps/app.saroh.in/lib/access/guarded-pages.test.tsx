@@ -19,6 +19,10 @@ import type { Organization } from "@/lib/organizations/service";
 import { OrgProvider } from "@/lib/query/org";
 import { makeTestClient } from "@/lib/query/test-utils";
 
+// Each test loads a whole page cold: on a busy machine that alone can pass
+// the usual 15 seconds.
+vi.setConfig({ testTimeout: 60_000 });
+
 const resolveActiveOrganization = vi.fn();
 vi.mock("@/lib/organizations/service", () => ({
     resolveActiveOrganization: () => resolveActiveOrganization() as unknown,

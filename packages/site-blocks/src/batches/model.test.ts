@@ -55,6 +55,18 @@ describe("batch words (DEC-315)", () => {
         expect(capWords(5, null)).toBeNull();
     });
 
+    it("never asks a member to drop days from a batch joined whole", () => {
+        expect(capWords(5, 12, false)?.text).toBe(
+            "This batch is about 22 classes a month, and your membership has 12. It covers fewer classes than this batch needs.",
+        );
+        expect(joinLabel([1, 2, 3, 4, 5], "2026-12-22", 12, false)).toEqual({
+            label: "Your membership has too few classes",
+            off: true,
+        });
+        // Too small for even one day: never "Pick 0 days".
+        expect(capWords(2, 2)?.text).not.toContain("0 days");
+    });
+
     it("the join button says what happens", () => {
         expect(joinLabel([1, 2, 3, 4, 5], "2026-12-22", null).label).toBe(
             "Join Mon to Fri from 22 Dec",
@@ -176,6 +188,63 @@ describe("after joining (FD-VG6-2A)", () => {
         expect(words.line).toContain("from 23 Dec.");
     });
 
+    it("promises only what happened and what the business does", () => {
+        const said = (
+            joined: Partial<Parameters<typeof doneWords>[0]["joined"]>,
+            over: Partial<Parameters<typeof doneWords>[0]> = {},
+        ) =>
+            doneWords({
+                batch: { name: "Morning strength", startMinute: 390 },
+                days: [1, 3],
+                startsOn: "2026-12-28",
+                joined: {
+                    status: "ACTIVE",
+                    booked: 4,
+                    full: [],
+                    position: null,
+                    ...joined,
+                },
+                pay: {
+                    kind: "MEMBERSHIP",
+                    id: "s",
+                    name: "Unlimited",
+                    left: null,
+                    allowance: null,
+                    resetsOn: "2027-01-05",
+                },
+                businessName: "Ironworks",
+                zone,
+                now,
+                ...over,
+            }).sub;
+        expect(said({})).not.toContain("remind");
+        expect(said({}, { reminds: true })).toContain(
+            "remind you the day before",
+        );
+        expect(said({ booked: 0 })).toBe(
+            "Your place is kept. No class is booked yet: each one is booked as its date opens.",
+        );
+        // A day the business is closed, or the coach is off.
+        const closed = ["2026-12-28T01:00:00Z", "2027-01-06T01:00:00Z"];
+        expect(said({ closed })).toBe(
+            "Every class is booked for you and paid with your membership. No class on 28 Dec and 6 Jan.",
+        );
+        expect(said({ closed, booked: 0 })).toContain("No class on 28 Dec");
+        expect(
+            firstClassOn({
+                startsOn: "2026-12-28",
+                days: [1, 3],
+                startMinute: 390,
+                zone,
+                now,
+                full: closed,
+            }),
+        ).toBe("2026-12-30");
+        expect(said({ status: "PENDING", booked: 0 })).toBe(
+            "Ironworks will say yes or no, and no class is booked until then. Their answer shows here.",
+        );
+    });
+
     it("makes a weekly calendar entry in the business's zone", () => {
         const ics = batchIcs({
             id: "b1",
@@ -193,6 +262,22 @@ describe("after joining (FD-VG6-2A)", () => {
         expect(ics).toContain("RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR");
         expect(ics).toContain("SUMMARY:Morning strength · Ironworks\\, Bandra");
         expect(ics.split("\r\n").length).toBeGreaterThan(5);
+        expect(ics).not.toContain("EXDATE");
+        // A day with no class for them is left out of the entry.
+        expect(
+            batchIcs({
+                id: "b1",
+                name: "Morning strength",
+                businessName: "Ironworks",
+                days: [5, 1, 3],
+                firstOn: "2026-12-23",
+                startMinute: 390,
+                durationMinutes: 60,
+                zone,
+                now,
+                skip: ["2026-12-21T01:00:00Z", "2027-01-01T01:00:00Z"],
+            }),
+        ).toContain("EXDATE;TZID=Asia/Kolkata:20270101T063000\r\n");
     });
 
     it("names the membership they're signed in with", () => {

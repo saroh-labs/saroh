@@ -6,6 +6,10 @@ import { ReviewerHome } from "@/components/home/dashboard/reviewer-home";
 import { StaffHome } from "@/components/home/dashboard/staff-home";
 import { HomeHeader } from "@/components/home/header/home-header";
 import { NewSpace } from "@/components/home/header/new-sheet";
+import {
+    HomeMarksContext,
+    useHomeMarks,
+} from "@/components/home/needs-you/home-marks";
 import type { HomeNew } from "@/components/shared/navigation/quick-actions";
 import { Moment } from "@/components/shared/notices/moment";
 import { PageLoading } from "@/components/shared/page/page-loading";
@@ -62,6 +66,8 @@ export function HomeContainer({
     const setupQuery = useHomeSetup(setupShown);
     const readAgain = useReadHomeAgain();
     const save = useHomeSaveWithQuery();
+    // The header counts what the list shows, done and snoozed here included.
+    const marks = useHomeMarks(home);
     const retry = () => void readAgain();
     // Home unread is the page's failure (`error.tsx`), as before.
     if (read.isError && !home) throw read.error;
@@ -129,7 +135,7 @@ export function HomeContainer({
                     newMenu={menu}
                     // The phone Home says it in the day sheet (U17).
                     sinceOnPhone={!home.hasAnyModule}
-                    summary={greetingSummary(home)}
+                    summary={greetingSummary(home, marks)}
                 />
             );
             body = (
@@ -163,7 +169,7 @@ export function HomeContainer({
                     newMenu={menu}
                     // The phone Home says it in the day sheet (U17).
                     sinceOnPhone={!home.hasAnyModule}
-                    summary={greetingSummary(home)}
+                    summary={greetingSummary(home, marks)}
                 />
             );
             body = (
@@ -201,8 +207,10 @@ export function HomeContainer({
         <PageContainer width="full">
             <HomeSaveContext.Provider value={save}>
                 <HomeReadAgain.Provider value={readAgain}>
-                    {header}
-                    {body}
+                    <HomeMarksContext.Provider value={marks}>
+                        {header}
+                        {body}
+                    </HomeMarksContext.Provider>
                 </HomeReadAgain.Provider>
             </HomeSaveContext.Provider>
         </PageContainer>

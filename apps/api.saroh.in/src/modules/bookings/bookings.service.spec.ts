@@ -16,6 +16,8 @@ jest.mock("@saroh/database", () => {
             create: jest.fn(),
             update: jest.fn(),
         },
+        // No batches: every time of a class is open to single bookings.
+        classBatch: { findMany: jest.fn().mockResolvedValue([]) },
         availabilityRule: {
             findMany: jest.fn(),
             findUnique: jest.fn(),
