@@ -8,6 +8,7 @@ import { clockParts, timeWords } from "../lib/clock";
 import { payInPersonWords } from "../lib/pay-in-person";
 import { qrPath } from "../pay-instructions/model";
 import { SiteLogoMark } from "../site-chrome";
+import { TEST_RELEASE_MESSAGE } from "../test-release/words";
 import type {
     CheckInResult,
     ScanAnswer,
@@ -191,6 +192,24 @@ function standingLine(s: Standing | null, zone: string): string | null {
     return null;
 }
 
+/** A plan that doesn't cover today: what happened to it, and what to do. */
+function planWords(s: Standing | null, zone: string) {
+    if (s?.kind === "PAUSED") {
+        return {
+            eyebrow: "Membership paused",
+            heading: `Your plan is paused${s.until ? ` until ${dayIn(s.until, zone)}` : ""}`,
+            fix: "resume",
+            button: "Resume membership",
+        };
+    }
+    return {
+        eyebrow: "Membership ended",
+        heading: `Your plan ended${s?.kind === "ENDED" ? ` ${dayIn(s.endedOn, zone)}` : ""}`,
+        fix: "renew",
+        button: "Renew membership",
+    };
+}
+
 /** What the business shows under "You're in" (What members see). */
 function Extras({ a }: { a: ScanAnswer }) {
     const lines: string[] = [];
@@ -237,6 +256,9 @@ export function CheckInScan({
         "confirm" | "working" | "done" | "offline"
     >("confirm");
     const [tries, setTries] = useState(0);
+    const [failure, setFailure] = useState<"offline" | "busy" | "test-release">(
+        "offline",
+    );
     const [choice, setChoice] = useState<string | null>(
         first.choices.at(0)?.bookingId ?? null,
     );
@@ -257,7 +279,10 @@ export function CheckInScan({
             router.refresh();
             return;
         }
-        setTries((t) => t + 1);
+        const why = result?.reason ?? "offline";
+        setFailure(why);
+        // Only a lost connection counts towards "Still offline".
+        if (why === "offline") setTries((t) => t + 1);
         setStep("offline");
     }
 
@@ -281,14 +306,24 @@ export function CheckInScan({
     }
 
     if (step === "offline") {
+        if (failure === "test-release") {
+            return (
+                <Frame eyebrow="Check in" heading="Not checked in">
+                    <p role="alert" className="text-site-body">
+                        {TEST_RELEASE_MESSAGE}
+                    </p>
+                </Frame>
+            );
+        }
         if (tries >= MAX_TRIES) {
             return <CheckInMessage kind="failed" business={answer.business} />;
         }
         return (
             <Frame eyebrow="Check in" heading="Not checked in yet">
                 <p role="alert" className="text-site-body">
-                    Your phone lost its connection before we could save the
-                    visit. Try again, or tell the desk your name.
+                    {failure === "busy"
+                        ? "Too many tries. Wait a minute and try again, or tell the desk your name."
+                        : "Your phone lost its connection before we could save the visit. Try again, or tell the desk your name."}
                 </p>
                 <button
                     type="button"
@@ -341,22 +376,15 @@ export function CheckInScan({
     }
 
     if (s === "refused") {
-        const ended =
-            answer.standing?.kind === "ENDED" ? answer.standing : null;
+        const plan = planWords(answer.standing, zone);
         return (
-            <Frame
-                eyebrow="Membership ended"
-                heading={
-                    ended
-                        ? `Your plan ended ${dayIn(ended.endedOn, zone)}`
-                        : "Your plan ended"
-                }
-            >
+            <Frame eyebrow={plan.eyebrow} heading={plan.heading}>
                 <p className="text-site-body">
-                    Renew to check in, or ask the desk.
+                    {plan.fix === "resume" ? "Resume it" : "Renew"} to check in,
+                    or ask the desk.
                 </p>
                 <Link href="/account/plan" className={PRIMARY}>
-                    Renew membership
+                    {plan.button}
                 </Link>
             </Frame>
         );
@@ -390,24 +418,17 @@ export function CheckInScan({
                 ? `${greetingAt(answer.at, zone)}, ${name}.`
                 : null;
         if (s === "ended") {
-            const ended =
-                answer.standing?.kind === "ENDED" ? answer.standing : null;
+            const plan = planWords(answer.standing, zone);
             return (
                 <section aria-live="polite">
-                    <Frame
-                        eyebrow="Membership ended"
-                        heading={
-                            ended
-                                ? `Your plan ended ${dayIn(ended.endedOn, zone)}`
-                                : "Your plan ended"
-                        }
-                    >
+                    <Frame eyebrow={plan.eyebrow} heading={plan.heading}>
                         <p className="text-site-body">
                             Your visit is saved and the desk knows. You can
-                            train today: renew now, or pay {payInPersonWords()}.
+                            train today: {plan.fix} now, or pay{" "}
+                            {payInPersonWords()}.
                         </p>
                         <Link href="/account/plan" className={PRIMARY}>
-                            Renew membership
+                            {plan.button}
                         </Link>
                         <button
                             type="button"

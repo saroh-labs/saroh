@@ -2,22 +2,11 @@ import type { Prisma } from "@saroh/database";
 import { DateTime } from "luxon";
 
 import type { PayWord } from "../bookings/booking-money";
-import {
-    bookingPay,
-    bookingPrice,
-    howPaid,
-    isFreeBooking,
-    shownPaidWith,
-} from "../bookings/booking-money";
-import {
-    BOOKING_PAPER,
-    BOOKING_PAPER_PAYMENTS,
-    BOOKING_PAPER_SELECT,
-} from "../bookings/desk-take";
 import type { OwnDiary } from "../bookings/own-diary";
 import { ownBookingsWhere } from "../bookings/own-diary";
+import { CLASS_PAY_SELECT, classIsPaid, classPay } from "./class-paid";
 import type { Standing } from "./standing";
-import { standingsOf } from "./standing";
+import { notCovered, standingsOf } from "./standing";
 
 /*
  * The two reads check-in draws (DEC-313): Today at the desk
@@ -42,7 +31,10 @@ export interface TodayRow {
     at: string | null;
     how: VisitHowView | null;
     markedBy: string | null;
+    /** Checked in with an ended or paused plan, and still has none. */
     flagged: boolean;
+    /** What the desk is warned of now; null once renewed or paid for. */
+    warn: "ENDED" | "PAUSED" | null;
     /** Not paid for or answered yet: it can't be marked until it is. */
     waiting: boolean;
     /** The one payment word (DEC-272), as Calendar says it; no amount. */
@@ -66,13 +58,15 @@ export interface CheckInToday {
     classes: TodayClass[];
     /** Gym visits and walk-ins: check-ins with no booking. */
     visits: TodayRow[];
-    /** Who checked in today with an ended membership. */
+    /** Who checked in today with an ended or paused membership. */
     notices: {
         contactId: string;
         name: string;
         at: string;
         endedOn: string | null;
         plan: string | null;
+        /** Paused rather than ended, and until when; null: it ended. */
+        paused: { until: string | null } | null;
     }[];
     can?: { mark: boolean; byHand: boolean; takePayment: boolean };
 }
@@ -100,6 +94,11 @@ function firstOf<T>(list: readonly T[]): T | undefined {
     return list.length > 0 ? list[0] : undefined;
 }
 
+/** A plan ended or paused at the moment: a renewal or a resume clears it. */
+function warnOf(s: Standing | null): TodayRow["warn"] {
+    return notCovered(s) ? s.kind : null;
+}
+
 const CONTACT = { select: { firstName: true, lastName: true, email: true } };
 
 export async function todayOf(
@@ -125,30 +124,13 @@ export async function todayOf(
             },
             orderBy: [{ startAt: "asc" }, { createdAt: "asc" }],
             select: {
+                ...CLASS_PAY_SELECT,
                 id: true,
-                status: true,
                 serviceId: true,
-                startAt: true,
-                endAt: true,
-                outcome: true,
                 bookerName: true,
                 contactId: true,
                 contact: CONTACT,
-                service: { select: { name: true, priceCents: true } },
                 staff: { select: { name: true } },
-                paidWith: true,
-                snapshot: true,
-                orderId: true,
-                courseEnrollmentId: true,
-                subscriptionId: true,
-                packRedemption: { select: { reversedAt: true } },
-                invoices: {
-                    where: BOOKING_PAPER,
-                    select: {
-                        ...BOOKING_PAPER_SELECT,
-                        paymentIntents: BOOKING_PAPER_PAYMENTS,
-                    },
-                },
                 visit: {
                     select: {
                         id: true,
@@ -211,13 +193,17 @@ export async function todayOf(
             rows: [],
         };
         const event = firstOf(b.events);
-        const free = isFreeBooking(b.snapshot, b.service.priceCents);
+        const standing = b.contactId
+            ? (standings.get(b.contactId) ?? null)
+            : null;
+        const warn = classIsPaid(b, now) ? null : warnOf(standing);
+        const flagged = b.visit?.flag === "ENDED_MEMBERSHIP" && warn !== null;
         c.rows.push({
             bookingId: b.id,
             visitId: b.visit?.id ?? null,
             contactId: b.contactId,
             name: nameOf(b.contact, b.bookerName, emails),
-            standing: b.contactId ? (standings.get(b.contactId) ?? null) : null,
+            standing,
             state:
                 b.outcome === "ATTENDED"
                     ? "in"
@@ -231,42 +217,33 @@ export async function todayOf(
             markedBy: b.visit
                 ? (b.visit.markedBy?.name ?? null)
                 : (event?.actor?.name ?? null),
-            flagged: b.visit?.flag === "ENDED_MEMBERSHIP",
+            flagged,
+            warn: flagged || !b.outcome ? warn : null,
             waiting: b.status !== "CONFIRMED",
-            // A hold is unpaid however it means to pay (`notConfirmedRefusal`).
-            pay:
-                b.status === "PENDING"
-                    ? "AWAITING_PAYMENT"
-                    : bookingPay(
-                          {
-                              ...b,
-                              paidWith: shownPaidWith(howPaid(b), free),
-                              free,
-                              priceCents:
-                                  bookingPrice(b.snapshot).priceCents ??
-                                  b.service.priceCents,
-                              paper: b.invoices,
-                          },
-                          now,
-                      ).word,
+            pay: classPay(b, now),
         });
         classes.set(key, c);
     }
 
-    const visits: TodayRow[] = walkIns.map((v) => ({
-        bookingId: null,
-        visitId: v.id,
-        contactId: v.contactId,
-        name: nameOf(v.contact, null, emails),
-        standing: standings.get(v.contactId) ?? null,
-        state: "in",
-        at: v.at.toISOString(),
-        how: v.how as VisitHowView,
-        markedBy: v.markedBy?.name ?? null,
-        flagged: v.flag === "ENDED_MEMBERSHIP",
-        waiting: false,
-        pay: null,
-    }));
+    const visits: TodayRow[] = walkIns.map((v) => {
+        const standing = standings.get(v.contactId) ?? null;
+        const warn = v.flag === "ENDED_MEMBERSHIP" ? warnOf(standing) : null;
+        return {
+            bookingId: null,
+            visitId: v.id,
+            contactId: v.contactId,
+            name: nameOf(v.contact, null, emails),
+            standing,
+            state: "in",
+            at: v.at.toISOString(),
+            how: v.how as VisitHowView,
+            markedBy: v.markedBy?.name ?? null,
+            flagged: warn !== null,
+            warn,
+            waiting: false,
+            pay: null,
+        };
+    });
 
     const flagged = new Map<string, TodayRow>();
     for (const r of [
@@ -282,7 +259,9 @@ export async function todayOf(
         name: r.name,
         at: r.at ?? now.toISOString(),
         endedOn: r.standing?.kind === "ENDED" ? r.standing.endedOn : null,
-        plan: r.standing?.kind === "ENDED" ? r.standing.name : null,
+        plan: notCovered(r.standing) ? r.standing.name : null,
+        paused:
+            r.standing?.kind === "PAUSED" ? { until: r.standing.until } : null,
     }));
 
     return {

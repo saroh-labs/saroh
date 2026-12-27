@@ -87,6 +87,54 @@ describe("customer links backfill (DB, DEC-316)", () => {
         ).id;
     });
 
+    it("outside India never reads a number without a code as Indian", async () => {
+        const abroad = (
+            await prisma.organization.create({
+                data: {
+                    name: "Harbour Gym",
+                    slug: `links-abroad-${tag}`,
+                    edition: "GLOBAL",
+                },
+            })
+        ).id;
+        const shop = (
+            await prisma.store.create({
+                data: {
+                    name: "Harbour shop",
+                    slug: `links-abroad-shop-${tag}`,
+                    organizationId: abroad,
+                },
+            })
+        ).id;
+        const indian = await prisma.customer.create({
+            data: {
+                storeId: shop,
+                organizationId: abroad,
+                email: `abroad-${tag}@example.com`,
+                phone: "+91 98000 00301",
+            },
+        });
+        const walkIn = await prisma.order.create({
+            data: {
+                storeId: shop,
+                organizationId: abroad,
+                orderId: `ORD-${tag}-abroad`,
+                subtotal: "100",
+                total: "100",
+                currency: "USD",
+                walkInName: "Zoe",
+                walkInPhone: "98000 00301",
+            },
+        });
+        await backfillCustomerLinks(prisma, { organizationId: abroad });
+        const { customerId } = await prisma.order.findUniqueOrThrow({
+            where: { id: walkIn.id },
+            select: { customerId: true },
+        });
+        expect(customerId).not.toBeNull();
+        expect(customerId).not.toBe(indian.id);
+    });
+
     it("links by email, by phone and by a new contact, leaves a shared phone, and changes nothing the second time", async () => {
         const meher = await contact(`meher-${tag}@example.com`);
         const byEmail = await customer(`meher-${tag}@example.com`);

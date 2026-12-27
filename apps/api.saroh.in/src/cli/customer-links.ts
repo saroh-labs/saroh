@@ -4,6 +4,7 @@ import { normalisePhone } from "../modules/customer-workspace/duplicates";
 import type { StoreLinkOutcome } from "../modules/customer-workspace/link-store-customer";
 import { linkStoreCustomer } from "../modules/customer-workspace/link-store-customer";
 import {
+    bareIsIndianIn,
     contactsWithPhone,
     lockWalkInPhone,
     storeCustomerByPhone,
@@ -156,8 +157,10 @@ export async function backfillCustomerLinks(
                 const out: StoreLinkOutcome[] = [];
                 for (const o of batch) {
                     const { organizationId, walkInPhone: phone } = o;
-                    const key = normalisePhone(phone);
                     if (!organizationId || !phone) continue;
+                    // Outside India a bare number is never read as Indian.
+                    const indian = await bareIsIndianIn(tx, organizationId);
+                    const key = normalisePhone(phone, indian);
                     if (!key) {
                         out.push("skipped");
                         continue;
@@ -167,6 +170,7 @@ export async function backfillCustomerLinks(
                         tx,
                         organizationId,
                         key,
+                        indian,
                     );
                     if (holders.length > 1) {
                         out.push("several");
@@ -178,6 +182,7 @@ export async function backfillCustomerLinks(
                         key,
                         name: o.walkInName,
                         phone,
+                        bareIsIndian: indian,
                     });
                     await tx.order.update({
                         where: { id: o.id },

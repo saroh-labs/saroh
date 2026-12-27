@@ -15,7 +15,7 @@ import { Notice } from "@saroh/ui/notice";
 import { Segmented } from "@saroh/ui/segmented";
 import { showError, showSuccess, showUndo } from "@saroh/ui/toast";
 import { RefreshCw } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { PageLoading } from "@/components/shared/page/page-loading";
 import { useSiteFaces } from "@/components/sites/looks/site-faces";
@@ -26,7 +26,7 @@ import {
     useNewPoster,
     useSaveCheckIn,
 } from "@/lib/check-in/use-check-in";
-import { LOOK_LIMITS, RECOMMENDED_LOOK } from "@/lib/check-in/words";
+import { LOOK_LIMITS, mergeLook, RECOMMENDED_LOOK } from "@/lib/check-in/words";
 
 import { CheckInFrame, ReadOnlyLine } from "./check-in-frame";
 import { PosterArt, scanLink, tabletLink } from "./poster-art";
@@ -87,9 +87,16 @@ export function CheckInMembersScreen() {
     );
     const ids = useId();
     const faces = useSiteFaces();
+    /** What the server last said: anything else on screen is not saved yet. */
+    const saved = useRef<CheckInLook | null>(data?.settings.look ?? null);
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        if (data) setLook(data.settings.look);
+        if (!data) return;
+        const base = saved.current;
+        const fresh = data.settings.look;
+        saved.current = fresh;
+        setLook((mine) =>
+            mine && base ? mergeLook(base, mine, fresh) : fresh,
+        );
     }, [data]);
 
     const frame = (body: React.ReactNode) => (
@@ -131,14 +138,19 @@ export function CheckInMembersScreen() {
     async function store(
         next: CheckInLook,
         said: string | null,
-        extra?: Partial<CheckInRules>,
+        extra: Partial<CheckInRules> = {},
+        /** What Undo puts back: words were typed before this, so not `look`. */
+        undoTo: CheckInLook | null = look,
     ) {
-        if (!look) return;
+        if (!look || !undoTo) return;
         const before = look;
+        /** This change off again, and nothing else on the screen. */
+        const takeBack = (to: CheckInLook) =>
+            setLook((mine) => mine && mergeLook(next, mine, to));
         setLook(next);
         const result = await save.mutateAsync({ look: next, ...extra });
         if (result === undefined || failed(result)) {
-            setLook(before);
+            takeBack(before);
             showError(
                 result && "error" in result && typeof result.error === "string"
                     ? result.error
@@ -147,9 +159,18 @@ export function CheckInMembersScreen() {
             return;
         }
         if (said) {
+            const rules = Object.fromEntries(
+                Object.keys(extra).map((k) => [
+                    k,
+                    settings[k as keyof CheckInRules],
+                ]),
+            );
             showUndo(said, async () => {
-                setLook(before);
-                const back = await save.mutateAsync({ look: before });
+                // On top of whatever has been saved since.
+                const latest = (await query.refetch()).data?.settings.look;
+                const now = mergeLook(next, latest ?? next, undoTo);
+                takeBack(undoTo);
+                const back = await save.mutateAsync({ look: now, ...rules });
                 return back !== undefined && !failed(back);
             });
         }
@@ -166,7 +187,7 @@ export function CheckInMembersScreen() {
         if (!canEdit || headBad || msgBad) return;
         const was = settings.look;
         if (JSON.stringify(was) !== JSON.stringify(look))
-            void store(look, "Saved.");
+            void store(look, "Saved.", {}, was);
     };
 
     const text = (
@@ -535,8 +556,19 @@ export function CheckInMembersScreen() {
                     >
                         {origin
                             ? "Changes save as you make them. A poster already on the wall keeps working. Print again only if you changed the words."
-                            : "Publish your website first: the poster opens a page on it."}
+                            : "Couldn’t load your website’s address, so the poster can’t be printed yet."}
                     </p>
+                    {origin ? null : (
+                        <Button
+                            data-ph-unmask=""
+                            variant="outline"
+                            size="sm"
+                            disabled={query.isFetching}
+                            onClick={() => void query.refetch()}
+                        >
+                            Try again
+                        </Button>
+                    )}
                 </section>
             </div>
             <section

@@ -2,9 +2,11 @@ import type { Prisma } from "@saroh/database";
 
 /*
  * Where a person stands with the business at the door (DEC-313): a live
- * membership, a class pack with classes left, one that has ended, or none
- * ever. A paused or cancelled membership, or packs all used or run out,
- * is "ended"; never having had either is "none" (not a member).
+ * membership, a class pack with classes left, a paused membership, one that
+ * has ended, or none ever. A cancelled membership, or packs all used or run
+ * out, is "ended"; never having had either is "none" (not a member). Paused
+ * is told as paused; who gets in is the business's ended-membership rule for
+ * both ({@link notCovered}).
  */
 
 export type Standing =
@@ -15,8 +17,21 @@ export type Standing =
           daysLeft: number;
       }
     | { kind: "PACK"; name: string; left: number }
+    | {
+          kind: "PAUSED";
+          name: string;
+          /** The day it resumes by itself; null until someone resumes it. */
+          until: string | null;
+      }
     | { kind: "ENDED"; name: string; endedOn: string }
     | { kind: "NONE" };
+
+/** Had a plan or pack, and has none running now: ended, or paused. */
+export function notCovered(
+    s: Standing | null | undefined,
+): s is Extract<Standing, { kind: "ENDED" | "PAUSED" }> {
+    return s?.kind === "ENDED" || s?.kind === "PAUSED";
+}
 
 type Db = Pick<
     Prisma.TransactionClient,
@@ -43,7 +58,7 @@ export async function standingsOf(
                 status: true,
                 currentPeriodEnd: true,
                 cancelledAt: true,
-                pausedAt: true,
+                pausedUntil: true,
                 plan: { select: { name: true } },
             },
             orderBy: { currentPeriodEnd: "desc" },
@@ -79,7 +94,7 @@ interface SubRow {
     status: string;
     currentPeriodEnd: Date;
     cancelledAt: Date | null;
-    pausedAt: Date | null;
+    pausedUntil: Date | null;
     plan: { name: string };
 }
 interface PackRow {
@@ -119,10 +134,19 @@ export function standingFrom(
             left: pack.credits - pack._count.redemptions,
         };
     }
+    const paused = subs.find((s) => s.status === "PAUSED");
+    if (paused) {
+        const until = paused.pausedUntil ?? null;
+        return {
+            kind: "PAUSED",
+            name: paused.plan.name,
+            until: until && until > now ? until.toISOString() : null,
+        };
+    }
     const ends: { name: string; at: Date }[] = [
         ...subs.map((s) => ({
             name: s.plan.name,
-            at: s.cancelledAt ?? s.pausedAt ?? s.currentPeriodEnd,
+            at: s.cancelledAt ?? s.currentPeriodEnd,
         })),
         ...packs.map((p) => ({
             name: p.pack.name,

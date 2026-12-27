@@ -2,7 +2,13 @@ import { formatDate, formatTime } from "@/lib/format/datetime";
 
 import { BOOKING_WORDS } from "@/lib/services/booking-words";
 
-import type { Standing, TodayClass, TodayRow, VisitHow } from "./types";
+import type {
+    CheckInToday,
+    Standing,
+    TodayClass,
+    TodayRow,
+    VisitHow,
+} from "./types";
 
 /*
  * Today at the desk's words (FD-VG2-3-Today-Flow), in the business's zone.
@@ -25,7 +31,19 @@ export function standingWords(s: Standing | null): string {
     if (!s || s.kind === "NONE") return "No membership";
     if (s.kind === "MEMBERSHIP") return s.name;
     if (s.kind === "PACK") return `Pack · ${s.left} left`;
-    return `${s.name} ended`;
+    return `${s.name} ${s.kind === "PAUSED" ? "paused" : "ended"}`;
+}
+
+/** What the desk is told when a member with no running plan checks in. */
+export function noticeWords(
+    n: CheckInToday["notices"][number],
+    zone: string,
+): string {
+    const plan = `Their ${n.plan ?? "membership"}`;
+    const why = n.paused
+        ? `${plan} is paused${n.paused.until ? ` until ${dayIn(n.paused.until, zone)}` : ""}. Ask them to resume or pay at the desk.`
+        : `${plan} ended${n.endedOn ? ` on ${dayIn(n.endedOn, zone)}` : ""}. Ask them to renew or pay at the desk.`;
+    return `${n.name} checked in at ${clockIn(n.at, zone)}. ${why}`;
 }
 
 function howWords(how: VisitHow | null, by: string | null): string {

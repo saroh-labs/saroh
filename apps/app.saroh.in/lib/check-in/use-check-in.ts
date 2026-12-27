@@ -12,6 +12,7 @@ import {
     markPresent,
     newPoster,
     saveCheckIn,
+    undoJoin,
     undoVisit,
 } from "./actions";
 import {
@@ -78,6 +79,10 @@ export function useMarkPresent() {
 
 export function useCheckInPerson() {
     return useActionMutation(checkInPerson, { invalidates: useMarkKeys() });
+}
+
+export function useUndoJoin() {
+    return useActionMutation(undoJoin, { invalidates: useMarkKeys() });
 }
 
 export function useUndoVisit() {

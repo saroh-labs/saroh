@@ -84,7 +84,8 @@ describe("where a member stands", () => {
         currentPeriodEnd: new Date("2027-01-04T00:00:00Z"),
         cancelledAt:
             status === "CANCELLED" ? new Date("2026-12-12T00:00:00Z") : null,
-        pausedAt: null,
+        pausedUntil:
+            status === "PAUSED" ? new Date("2027-01-10T00:00:00Z") : null,
         plan: { name: "Monthly" },
     });
     it("a live membership, then a pack, then ended, then none", () => {
@@ -109,6 +110,11 @@ describe("where a member stands", () => {
                 .kind,
         ).toBe("ENDED");
         expect(standingFrom([], [], NOW).kind).toBe("NONE");
+        expect(standingFrom([sub("PAUSED")], [], NOW)).toEqual({
+            kind: "PAUSED",
+            name: "Monthly",
+            until: "2027-01-10T00:00:00.000Z",
+        });
     });
 });
 

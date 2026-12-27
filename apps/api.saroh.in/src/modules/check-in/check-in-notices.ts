@@ -11,6 +11,7 @@ import { teamPowers } from "../organizations/team-powers";
 import { enqueueCustomerNotice } from "../site-accounts/customer-notify-queue";
 import { cleanBusinessName } from "../site-accounts/sender-name";
 import type { MEMBER_EMAIL, OWNER_NOTICE } from "./check-in-settings";
+import { standingsOf } from "./standing";
 
 /*
  * The emails a check-in sends (DEC-313, Check-in settings):
@@ -261,10 +262,20 @@ export class CheckInOwnerHandler {
                     where: { id: visitId },
                     select: {
                         at: true,
+                        contactId: true,
                         contact: { select: { firstName: true } },
                     },
                 });
+                const standing = (
+                    await standingsOf(
+                        tx,
+                        organizationId,
+                        [v.contactId],
+                        new Date(),
+                    )
+                ).get(v.contactId);
                 return {
+                    paused: standing?.kind === "PAUSED",
                     who: firstNameOf(v.contact.firstName),
                     at: timeWords(
                         v.at,
@@ -274,10 +285,11 @@ export class CheckInOwnerHandler {
             }),
         );
         if (!told) return;
+        const kind = told.paused ? "a paused" : "an ended";
         await sendToOwners(organizationId, {
-            subject: `${told.who} checked in with an ended membership`,
-            heading: "A member checked in with an ended membership",
-            body: `${told.who} checked in at ${told.at}. Their membership has ended, so the visit is flagged on Today. Ask them to renew or pay at the desk.`,
+            subject: `${told.who} checked in with ${kind} membership`,
+            heading: `A member checked in with ${kind} membership`,
+            body: `${told.who} checked in at ${told.at}. Their membership ${told.paused ? "is paused" : "has ended"}, so the visit is flagged on Today. Ask them to ${told.paused ? "resume" : "renew"} or pay at the desk.`,
         });
     };
 }
@@ -289,14 +301,14 @@ export class CheckInSummaryHandler {
         const organizationId = job.organizationId;
         if (!organizationId) return;
         const now = new Date();
-        const lines = await runInOrgContext(organizationId, () =>
+        const { lines, paused } = await runInOrgContext(organizationId, () =>
             prisma.$transaction(async (tx) => {
                 await tx.$queryRaw`SELECT "organizationId" FROM "CheckInSettings" WHERE "organizationId" = ${organizationId} FOR UPDATE`;
                 const settings = await tx.checkInSettings.findUnique({
                     where: { organizationId },
                     select: { summaryThrough: true },
                 });
-                if (!settings) return [];
+                if (!settings) return { lines: [], paused: 0 };
                 const zone = await businessTimezone(tx, organizationId);
                 const since =
                     settings.summaryThrough ??
@@ -314,25 +326,43 @@ export class CheckInSummaryHandler {
                     orderBy: { at: "asc" },
                     select: {
                         at: true,
+                        contactId: true,
                         contact: { select: { firstName: true } },
                     },
                 });
+                const standings = await standingsOf(
+                    tx,
+                    organizationId,
+                    visits.map((v) => v.contactId),
+                    now,
+                );
+                const isPaused = (v: { contactId: string }) =>
+                    standings.get(v.contactId)?.kind === "PAUSED";
                 await tx.checkInSettings.update({
                     where: { organizationId },
                     data: { summaryThrough: now },
                 });
-                return visits.map(
-                    (v) =>
-                        `${firstNameOf(v.contact.firstName)} at ${timeWords(v.at, zone)}`,
-                );
+                return {
+                    lines: visits.map(
+                        (v) =>
+                            `${firstNameOf(v.contact.firstName)} at ${timeWords(v.at, zone)}${isPaused(v) ? " (paused)" : ""}`,
+                    ),
+                    paused: visits.filter(isPaused).length,
+                };
             }),
         );
         if (lines.length === 0) return;
         const n = lines.length;
+        const kind =
+            paused === 0
+                ? "an ended"
+                : paused === n
+                  ? "a paused"
+                  : "an ended or paused";
         await sendToOwners(organizationId, {
-            subject: `${n} check-in${n === 1 ? "" : "s"} with an ended membership today`,
-            heading: "Today's check-ins with an ended membership",
-            body: `${lines.slice(0, SUMMARY_LINES).join(", ")}${n > SUMMARY_LINES ? ` and ${n - SUMMARY_LINES} more` : ""}. Each visit is flagged on Today. Ask them to renew or pay at the desk.`,
+            subject: `${n} check-in${n === 1 ? "" : "s"} with ${kind} membership today`,
+            heading: `Today's check-ins with ${kind} membership`,
+            body: `${lines.slice(0, SUMMARY_LINES).join(", ")}${n > SUMMARY_LINES ? ` and ${n - SUMMARY_LINES} more` : ""}. Each visit is flagged on Today. Ask them to ${paused === 0 ? "renew" : paused === n ? "resume" : "renew, resume"} or pay at the desk.`,
         });
     };
 }

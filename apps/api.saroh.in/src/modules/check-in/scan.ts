@@ -18,8 +18,9 @@ import {
     sameSecret,
     tabletCodeGood,
 } from "./check-in-settings";
+import { CLASS_PAY_SELECT, classIsPaid } from "./class-paid";
 import type { Standing } from "./standing";
-import { standingsOf } from "./standing";
+import { notCovered, standingsOf } from "./standing";
 
 /*
  * A member's own scan of the desk poster (DEC-313, FD-VG2-2-Scan-Flow). The
@@ -33,8 +34,9 @@ import { standingsOf } from "./standing";
  *    earlier one when two fall in it, or the member's pick under "Ask".
  * 3. Otherwise a gym visit, once a day: a second scan says "Already in".
  * 4. Nobody who never had a membership or pack gets a visit: the page
- *    offers a free class. An ended one is let in and flagged, or stopped
- *    when the business says so.
+ *    offers a free class. An ended or paused one is let in and flagged, or
+ *    stopped when the business says so, unless the class is already paid
+ *    for (`class-paid.ts`).
  */
 
 export type ScanState =
@@ -158,12 +160,9 @@ async function read(tx: Tx, who: Who, now: Date) {
                 },
             },
             select: {
+                ...CLASS_PAY_SELECT,
                 id: true,
-                startAt: true,
-                orderId: true,
                 contactId: true,
-                outcome: true,
-                service: { select: { name: true } },
                 staff: { select: { name: true } },
             },
         }),
@@ -291,7 +290,8 @@ export async function scan(
             });
         }
         if (!target && r.standing.kind === "NONE") return answer("notmember");
-        const ended = r.standing.kind === "ENDED";
+        const ended =
+            notCovered(r.standing) && !(target && classIsPaid(target, now));
         if (ended && rules.ended === "REFUSE") return answer("refused");
 
         const state: ScanState = ended ? "ended" : target ? "class" : "visit";

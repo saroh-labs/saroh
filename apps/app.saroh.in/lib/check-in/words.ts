@@ -183,6 +183,27 @@ export const RECOMMENDED_RULES: CheckInRules = {
     ended: "FLAG",
 };
 
+/**
+ * `fresh` with what `mine` changed since `base` kept on top, field by field:
+ * a late answer from the server never takes back what is being typed.
+ */
+export function mergeLook(
+    base: CheckInLook,
+    mine: CheckInLook,
+    fresh: CheckInLook,
+): CheckInLook {
+    const over = <T extends object>(b: T, m: T, f: T): T => ({
+        ...f,
+        ...Object.fromEntries(
+            Object.entries(m).filter(([k, v]) => v !== b[k as keyof T]),
+        ),
+    });
+    return {
+        poster: over(base.poster, mine.poster, fresh.poster),
+        scanPage: over(base.scanPage, mine.scanPage, fresh.scanPage),
+    };
+}
+
 export const RECOMMENDED_LOOK: CheckInLook = {
     poster: {
         style: "brand",
