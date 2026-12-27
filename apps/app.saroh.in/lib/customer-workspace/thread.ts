@@ -35,7 +35,49 @@ export interface CustomerThread {
      * consent. Null or missing: it isn't emailed.
      */
     emailedTo?: string | null;
+    /**
+     * Messages or Emails is on: the tab shows what was said and sent even
+     * with no site thread (`channelsThread`).
+     */
+    channels?: boolean;
 }
+
+/**
+ * Whether the tab shows with no site thread: Messages (WhatsApp and the
+ * rest) or Emails (what was emailed to them) is on for the business.
+ */
+export function showsChannels(
+    modules: readonly { key: string; readiness: string }[] | null | undefined,
+): boolean {
+    return !!modules?.some(
+        (m) =>
+            (m.key === "MESSAGES" || m.key === "EMAILS") &&
+            m.readiness !== "DISABLED",
+    );
+}
+
+/**
+ * The Messages tab's read: with Messages or Emails on (`channels`), the tab
+ * shows every channel whether the site thread is dark (null) or empty for a
+ * customer who never signed in. A failed read stays failed.
+ */
+export function threadWithChannels(
+    site: CustomerThread | "failed" | null,
+    channels: boolean,
+): CustomerThread | "failed" | null {
+    if (!channels || site === "failed") return site;
+    return site === null ? CHANNELS_ONLY : { ...site, channels: true };
+}
+
+/** The tab with no site thread: the timeline only, nothing to reply to here. */
+export const CHANNELS_ONLY: CustomerThread = {
+    messages: [],
+    earlier: false,
+    unread: 0,
+    signsIn: false,
+    canReply: false,
+    channels: true,
+};
 
 /** The longest reply the API takes (`MESSAGE_MAX`). */
 export const REPLY_MAX = 2_000;
@@ -85,8 +127,13 @@ export function replyNote(
         : `${firstName} doesn't sign in on your site yet. They'll see it when they sign in on your site.`;
 }
 
-/** The tab's empty state. */
-export function emptyThreadText(signsIn: boolean, firstName: string): string {
+/** The tab's empty state; `channels`: no site thread, only what was said and sent. */
+export function emptyThreadText(
+    signsIn: boolean,
+    firstName: string,
+    channels = false,
+): string {
+    if (channels) return `Nothing said with or sent to ${firstName} yet.`;
     return signsIn
         ? `${firstName} hasn't written yet. When they message you from their account on your site, it shows here.`
         : `${firstName} doesn't sign in on your site, so there are no messages. Once they do, they can write to you from their account.`;

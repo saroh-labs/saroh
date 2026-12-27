@@ -6,7 +6,11 @@ import { textLinkClasses } from "@saroh/marketing/text-link";
 import Link from "next/link";
 
 import { SAROH_SOCIAL } from "@/content/social";
-import { FOOTER_COLUMNS, LEGAL_LINKS } from "@/lib/nav";
+import {
+    galleryTemplates,
+    WEBSITE_TEMPLATES_PATH,
+} from "@/content/website-templates";
+import { FOOTER_COLUMNS, LEGAL_LINKS, NAV_WORDS } from "@/lib/nav";
 import { signInHref, site } from "@/site.config";
 
 const LINK = textLinkClasses({ tone: "quiet", className: "w-fit" });
@@ -18,14 +22,22 @@ const LINK = textLinkClasses({ tone: "quiet", className: "w-fit" });
  * group; the company, the region and the way to saroh.in, and the legal row.
  */
 export function Footer() {
-    const groups = FOOTER_COLUMNS.map((c) =>
-        c.title === "Saroh"
-            ? {
-                  ...c,
-                  links: [...c.links, { name: "Sign in", href: signInHref }],
-              }
-            : c,
-    );
+    const groups = FOOTER_COLUMNS.map((c) => {
+        if (c.title === "Saroh") {
+            const signIn = { name: "Sign in", href: signInHref };
+            return { ...c, links: [...c.links, signIn] };
+        }
+        if (c.title === NAV_WORDS.templates) {
+            const first = galleryTemplates()
+                .slice(0, 4)
+                .map((t) => ({
+                    name: t.name,
+                    href: `${WEBSITE_TEMPLATES_PATH}/${t.slug}`,
+                }));
+            return { ...c, links: [...first, ...c.links] };
+        }
+        return c;
+    });
     return (
         <MarketingFooter
             line="Your site, orders, bookings and billing, for small businesses."

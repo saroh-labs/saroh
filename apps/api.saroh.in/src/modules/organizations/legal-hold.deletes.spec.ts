@@ -39,6 +39,8 @@ const HOLD_AWARE: Record<string, string> = {
         "Keeps a held business's disconnected Google accounts (the address and the ids of the events Saroh left in Google) past the 30 days, until the hold lifts.",
     "media/pending-upload-sweep.job.ts":
         "Leaves a held business's unconfirmed uploads out of the read and of the delete.",
+    "messages/webhook/inbox-retention.job.ts":
+        "Leaves a held business's stored WhatsApp webhook changes out of the delete.",
 };
 
 /**
@@ -75,6 +77,8 @@ const REACHED_BY_HOLD_AWARE: Record<string, string> = {
         "Every write runs in `inEraseTx`, which reads the hold under the business's row lock (checked below).",
     "customer-workspace/privacy-removal-writes.ts":
         "`removeDetailsInTx`: the eraser calls it inside `inEraseTx`; the privacy removal refuses a held business before it and again under the row lock.",
+    "communications/email-stop.ts":
+        "`scrambleStopsInTx`, called only by `removeDetailsInTx`: inside the eraser's `inEraseTx`, or after the privacy removal's own locked hold check.",
     "media/media.service.ts":
         "`removeAllForDeletedBusiness` asks the eraser's hold check before every batch (`mayErase`).",
     "domains/domains.service.ts":

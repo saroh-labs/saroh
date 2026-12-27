@@ -155,7 +155,9 @@ export function SellPackDialog({
         // Unreached, or the rate sheet was closed: nothing was sold.
         if (!res) return;
         if (!res.ok) return showError(sellFailure(res.error, pack.name, who));
-        showSuccess(soldMessage(who, pack, today, Boolean(res.data.invoiceId)));
+        showSuccess(
+            soldMessage(who, pack, today, Boolean(res.data.invoiceId), paidBy),
+        );
         onOpenChange(false);
         setContactId(initialContactId ?? "");
         setPaidBy("");
@@ -302,7 +304,7 @@ export function SellPackDialog({
                         ) : null}
                         {pack ? (
                             <p className="text-pretty text-[12.5px] leading-[1.5] text-muted-foreground">
-                                {sellNote(pack, invoicesOnSale, gst)}
+                                {sellNote(pack, invoicesOnSale, gst, paidBy)}
                             </p>
                         ) : null}
                     </div>

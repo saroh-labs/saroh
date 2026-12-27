@@ -1,8 +1,10 @@
-import type { CtaAction, LookId, SiteChrome } from "@saroh/block-contract";
+import type { CtaAction, SiteChrome, SiteLookId } from "@saroh/block-contract";
 import {
     ctaHref,
     defaultLookForTemplate,
     inPageNavigation,
+    isGymLook,
+    isLookId,
     siteStyleVariables,
 } from "@saroh/block-contract";
 import type {
@@ -42,12 +44,16 @@ import type { PacksFeed } from "../blocks/packs";
 import type { PlansFeed } from "../blocks/plans";
 import type { ProductGridFeed } from "../blocks/product-grid";
 import type { PublicService } from "../blocks/service-words";
+import { mediaBaseOf } from "../lib/image-sizes";
 import type { PublicVisit } from "../lib/public-visit";
+import type { SampleMember } from "../live/sample-member";
 import type { ShopListingCard } from "../product/shop-listing";
 import type { BusinessReach } from "../reach-links";
+import { reachOf } from "../reach-links";
 import type { Section } from "../section-renderer";
 import type { SiteFooterContent } from "../site-chrome";
 import type { SiteFixtures } from "../site-fixtures";
+import type { SiteContact } from "../site-footer-contact";
 import type { SiteHeaderAction, SiteNavItem } from "../site-header-menu";
 
 import type { BriefColours } from "./brief-image";
@@ -104,6 +110,15 @@ export function sampleEmail(host: string): string {
     return `${host.split(".")[0]}@example.com`;
 }
 
+/**
+ * The build's public media address (`NEXT_PUBLIC_SITE_MEDIA_URL`), read as
+ * written so Next inlines it; unset (tests, `next dev`, a build without
+ * it): a template's own photos are drawn as their briefs.
+ */
+function showcaseMediaBase(): string | undefined {
+    return mediaBaseOf(process.env.NEXT_PUBLIC_SITE_MEDIA_URL) ?? undefined;
+}
+
 /** The sample business's profile, as `instantiateTemplate` reads it. */
 export function sampleContext(
     template: TemplateManifest,
@@ -154,7 +169,7 @@ export interface TemplateRender {
      * The look it is drawn in (DEC-172, U16), for the editor's Look row
      * pictures; null for Classic.
      */
-    look: LookId | null;
+    look: SiteLookId | null;
     /** The colourway's header and footer layouts (KTD-6); null for today's. */
     chrome: SiteChrome | null;
     navigation: SiteNavItem[];
@@ -166,6 +181,12 @@ export interface TemplateRender {
      * construction). Null for a real business's render.
      */
     reach: BusinessReach | null;
+    /**
+     * The sample's contact details (its phone, email, socials, place and
+     * hours), for the header's menu and the footer. Null: a sample with
+     * none, or a business's own site, which reads its own.
+     */
+    contact: SiteContact | null;
     footer: SiteFooterContent | null;
     sections: Section[];
     /**
@@ -178,6 +199,11 @@ export interface TemplateRender {
     packs?: PacksFeed;
     productGrids: (ProductGridFeed | undefined)[];
     fixtures: SiteFixtures;
+    /**
+     * The sample's signed-in member, for a render asked to draw one
+     * (`fixtures.member`); absent from a business's own render.
+     */
+    member?: SampleMember;
 }
 
 /**
@@ -327,7 +353,7 @@ export function templateRender(
     templateId: string,
     styleId: string | undefined,
     path: string,
-    asked?: LookId,
+    asked?: SiteLookId,
     /** Drawn for this business instead of the sample (DEC-216). */
     business?: TemplateBusiness,
     /**
@@ -340,7 +366,13 @@ export function templateRender(
     const sample = renderSample(templateId, profileId);
     if (!sample) return null;
     const { template, fixture, profile } = sample;
-    const context = business?.context ?? sample.context;
+    // A template's own photos on this build's media host (as `siteImage`
+    // reads it); a business's context brings its own from the API.
+    const mediaBase = showcaseMediaBase();
+    const context: TemplateContext = {
+        ...(mediaBase ? { mediaBase } : {}),
+        ...(business?.context ?? sample.context),
+    };
     const name = business?.context.organizationName ?? sample.name;
     const preset = templateStylePreset(template, styleId ?? profile?.styleId);
     if (preset === null) return null;
@@ -350,12 +382,22 @@ export function templateRender(
             ? defaultLookForTemplate(
                   templateProfileKey(template.id, profile.id),
               )
-            : undefined);
+            : // A template named after its look is drawn in it (DEC-317).
+              isLookId(template.id)
+              ? template.id
+              : undefined);
 
     // A look's Preview draws its board's pages and colours (DEC-182, the
     // DEC-172 amendment of 22 Oct), its showcase template's only.
-    const showcase =
-        look !== undefined && LOOK_SHOWCASE_TEMPLATE[look] === template.id;
+    // A frame's showcase (Prana, the Bakery); a gym look's template is
+    // drawn as it is, in its own colourway (DEC-317).
+    const frameShowcase =
+        look !== undefined &&
+        !isGymLook(look) &&
+        LOOK_SHOWCASE_TEMPLATE[look] === template.id
+            ? look
+            : undefined;
+    const showcase = frameShowcase !== undefined;
     const instantiated = instantiateTemplate(template, context);
     // A profile's sample words over the placeholders: a preview's only,
     // and only for the sample. Drawn for a business, the placeholders stay,
@@ -364,14 +406,18 @@ export function templateRender(
         profile && !business
             ? withCompleteProfileSample(profile, instantiated)
             : instantiated;
-    const built = showcase ? withLookShowcase(look, made) : made;
+    const built = showcase ? withLookShowcase(frameShowcase, made) : made;
     const page = built.pages.find((p) => p.path === path);
     if (!page) return null;
     const home = built.pages.find((p) => p.isHome) ?? page;
 
     const preStyle = presetSiteStyle(
         showcase
-            ? { ...preset?.style, palette: LOOK_SHOWCASE_PALETTE[look], look }
+            ? {
+                  ...preset?.style,
+                  palette: LOOK_SHOWCASE_PALETTE[frameShowcase],
+                  look: frameShowcase,
+              }
             : (preset?.style ?? {}),
     );
     const styleVariables = siteStyleVariables(
@@ -406,6 +452,16 @@ export function templateRender(
                 ...button,
                 href: ctaHref(button.action, () => undefined),
             };
+        }
+        // A closing band by its action (cta v2, the gym looks') likewise.
+        const action = content.action as CtaAction | undefined;
+        if (s.type === "cta" && action && typeof content.href !== "string") {
+            content.href = ctaHref(action, () => undefined);
+        }
+        // What each plan includes is keyed by the business's own plans, so
+        // a sample's rows come with its plans (the fixture), not the template.
+        if (s.type === "plans" && fixture?.planIncludes && !business) {
+            content.includes = fixture.planIncludes;
         }
         // The business's staff, address and town in the samples' places,
         // as "Fill in my details" puts them in (DEC-182).
@@ -460,10 +516,18 @@ export function templateRender(
         ],
         action,
         shopServes: sells,
-        reach:
-            !business && typeof context.contactEmail === "string"
+        reach: business
+            ? null
+            : fixture?.contact
+              ? reachOf({
+                    phone: fixture.contact.phone,
+                    email: fixture.contact.email ?? null,
+                    social: [...(fixture.contact.social ?? [])],
+                })
+              : typeof context.contactEmail === "string"
                 ? { phone: null, whatsapp: null, email: context.contactEmail }
                 : null,
+        contact: business ? null : (fixture?.contact ?? null),
         footer: footerOf(template, business ? undefined : fixture, context),
         sections,
         frontDoor:
@@ -506,6 +570,7 @@ export function templateRender(
                   }
                 : undefined,
         ),
+        member: sampleDay?.member,
         fixtures: {
             services: ownServices.length > 0 ? ownServices : fixture?.services,
             visit: business
@@ -520,10 +585,11 @@ export function templateRender(
                     }
                   : undefined,
             timetable: sampleDay?.timetable,
+            batches: sampleDay?.batches,
             today: sampleDay?.today,
             slots: sampleDay?.slots,
             // A fixed weekday morning, not the clock (`fixtures.ts`).
-            now: FIXTURE_NOW,
+            now: sampleDay?.now ?? FIXTURE_NOW,
         },
     };
 }

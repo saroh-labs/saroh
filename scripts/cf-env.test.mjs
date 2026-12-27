@@ -181,6 +181,7 @@ test("saroh.in's release switches: on in dev; in production only the released on
         "NEXT_PUBLIC_DEVELOPERS",
         "NEXT_PUBLIC_DOCS",
         "NEXT_PUBLIC_WEBSITE_LIBRARY",
+        "NEXT_PUBLIC_GYMS_PAGE",
     ];
     const dev = buildVars("apps/saroh.in", "development", new Date(0));
     const prod = buildVars("apps/saroh.in", "production", new Date(8.64e15));

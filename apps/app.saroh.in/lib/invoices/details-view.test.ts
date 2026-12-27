@@ -326,6 +326,34 @@ describe("historyLines with who did it (U9 #1140)", () => {
         ]);
     });
 
+    it("never says sent for an email dropped before it went", () => {
+        const dropped = {
+            channel: "EMAIL",
+            to: "asha@example.com",
+            status: "CANCELLED",
+        } as const;
+        const lines = historyLines(
+            invoice({
+                events: [
+                    event({ kind: "REMINDED", at: at(-2), ...dropped }),
+                    event({
+                        kind: "AUTO_SENT",
+                        actor: SAROH,
+                        at: at(-9),
+                        ...dropped,
+                    }),
+                ],
+            }),
+            new Date(NOW),
+        ).map((l) => l.what);
+        expect(lines).toContain(
+            "Reminder not sent to asha@example.com: the invoice was paid, closed or sent again first",
+        );
+        expect(lines).toContain(
+            "Invoice not sent automatically to asha@example.com: the invoice was paid, closed or sent again first",
+        );
+    });
+
     it("reads an automatic send and reminder as sent automatically", () => {
         const lines = historyLines(
             invoice({

@@ -1,6 +1,6 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 import { templateRender } from "@saroh/site-blocks/showcase";
 import { LOOK_SHOWCASE_TEMPLATE } from "@saroh/templates";
 
@@ -17,7 +17,7 @@ import { TemplatePage } from "@/components/sites/templates/template-page";
  * Its theme is scoped to the page drawn here, never the editor around it.
  * A picture, not a visit: the caller makes it inert.
  */
-export function LookShowcase({ look: chosen }: { look: LookId | null }) {
+export function LookShowcase({ look: chosen }: { look: SiteLookId | null }) {
     const look = chosen ?? undefined;
     const templateId = LOOK_SHOWCASE_TEMPLATE[look ?? "classic"];
     const render = templateRender(templateId, undefined, "/", look);

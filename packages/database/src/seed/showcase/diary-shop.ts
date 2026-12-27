@@ -404,6 +404,7 @@ export async function seedDiaryShop(
             currency: CURRENCY,
             interval: "MONTH",
             classesPerMonth: plan.classesPerMonth,
+            classAccess: "ALL",
             status: "ACTIVE",
             gstRate: rate,
             sacCode: code,

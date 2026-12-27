@@ -7,18 +7,23 @@ import { AnalyticsCoreModule } from "../analytics/analytics-core.module";
 import { CapabilitiesModule } from "../capabilities/capabilities.module";
 import { JobHandlerRegistry } from "../jobs/job-handler.registry";
 import { JobsModule } from "../jobs/jobs.module";
+import { MediaStorageModule } from "../media/media-storage.module";
 import { OrganizationsModule } from "../organizations/organizations.module";
 import { PaymentsModule } from "../payments/payments.module";
 import { AccountBookingsTabController } from "../site-accounts/account-bookings-tab.controller";
 import { AccountBookingsController } from "../site-accounts/account-bookings.controller";
 import { AccountBookingsService } from "../site-accounts/account-bookings.service";
 import { AccountWaitlistController } from "../site-accounts/account-waitlist.controller";
+import { BookingLinkController } from "../site-accounts/booking-link.controller";
+import { BookingLinkService } from "../site-accounts/booking-link.service";
 import { SiteAccountsModule } from "../site-accounts/site-accounts.module";
 import { WebhooksModule } from "../webhooks/webhooks.module";
 import {
     BOOKING_NOTIFY_TYPE,
     BookingNotifyHandler,
 } from "./booking-notify.handler";
+import { BOOKING_REMIND_TYPE } from "./booking-remind";
+import { BookingRemindHandler } from "./booking-remind.handler";
 import { BookingsController } from "./bookings.controller";
 import { BookingsService } from "./bookings.service";
 import {
@@ -32,6 +37,8 @@ import {
     RELEASE_HOLDS_TYPE,
     ReleaseHoldsHandler,
 } from "./release-holds.handler";
+import { ReminderSettingsController } from "./reminder-settings.controller";
+import { ReminderSettingsService } from "./reminder-settings.service";
 import {
     WAITLIST_OFFER_TYPE,
     WaitlistOfferHandler,
@@ -64,6 +71,8 @@ const CHAIN_CHECK_MS = 15 * 60 * 1000;
         AnalyticsCoreModule,
         CapabilitiesModule,
         JobsModule,
+        // Coaches' photos on the public timetable (DEC-318).
+        MediaStorageModule,
         // Sends a cancel's refund of money paid online (E8).
         PaymentsModule,
         // The customer session guard for signed-in booking (A9), the
@@ -81,6 +90,9 @@ const CHAIN_CHECK_MS = 15 * 60 * 1000;
         AccountBookingsTabController,
         AccountWaitlistController,
         WaitlistController,
+        ReminderSettingsController,
+        // A reminder's Move and Cancel link for one booking (DEC-314).
+        BookingLinkController,
     ],
     providers: [
         BookingsService,
@@ -92,6 +104,9 @@ const CHAIN_CHECK_MS = 15 * 60 * 1000;
         BookingNotifyHandler,
         WaitlistService,
         WaitlistOfferHandler,
+        BookingRemindHandler,
+        ReminderSettingsService,
+        BookingLinkService,
         OrganizationGuard,
     ],
     exports: [BookingsService, PublicBookingsService, PublicTimetableService],
@@ -104,6 +119,7 @@ export class BookingsModule implements OnModuleInit, OnModuleDestroy {
         private readonly releaseHolds: ReleaseHoldsHandler,
         private readonly bookingNotify: BookingNotifyHandler,
         private readonly waitlistOffer: WaitlistOfferHandler,
+        private readonly remind: BookingRemindHandler,
     ) {}
 
     /**
@@ -118,10 +134,14 @@ export class BookingsModule implements OnModuleInit, OnModuleDestroy {
         this.registry.register(BOOKING_NOTIFY_TYPE, this.bookingNotify.handle);
         // Offers a freed place in a class to the first in line (A12).
         this.registry.register(WAITLIST_OFFER_TYPE, this.waitlistOffer.handle);
+        // Reminders before bookings, every 15 minutes (DEC-314).
+        this.registry.register(BOOKING_REMIND_TYPE, this.remind.handle);
         if (env.NODE_ENV === "test") return;
         await this.releaseHolds.schedule(new Date());
+        await this.remind.ensureScheduled();
         this.chainCheck = setInterval(() => {
             void this.releaseHolds.ensureScheduled();
+            void this.remind.ensureScheduled();
         }, CHAIN_CHECK_MS);
         this.chainCheck.unref();
     }

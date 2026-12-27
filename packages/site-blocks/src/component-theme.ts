@@ -4,12 +4,14 @@ import type {
     ComponentStyles,
     LookId,
     SectionStyles,
+    SiteLookId,
 } from "@saroh/block-contract";
 import {
     COMPONENT_KINDS,
     COMPONENT_VALUES,
     componentDefaults,
     componentStylesOf,
+    lookFrame,
     LOOKS,
 } from "@saroh/block-contract";
 
@@ -55,7 +57,7 @@ export const BUTTON = `:is(:is(a, button):is([class*="rounded-[var(--site-radius
  * The filled buttons: Classic's primary and a look's fill. What Button
  * colour and Button style (DEC-254) recolour or redraw.
  */
-const FILLED = `${BUTTON}[class~="bg-site-accent"]`;
+export const FILLED = `${BUTTON}[class~="bg-site-accent"]`;
 
 const FILL = "var(--site-button-fill, hsl(var(--site-accent)))";
 
@@ -146,10 +148,10 @@ export function siteOwn(kind: ComponentKind): string {
  * Cards: Classic's rounder-than-a-button boxes, the looks' card fills and
  * the account's cards.
  */
-const CARD = `:is([class*="rounded-[calc(var(--site-radius)*1.4)]"], [class*="rounded-[calc(var(--site-radius)*1.6)]"], .bg-site-surface.rounded-site-photo, ${ACCOUNT_PARTS.card})`;
+export const CARD = `:is([class*="rounded-[calc(var(--site-radius)*1.4)]"], [class*="rounded-[calc(var(--site-radius)*1.6)]"], .bg-site-surface.rounded-site-photo, ${ACCOUNT_PARTS.card})`;
 
 /** Photographs: Classic's and the looks', and a frame clipping one. */
-const IMAGE =
+export const IMAGE =
     ':is(img[class*="rounded-[var(--site-radius)"], img.rounded-site-photo, .rounded-site-photo:not(.bg-site-surface):has(> img))';
 
 /**
@@ -164,14 +166,14 @@ const TAG =
     ':is([class~="rounded-site-s"], [class~="rounded-full"][class*="px-"]):not(input, select, textarea)';
 
 /** Text links: a link-style button, or a link a block marks. */
-const LINK = ':is(a[class~="underline"], a[data-site-link])';
+export const LINK = ':is(a[class~="underline"], a[data-site-link])';
 
 type Rule = (at: string, ctx: Context) => string;
 
 interface Context {
     /** A site rule's `:not(...)` for sections that name the kind; "" in one. */
     own: (kind: ComponentKind) => string;
-    look: LookId | undefined;
+    look: SiteLookId | undefined;
     defaults: ComponentDefaults;
     variables: Readonly<Record<string, string>> | null | undefined;
 }
@@ -400,7 +402,7 @@ export function spacingRule(
 
 /** The choices that differ from the look's defaults: what gets written. */
 export function changedComponents(
-    look: LookId | undefined,
+    look: SiteLookId | undefined,
     choices: ComponentStyles,
 ): ComponentStyles {
     const defaults = componentDefaults(look);
@@ -418,10 +420,25 @@ export function changedComponents(
  */
 export function componentRules(
     at: string,
-    look: LookId | undefined,
+    look: SiteLookId | undefined,
     variables: Readonly<Record<string, string>> | null | undefined,
 ): string {
-    const changed = changedComponents(look, componentStylesOf(variables));
+    const own = componentStylesOf(variables);
+    const frame = lookFrame(look);
+    // A gym look (DEC-317) is drawn on its frame's markup: its own defaults
+    // are written as choices over the frame's, the owner's over both. Its
+    // spacing is already its tokens, so only the owner's changes it.
+    const changed =
+        look && frame !== look
+            ? {
+                  ...changedComponents(frame, {
+                      ...LOOKS[look].components,
+                      ...own,
+                      spacing: undefined,
+                  }),
+                  ...changedComponents(look, { spacing: own.spacing }),
+              }
+            : changedComponents(look, own);
     const ctx: Context = {
         own: siteOwn,
         look,

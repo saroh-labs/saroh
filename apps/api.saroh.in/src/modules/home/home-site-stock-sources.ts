@@ -5,7 +5,7 @@ import { realOrderWhere } from "../orders/open-orders";
 import type { StockCheck } from "../stock/stock-checks.service";
 import { movable, shelfNeed } from "../stock/stock-words";
 import { businessTracksStock, COUNTING_ROWS } from "../stock/tracking";
-import type { HomeAction, HomeEvidence } from "./home-model";
+import type { HomeAction, HomeEvidence, HomeRowLink } from "./home-model";
 import { EVIDENCE_LIMIT } from "./home-model";
 import { inStores } from "./home-staff";
 
@@ -26,6 +26,18 @@ export interface ShortChecks {
 const STOCK_NEEDS_HREF = "/commerce/stock?show=needs";
 
 /**
+ * Reorder (DEC-307): the product's stock, ready to record stock coming
+ * in. Saroh has no suppliers or purchase orders, so nothing is ordered;
+ * offered to whoever may record stock.
+ */
+export function reorderLink(productId: string): HomeRowLink {
+    return {
+        label: "Reorder",
+        href: `${STOCK_HREF}?product=${encodeURIComponent(productId)}&record=received`,
+    };
+}
+
+/**
  * The Stock screen's open SHORT checks: a shelf that holds fewer than open
  * orders were promised. ATTENTION — an order is already waiting on stock
  * that isn't there. A business that doesn't track stock has no shelves to
@@ -37,6 +49,7 @@ export async function stockShort(
     checks: ShortChecks,
     organizationId: string,
     storeIds?: readonly string[] | null,
+    reorder = false,
 ): Promise<HomeAction | null> {
     if (!(await businessTracksStock(db, organizationId))) return null;
     const short = inStores(await checks.openShort(organizationId), storeIds);
@@ -61,6 +74,7 @@ export async function stockShort(
             href: STOCK_NEEDS_HREF,
             tag: "Blocks orders",
             tone: "bad",
+            ...(reorder ? { link: reorderLink(c.productId) } : {}),
         }));
 
     // "Sizes" only when every short shelf is a variant's; a product with no
@@ -208,6 +222,7 @@ export async function stockLow(
     organizationId: string,
     clock: { now: Date; zone: string },
     storeIds?: readonly string[] | null,
+    reorder = false,
 ): Promise<HomeAction | null> {
     if (!(await businessTracksStock(db, organizationId))) return null;
     const low = await readLowShelves(db, organizationId, storeIds);
@@ -254,6 +269,7 @@ export async function stockLow(
             detail: [leftWords(left), sellsWords(soldBy.get(row.id) ?? 0)]
                 .filter(Boolean)
                 .join(" · "),
+            ...(reorder ? { link: reorderLink(row.productId) } : {}),
         };
     });
     const count = low.length;

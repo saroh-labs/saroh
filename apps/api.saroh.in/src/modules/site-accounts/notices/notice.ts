@@ -1,7 +1,10 @@
 import type { Prisma } from "@saroh/database";
 
 import { dayWords, isTimeZone, timeWords } from "../../../common/words-format";
-import type { NoticeKind as NoticeSettingKind } from "../../communications/notice-settings";
+import type {
+    NoticeKind as NoticeSettingKind,
+    StopKind,
+} from "../../communications/notice-settings";
 import type { NoticeTemplate } from "../../communications/transactional";
 import type { TransactionalRecipient } from "../../communications/transactional-recipient";
 import type { CustomerNotifyPayload } from "../customer-notify-queue";
@@ -72,6 +75,16 @@ export interface NoticeDefinition<V extends NoticeVarsBase> {
      * (`noticeSenderShipped`).
      */
     setting: NoticeSettingKind | null;
+    /**
+     * A family whose kinds have a switch each (the reminders): the kind's
+     * own switch, in place of {@link setting}.
+     */
+    settingOf?(kind: NoticeTemplate): NoticeSettingKind;
+    /**
+     * The stop its email's footer offers when it isn't the row's own (one
+     * "Stop reminder emails" for both reminders, DEC-305).
+     */
+    stopKind?: StopKind;
     /** Read what it is about now; null: nobody is told. */
     load(
         tx: Tx,
@@ -119,6 +132,11 @@ export interface NoticeDefinition<V extends NoticeVarsBase> {
      */
     secretLink?: {
         lead(vars: V): string | null;
+        /**
+         * Buttons onto the same link, each with its own query ("do=move"):
+         * the signed booking link's Move and Cancel (DEC-314).
+         */
+        actions?(vars: V): { label: string; query: string; detail: string }[];
         make(
             tx: Tx,
             organizationId: string,

@@ -94,7 +94,11 @@ export async function verifySignInCode(
     if (!answer.ok) return answer;
 
     await setSessionCookie(answer.token);
-    return { ok: true, customer: await whoIs(answer.token, address) };
+    return {
+        ok: true,
+        customer: await whoIs(answer.token, address),
+        ...(answer.found ? { found: answer.found } : {}),
+    };
 }
 
 const MAX_PHONE = 32;
@@ -150,7 +154,11 @@ export async function verifyPhoneSignInCode(
     if (!answer.ok) return answer;
 
     await setSessionCookie(answer.token);
-    return { ok: true, customer: await whoIs(answer.token, "") };
+    return {
+        ok: true,
+        customer: await whoIs(answer.token, ""),
+        ...(answer.found ? { found: answer.found } : {}),
+    };
 }
 
 const NAME_OFFLINE = "We couldn't reach the business. Try again in a moment.";

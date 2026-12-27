@@ -9,7 +9,7 @@ import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import { showsCount } from "../live/live-state";
 import { useLiveRead } from "../live/use-live-read";
-import { LOOK_EASE, LOOK_RING } from "../look-header-parts";
+import { LOOK_EASE, LOOK_RING } from "../look-ring";
 import type { BusinessReach } from "../reach-links";
 import { roomInBag } from "../shop/add-to-bag";
 import { askAboutHref } from "../shop/ask-about-ordering";

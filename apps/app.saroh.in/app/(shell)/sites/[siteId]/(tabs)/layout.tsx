@@ -71,6 +71,7 @@ export default async function WebsiteTabsLayout({
                     mayReadForms: mayReadForms(organization),
                     mayBusiness: navCan(actor, "org:settings:read"),
                     mayTeam: navCan(actor, "member:read"),
+                    mayMemberAccount: navCan(actor, "contact:read"),
                 }}
                 mayCreate={navCan(actor, "site:create")}
                 askAi={askAiOn() && organization?.role !== "REVIEWER"}

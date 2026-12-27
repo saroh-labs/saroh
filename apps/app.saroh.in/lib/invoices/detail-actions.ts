@@ -319,6 +319,7 @@ export type ActionsInvoice = Pick<
         Pick<
             Invoice,
             | "order"
+            | "packEnded"
             | "partlyPaid"
             | "chequeWaiting"
             | "payments"
@@ -491,9 +492,11 @@ export function actionsFor(
                 main: pdf,
                 beside: [],
                 share: [print],
-                more: invoice.reissuedAsId
-                    ? []
-                    : [{ id: "writeAgain", label: WRITE_AGAIN }],
+                // A pack that has ended is sold again, not billed again.
+                more:
+                    (invoice.reissuedAsId ?? invoice.packEnded)
+                        ? []
+                        : [{ id: "writeAgain", label: WRITE_AGAIN }],
             };
         case "credited":
         case "creditNote":

@@ -16,9 +16,10 @@ import { urls } from "../playwright.config";
  * It leaves the live pack archived (a sold pack can't be deleted; its sale
  * stays, as the holder's would) and deletes the draft.
  *
- * Class packs aren't offered on any plan for now (DEC-099): the module is
- * hidden and its data kept, so what runs today is that its pages are no
- * page; the list's flow waits, skipped, for packs to be offered again.
+ * Class packs are offered again (DEC-320, which ends DEC-099's hiding):
+ * the module is in the rail and its list is a page. The list's long flow
+ * was skipped while packs were hidden and has not been walked on the stack
+ * since; it stays skipped until someone walks it, then the skip goes.
  */
 
 const ORG = "seed_org";
@@ -43,62 +44,27 @@ async function aService(request: APIRequestContext): Promise<string> {
     return services[0].id;
 }
 
-test.describe("class packs aren't offered (DEC-099)", () => {
-    test("Northwind's packs are kept, but Class packs is no page and not in the rail", async ({
+test.describe("class packs are offered again (DEC-320)", () => {
+    test("Class packs is in the rail, and its list is a page", async ({
         page,
     }) => {
         await signIn(page);
-        const request = page.request;
-        const serviceId = await aService(request);
-        // Kept data: a pack made through the API, as one sold before.
-        const drafted = await request.post(orgApi("/class-packs/drafts"), {
-            headers,
-            data: {
-                name: `E2E draft ${ownStamp(test.info())}`,
-                credits: 3,
-                validityDays: 14,
-                price: "600",
-                currency: "INR",
-                serviceIds: [serviceId],
-            },
-        });
-        const draft = drafted.ok()
-            ? ((await drafted.json()) as { id: string; revision: number })
-            : null;
-        try {
-            await page.goto("/");
-            await expect(
-                page.getByRole("link", { name: "Class packs" }),
-            ).toHaveCount(0);
-            for (const path of [
-                "/class-packs",
-                ...(draft ? [`/class-packs/${draft.id}`] : []),
-            ]) {
-                await page.goto(path);
-                await expect(
-                    page.getByRole("heading", { name: "Page not found" }),
-                ).toBeVisible();
-                await expect(page.getByText("is turned off")).toHaveCount(0);
-            }
-        } finally {
-            if (draft) {
-                await request.delete(
-                    orgApi(
-                        `/class-packs/${draft.id}?revision=${draft.revision}`,
-                    ),
-                    { headers },
-                );
-            }
-        }
+        await page.goto("/class-packs");
+        await expect(
+            page.getByRole("heading", { name: "Page not found" }),
+        ).toHaveCount(0);
+        await expect(
+            page.getByRole("heading", { name: /packs/i }).first(),
+        ).toBeVisible();
     });
 });
 
 test.describe("class packs list", () => {
-    // The screen is kept for when packs are offered again; until then it is
-    // no page (DEC-099), so its flow can't run.
+    // Skipped while packs were hidden (DEC-099) and not walked on the
+    // stack since they came back (DEC-320): walk it, then remove this.
     test.skip(
         true,
-        "Class packs aren't offered on any plan for now (DEC-099).",
+        "Not walked since class packs came back (DEC-320); walk it on the stack first.",
     );
     test.beforeEach(async ({ page }) => {
         await signIn(page);

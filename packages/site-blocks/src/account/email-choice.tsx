@@ -33,6 +33,74 @@ export function emailsAbout(offers: AccountView["offers"]): string {
         : (about[0] ?? "");
 }
 
+/** One switch row: its words, the switch, and On or Off said in words. */
+function ChoiceRow({
+    id,
+    label,
+    on,
+    busy,
+    describedBy,
+    onToggle,
+}: {
+    id: string;
+    label: string;
+    on: boolean;
+    busy: boolean;
+    describedBy?: string;
+    onToggle: () => void;
+}) {
+    return (
+        <div className="border-site-border mt-3 flex items-center gap-3 border-t pt-3">
+            <span
+                id={id}
+                className="text-site-fg min-w-0 flex-1 text-[15px] font-semibold"
+            >
+                {label}
+            </span>
+            <button
+                type="button"
+                role="switch"
+                aria-checked={on}
+                aria-labelledby={id}
+                aria-describedby={describedBy}
+                disabled={busy}
+                onClick={onToggle}
+                className={cn(
+                    // 44px to press; the track inside is the drawn part.
+                    "group inline-flex h-11 w-[52px] shrink-0 cursor-pointer items-center rounded-full disabled:cursor-default",
+                    focusRing,
+                )}
+            >
+                <span
+                    aria-hidden="true"
+                    className={cn(
+                        "flex h-7 w-[52px] items-center rounded-full border px-[3px] transition-colors duration-150 [transition-timing-function:var(--site-ease,cubic-bezier(0.2,0.8,0.2,1))] group-active:opacity-80 motion-reduce:transition-none",
+                        on
+                            ? "bg-site-accent border-site-accent"
+                            : "border-site-fg bg-[color-mix(in_srgb,hsl(var(--site-fg))_10%,hsl(var(--site-bg)))]",
+                    )}
+                >
+                    <span
+                        className={cn(
+                            "size-5 rounded-full transition-transform duration-150 [transition-timing-function:var(--site-ease,cubic-bezier(0.2,0.8,0.2,1))] motion-reduce:transition-none",
+                            on
+                                ? "bg-site-accent-fg translate-x-6"
+                                : "bg-site-fg translate-x-0",
+                        )}
+                    />
+                </span>
+            </button>
+            {/* On and off are said in words too, never by colour alone. */}
+            <span
+                aria-hidden="true"
+                className="text-site-body w-7 shrink-0 text-[13.5px] font-semibold"
+            >
+                {on ? "On" : "Off"}
+            </span>
+        </div>
+    );
+}
+
 export function EmailChoice({
     notices,
     account,
@@ -44,6 +112,11 @@ export function EmailChoice({
 }) {
     const business = account.businessName;
     const [on, setOn] = useState(notices.ok ? notices.value.email : true);
+    // The email after a check-in (DEC-321): undefined where the business
+    // sends none and they stopped none, and then there is no switch.
+    const [checkIn, setCheckIn] = useState(
+        notices.ok ? notices.value.checkIn : undefined,
+    );
     const [busy, setBusy] = useState(false);
     const [said, setSaid] = useState<string | null>(null);
     const [problem, setProblem] = useState<string | null>(null);
@@ -59,28 +132,37 @@ export function EmailChoice({
         );
     }
 
-    async function toggle() {
+    async function toggle(which: "email" | "checkIn") {
         if (busy) return;
-        const next = !on;
+        const before = { on, checkIn };
+        const next = which === "email" ? !on : !checkIn;
         setBusy(true);
-        setOn(next);
+        if (which === "email") setOn(next);
+        else setCheckIn(next);
         setSaid(null);
         setProblem(null);
-        const result = await save(next).catch(() => ({
+        const result = await save(next, which).catch(() => ({
             ok: false as const,
             message: DETAILS_OFFLINE,
         }));
         setBusy(false);
         if (!result.ok) {
-            setOn(!next);
+            setOn(before.on);
+            setCheckIn(before.checkIn);
             setProblem(result.message);
             return;
         }
         setOn(result.notices.email);
+        // Kept on the page once shown, so a stop can be taken back.
+        if (checkIn !== undefined) setCheckIn(result.notices.checkIn ?? next);
         setSaid(
-            result.notices.email
-                ? `Saved. ${business} may email you.`
-                : `Saved. ${business} won't email you.`,
+            which === "checkIn"
+                ? next
+                    ? "Saved. You'll get an email after a check-in when the business sends them."
+                    : "Saved. No more emails after a check-in."
+                : result.notices.email
+                  ? `Saved. ${business} may email you.`
+                  : `Saved. ${business} won't email you.`,
         );
     }
 
@@ -95,54 +177,23 @@ export function EmailChoice({
                 </span>
             }
         >
-            <div className="border-site-border mt-3 flex items-center gap-3 border-t pt-3">
-                <span
-                    id="me-emails-label"
-                    className="text-site-fg min-w-0 flex-1 text-[15px] font-semibold"
-                >
-                    {business} may email me
-                </span>
-                <button
-                    type="button"
-                    role="switch"
-                    aria-checked={on}
-                    aria-labelledby="me-emails-label"
-                    aria-describedby="me-emails-about"
-                    disabled={busy}
-                    onClick={() => void toggle()}
-                    className={cn(
-                        // 44px to press; the track inside is the drawn part.
-                        "group inline-flex h-11 w-[52px] shrink-0 cursor-pointer items-center rounded-full disabled:cursor-default",
-                        focusRing,
-                    )}
-                >
-                    <span
-                        aria-hidden="true"
-                        className={cn(
-                            "flex h-7 w-[52px] items-center rounded-full border px-[3px] transition-colors duration-150 [transition-timing-function:var(--site-ease,cubic-bezier(0.2,0.8,0.2,1))] group-active:opacity-80 motion-reduce:transition-none",
-                            on
-                                ? "bg-site-accent border-site-accent"
-                                : "border-site-fg bg-[color-mix(in_srgb,hsl(var(--site-fg))_10%,hsl(var(--site-bg)))]",
-                        )}
-                    >
-                        <span
-                            className={cn(
-                                "size-5 rounded-full transition-transform duration-150 [transition-timing-function:var(--site-ease,cubic-bezier(0.2,0.8,0.2,1))] motion-reduce:transition-none",
-                                on
-                                    ? "bg-site-accent-fg translate-x-6"
-                                    : "bg-site-fg translate-x-0",
-                            )}
-                        />
-                    </span>
-                </button>
-                {/* On and off are said in words too, never by colour alone. */}
-                <span
-                    aria-hidden="true"
-                    className="text-site-body w-7 shrink-0 text-[13.5px] font-semibold"
-                >
-                    {on ? "On" : "Off"}
-                </span>
-            </div>
+            <ChoiceRow
+                id="me-emails-label"
+                label={`${business} may email me`}
+                on={on}
+                busy={busy}
+                describedBy="me-emails-about"
+                onToggle={() => void toggle("email")}
+            />
+            {checkIn !== undefined ? (
+                <ChoiceRow
+                    id="me-emails-check-in"
+                    label="Email me after I check in"
+                    on={checkIn}
+                    busy={busy}
+                    onToggle={() => void toggle("checkIn")}
+                />
+            ) : null}
             {said ? (
                 <p role="status" className="text-site-body mt-2 text-[14px]">
                     {said}

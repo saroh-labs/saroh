@@ -35,7 +35,14 @@ export function HomeHeader({
     newMenu = null,
     sinceOnPhone = true,
     reading = false,
+    summary = null,
 }: {
+    /**
+     * Under the date (DEC-310): "You're ₹6,100 ahead of last week. 10
+     * things need you, 3 of them today." (`greetingSummary`), with only
+     * the figures this viewer was sent; null draws nothing.
+     */
+    summary?: string | null;
     /**
      * Home is on its way (owner, 25 Nov): New is here and works; the
      * greeting and date line, which follow the business's day, are bars.
@@ -100,6 +107,14 @@ export function HomeHeader({
                                       subject,
                                   )}
                         </p>
+                        {summary && !reading ? (
+                            <p
+                                data-home-summary=""
+                                className="mt-1 text-[14px] font-medium text-foreground"
+                            >
+                                {summary}
+                            </p>
+                        ) : null}
                         {links.length > 0 ? (
                             <div
                                 role="group"

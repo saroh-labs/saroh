@@ -8,6 +8,7 @@ import type {
     AskAiOutcome,
     AskAiRefusal,
 } from "@saroh/api-contract";
+import { AiFollowUps, AiStatusLine } from "@saroh/ui/ai-cards";
 import { Button } from "@saroh/ui/button";
 import { useCopy } from "@saroh/ui/copy-button";
 import { IconButton } from "@saroh/ui/icon-button";
@@ -41,6 +42,7 @@ import { plansShown } from "@/lib/saroh-billing/plans-shown";
 import { asOrg } from "@/lib/settings/use-settings";
 import { AnswerCard } from "./answer-cards";
 import { DraftCard } from "./draft-card";
+import { DraftPlan } from "./draft-plan";
 import { QuestionImages } from "./question-images";
 import { ReportAnswer } from "./report-sheet";
 import { SafeText } from "./safe-text";
@@ -196,16 +198,9 @@ export function TurnView({ turn, ctx }: { turn: Turn; ctx: TurnContext }) {
             ) : null}
             {turn.question ? <Question>{turn.question}</Question> : null}
             {waiting ? (
-                <p
-                    role="status"
-                    className="m-0 flex items-center gap-[9px] text-[13.5px] text-neutral-700 dark:text-foreground"
-                >
-                    <span
-                        aria-hidden
-                        className="size-4 shrink-0 animate-spin rounded-full border-2 border-border border-t-foreground motion-reduce:animate-none"
-                    />
-                    <span>{turn.status ?? ""}</span>
-                </p>
+                <AiStatusLine
+                    steps={[{ words: turn.status ?? "", done: false }]}
+                />
             ) : null}
             {checked && turn.text ? (
                 <p className="m-0 flex items-center gap-1.5 text-[12.5px] text-neutral-700 dark:text-foreground">
@@ -237,9 +232,22 @@ export function TurnView({ turn, ctx }: { turn: Turn; ctx: TurnContext }) {
                     }
                 />
             ))}
-            {turn.cards.map((card) => (
-                <DraftCard key={card.draftId} card={card} phone={ctx.phone} />
-            ))}
+            {turn.cards.length > 1 ? (
+                // Several changes from one message: one plan (DEC-308).
+                <DraftPlan
+                    key={turn.cards.map((c) => c.draftId).join(",")}
+                    cards={turn.cards}
+                    phone={ctx.phone}
+                />
+            ) : (
+                turn.cards.map((card) => (
+                    <DraftCard
+                        key={card.draftId}
+                        card={card}
+                        phone={ctx.phone}
+                    />
+                ))
+            )}
             {turn.refusal ? (
                 <RefusalMessage refusal={turn.refusal} ctx={ctx} />
             ) : turn.running ? null : turn.lost ? (
@@ -302,32 +310,13 @@ export function TurnView({ turn, ctx }: { turn: Turn; ctx: TurnContext }) {
  */
 function NextSteps({
     steps,
-    phone,
     onPick,
 }: {
     steps: readonly AskAiNext[];
     phone: boolean;
     onPick: (text: string) => void;
 }) {
-    return (
-        <div className="flex flex-wrap gap-2">
-            {steps.map((s) => (
-                <Button
-                    key={s.label}
-                    type="button"
-                    variant="outline"
-                    onClick={() => onPick(s.text)}
-                    className={cn(
-                        "rounded-full px-3.5 text-[13.5px] font-medium",
-                        phone ? "h-11" : "h-10",
-                    )}
-                >
-                    <Pencil className="size-3.5" aria-hidden />
-                    {s.label}
-                </Button>
-            ))}
-        </div>
-    );
+    return <AiFollowUps items={steps} onPick={onPick} />;
 }
 
 /** What each read looked at, for the line over an answer (AF 3). */

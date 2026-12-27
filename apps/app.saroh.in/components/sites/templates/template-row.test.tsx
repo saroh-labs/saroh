@@ -241,6 +241,41 @@ describe("the Template row (DEC-216)", () => {
         ).toContain("Quiet");
     });
 
+    it("says a gym look's template changes the look, previews it in that look, and names it when refused", async () => {
+        const s = starter({
+            copyTemplate: vi
+                .fn()
+                .mockResolvedValue({ ok: false, error: "No", paid: true }),
+        });
+        await render({
+            starter: s,
+            look: "quiet",
+            source: {
+                ...SOURCE,
+                templates: [
+                    ...TEMPLATES,
+                    t("flow", "Flow", { kinds: ["gym"] }),
+                ],
+            },
+        });
+        await click(button("See templates"));
+        expect(dialog()?.textContent).not.toContain("Your site also changes");
+        const pick = document.querySelector<HTMLButtonElement>(
+            '[data-template-preview-pick="flow"]',
+        );
+        if (!pick) throw new Error("Flow is not in the list");
+        await click(pick);
+        expect(dialog()?.textContent).toContain(
+            "Your site also changes to the Flow look, on every page.",
+        );
+        // The look's own drawing, not the draft's.
+        expect(dialog()?.querySelector(".fl-hero")).not.toBeNull();
+        await click(button("Use Flow and its pages"));
+        expect(
+            dialog()?.querySelector("[data-paid-refusal]")?.textContent,
+        ).toContain("Flow");
+    });
+
     it("stands the picture in when the renderer can't draw a template", async () => {
         await render();
         await click(button("See templates"));

@@ -1,6 +1,11 @@
 import type { OnModuleInit } from "@nestjs/common";
 import { Injectable } from "@nestjs/common";
-import { draftBlogPostTool } from "@saroh/api-contract";
+import {
+    draftBlogPostTool,
+    editPostTool,
+    getPostTool,
+    listPostsTool,
+} from "@saroh/api-contract";
 import { prisma } from "@saroh/database";
 
 import { appBaseOf } from "../../../common/app-url";
@@ -11,9 +16,21 @@ import { sanitizeRichHtml } from "../../sites/sanitize";
 import { slugify } from "../../stores/slug";
 import type { McpCall } from "../activity.service";
 import type { McpTool } from "../tool-registry";
-import { defineTool, McpToolRegistry, ToolError } from "../tool-registry";
-import { quoteUntrusted } from "../untrusted";
+import {
+    defineTool,
+    McpToolRegistry,
+    READ_ONLY,
+    ToolError,
+} from "../tool-registry";
+import { quoteUntrusted, untrusted } from "../untrusted";
 import { CREATE } from "./catalogue.tools";
+import {
+    applyPostChanges,
+    isBlank,
+    markdownToHtml,
+    postBlocks,
+    PostChangeError,
+} from "./post-blocks";
 import { siteIdOf } from "./site.tools";
 import { viaV1 } from "./v1-bridge";
 
@@ -24,74 +41,6 @@ export async function postEditorUrl(
     postId: string,
 ): Promise<string> {
     return `${await appBaseOf(organizationId)}/sites/${encodeURIComponent(siteId)}/posts/${encodeURIComponent(postId)}`;
-}
-
-const escape = (text: string) =>
-    text
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-
-/** **bold** and *italic* / _italic_, on text already escaped. */
-const inline = (text: string) =>
-    escape(text)
-        .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "<strong>$1</strong>")
-        .replace(/(^|[^*\w])[*_](\S(?:.*?\S)?)[*_](?![*\w])/g, "$1<em>$2</em>");
-
-/**
- * Simple Markdown as the post editor's HTML (the Tiptap editor stores HTML
- * in `Post.content`): blank-line paragraphs, `#`–`###` headings (h2/h3: the
- * title is the page's h1), `-`/`*`/`+` and `1.` lists, `>` quotes, bold and
- * italic. Every character of text is escaped first, so no markup gets in.
- */
-export function markdownToHtml(markdown: string): string {
-    const out: string[] = [];
-    let para: string[] = [];
-    // A holder, not a `let`: TS doesn't see `flush` empty it.
-    const open: { list: { tag: "ul" | "ol"; items: string[] } | null } = {
-        list: null,
-    };
-    const flush = () => {
-        if (para.length) out.push(`<p>${inline(para.join(" "))}</p>`);
-        para = [];
-        const list = open.list;
-        if (list) {
-            const items = list.items.map((i) => `<li><p>${inline(i)}</p></li>`);
-            out.push(`<${list.tag}>${items.join("")}</${list.tag}>`);
-        }
-        open.list = null;
-    };
-    for (const raw of markdown.replace(/\r\n?/g, "\n").split("\n")) {
-        const line = raw.trim();
-        const heading = /^(#{1,6})\s+(.+)$/.exec(line);
-        const item = /^(?:[-*+]|\d+[.)])\s+(.+)$/.exec(line);
-        if (!line) {
-            flush();
-        } else if (heading) {
-            flush();
-            const level = heading[1].length <= 2 ? 2 : 3;
-            const words = heading[2].replace(/\s+#+$/, "");
-            out.push(`<h${level}>${inline(words)}</h${level}>`);
-        } else if (item) {
-            const tag = /^\d/.test(line) ? "ol" : "ul";
-            if (para.length || open.list?.tag !== tag) flush();
-            open.list ??= { tag, items: [] };
-            open.list.items.push(item[1]);
-        } else if (line.startsWith(">")) {
-            flush();
-            out.push(
-                `<blockquote><p>${inline(line.replace(/^>\s?/, ""))}</p></blockquote>`,
-            );
-        } else if (open.list) {
-            // A wrapped list line belongs to the item above it.
-            open.list.items[open.list.items.length - 1] += ` ${line}`;
-        } else {
-            para.push(line);
-        }
-    }
-    flush();
-    return out.join("");
 }
 
 /** The title's address, or the first free `-2`, `-3`… on this site. */
@@ -108,6 +57,47 @@ async function freeSlug(siteId: string, title: string): Promise<string> {
     let slug = base;
     for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
     return slug;
+}
+
+/** How many posts one list gives, newest change first. */
+const POSTS_LISTED = 50;
+/** How much of a post's text one read gives; the rest is read on. */
+const POST_TEXT_BUDGET = 40_000;
+
+/** A post of this business's website, or the tool's own "no such post". */
+async function postOf(orgId: string, siteId: string, postId: string) {
+    const post = await prisma.post.findFirst({
+        where: {
+            id: postId,
+            siteId,
+            site: { organizationId: orgId, deletedAt: null },
+        },
+        select: {
+            title: true,
+            slug: true,
+            excerpt: true,
+            content: true,
+            categoryId: true,
+            featured: true,
+            image: true,
+            currentPublicationId: true,
+        },
+    });
+    if (post) return post;
+    throw new ToolError(
+        `There is no post ${postId} on this website.`,
+        "Take post_id and site_id from list_posts.",
+    );
+}
+
+/** The body with an edit's changes, a refusal said as the tool's own. */
+function changedBody(...args: Parameters<typeof applyPostChanges>): string {
+    try {
+        return applyPostChanges(...args);
+    } catch (error) {
+        if (!(error instanceof PostChangeError)) throw error;
+        throw new ToolError(error.message, error.next);
+    }
 }
 
 export function blogTools(d: {
@@ -182,10 +172,196 @@ export function blogTools(d: {
                 };
             },
         }),
+        defineTool({
+            name: "list_posts",
+            title: "List blog posts",
+            description:
+                'Use this when you need to find a blog post on the business\'s website by its title, or to see the posts there are, newest change first. Then read one with get_post. Not for website pages: use get_site. Example: search "packing".',
+            contract: listPostsTool,
+            capability: "site:read",
+            module: "WEBSITE",
+            hints: READ_ONLY,
+            async run({ site_id, search }, { ctx }: McpCall) {
+                const siteId = await siteIdOf(ctx, site_id);
+                const where = {
+                    siteId,
+                    site: {
+                        organizationId: ctx.organizationId,
+                        deletedAt: null,
+                    },
+                    ...(search
+                        ? {
+                              title: {
+                                  contains: search,
+                                  mode: "insensitive" as const,
+                              },
+                          }
+                        : {}),
+                };
+                const [total, posts] = await Promise.all([
+                    prisma.post.count({ where }),
+                    prisma.post.findMany({
+                        where,
+                        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+                        take: POSTS_LISTED,
+                        select: {
+                            id: true,
+                            title: true,
+                            updatedAt: true,
+                            currentPublicationId: true,
+                        },
+                    }),
+                ]);
+                return {
+                    text: [
+                        `${total} blog post${total === 1 ? "" : "s"}${search ? " with those words in the title" : ""} (site_id ${siteId})${total > posts.length ? `, the ${posts.length} changed last` : ""}:`,
+                        ...posts.map(
+                            (p) =>
+                                `- post_id ${p.id} (${p.currentPublicationId ? "live" : "not live"}): ${quoteUntrusted("title", p.title)}`,
+                        ),
+                    ].join("\n"),
+                    data: {
+                        site_id: siteId,
+                        posts: posts.map((p) => ({
+                            post_id: p.id,
+                            title: untrusted(p.title),
+                            live: p.currentPublicationId !== null,
+                            updated_at: p.updatedAt.toISOString(),
+                        })),
+                        total,
+                    },
+                };
+            },
+        }),
+        defineTool({
+            name: "get_post",
+            title: "Read a blog post",
+            description:
+                "Use this when you need to read a blog post's title, short description and body, before suggesting changes or calling edit_post. The body comes in parts, top to bottom, each with a block_id. Not for website pages: use get_page. Example: get_post with site_id and post_id from list_posts.",
+            contract: getPostTool,
+            capability: "site:read",
+            module: "WEBSITE",
+            hints: READ_ONLY,
+            async run({ site_id, post_id, after_block }, { ctx }: McpCall) {
+                const post = await postOf(ctx.organizationId, site_id, post_id);
+                const all = postBlocks(post.content);
+                const from = after_block
+                    ? all.findIndex((b) => b.id === after_block) + 1
+                    : 0;
+                if (after_block && from === 0) {
+                    throw new ToolError(
+                        `There is no part ${after_block} in this post now.`,
+                        "Call get_post without after_block.",
+                    );
+                }
+                let spent = 0;
+                const rest = all.slice(from).filter((b) => !isBlank(b));
+                const shown = rest.filter((b, i) => {
+                    spent += b.text.length;
+                    return i === 0 || spent <= POST_TEXT_BUDGET;
+                });
+                const cut = shown.length < rest.length;
+                const live = post.currentPublicationId !== null;
+                return {
+                    text: [
+                        `Blog post ${quoteUntrusted("title", post.title)} (post_id ${post_id}, ${live ? "live" : "not live"}), its draft as saved now, which may differ from the live post.`,
+                        post.excerpt
+                            ? quoteUntrusted("short description", post.excerpt)
+                            : "It has no short description.",
+                        shown.length
+                            ? "Its body, top to bottom:"
+                            : "Its body is empty.",
+                        ...shown.map(
+                            (b) =>
+                                `- block_id ${b.id}${b.locked ? ` (${b.locked}: can't be rewritten here)` : ""}: ${quoteUntrusted("text", b.text)}`,
+                        ),
+                        ...(cut
+                            ? [
+                                  `Cut for size: call get_post with after_block ${shown[shown.length - 1].id} for the rest.`,
+                              ]
+                            : []),
+                    ].join("\n"),
+                    data: {
+                        post_id,
+                        site_id,
+                        title: untrusted(post.title),
+                        excerpt: post.excerpt ? untrusted(post.excerpt) : null,
+                        live,
+                        blocks: shown.map((b) => ({
+                            block_id: b.id,
+                            locked: b.locked,
+                            text: untrusted(b.text),
+                        })),
+                        cut_for_size: cut,
+                    },
+                };
+            },
+        }),
+        defineTool({
+            name: "edit_post",
+            title: "Change a blog post",
+            description:
+                "Use this when the person wants an existing blog post changed: its title, its short description, or parts of its body. Read it with get_post first and send only the parts that change; the rest stays as it is. It changes the post's draft and never publishes. Never add a price, offer, time, phone number or claim the person didn't give. For a new post use draft_blog_post; for its cover use place_image. Example: changes with op replace, a block_id and the shorter text.",
+            contract: editPostTool,
+            capability: "section:write",
+            module: "WEBSITE",
+            hints: CREATE,
+            async run(input, call: McpCall) {
+                const { ctx } = call;
+                const { site_id, post_id, restore } = input;
+                // Ask AI's Undo; a key or an AI app never sets it.
+                if (restore && call.connection.kind !== "app") {
+                    throw new ToolError(
+                        "That option isn't available here.",
+                        "Call it again with title, excerpt or changes.",
+                    );
+                }
+                const post = await postOf(ctx.organizationId, site_id, post_id);
+                const next = restore ?? {
+                    title: input.title ?? post.title,
+                    excerpt: input.excerpt ?? post.excerpt,
+                    content: input.changes
+                        ? changedBody(post.content, input.changes)
+                        : post.content,
+                };
+                // The post's own save: a paused live post is read-only, and
+                // the version before is kept in its History.
+                await d.posts.update(ctx, site_id, post_id, {
+                    title: next.title,
+                    slug: post.slug,
+                    // Empty clears it.
+                    excerpt:
+                        next.excerpt === ""
+                            ? undefined
+                            : (next.excerpt ?? undefined),
+                    content: next.content,
+                    categoryId: post.categoryId,
+                    featured: post.featured,
+                    image: post.image ?? undefined,
+                    event: "ask_ai",
+                });
+                const editor_url = await postEditorUrl(
+                    ctx.organizationId,
+                    site_id,
+                    post_id,
+                );
+                return {
+                    text: [
+                        `Changed the draft of post ${post_id}. Nothing was published: the person publishes it from the editor.`,
+                        `Open in the Saroh editor: ${editor_url}`,
+                    ].join("\n"),
+                    data: { post_id, site_id, editor_url },
+                    activity: {
+                        target: `post:${post_id}`,
+                        summary: "Changed a blog post's draft.",
+                    },
+                };
+            },
+        }),
     ] as McpTool[];
 }
 
-/** Registers the blog tool at boot. */
+/** Registers the blog tools at boot. */
 @Injectable()
 export class BlogTools implements OnModuleInit {
     constructor(

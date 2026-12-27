@@ -6,6 +6,7 @@ import {
     defaultSurvivor,
     fieldOptions,
     keptAddresses,
+    keptPhoneTrust,
     mergeRefusals,
     moveCounts,
     offeredEmail,
@@ -135,6 +136,26 @@ describe("consentOutcome (default 24)", () => {
         ).toEqual({ status: null, from: null });
     });
 
+    it("leaves a bounce with the address that bounced", () => {
+        const bounced = {
+            status: "REVOKED",
+            source: "email-bounce",
+            updatedAt: lastWeek,
+        };
+        expect(
+            consentOutcome(
+                { survivor: bounced },
+                { survivor: false, other: true },
+            ),
+        ).toEqual({ status: null, from: null });
+        expect(
+            consentOutcome(
+                { survivor: bounced },
+                { survivor: true, other: false },
+            ),
+        ).toEqual({ status: "REVOKED", from: "survivor" });
+    });
+
     it("says not asked when neither was asked", () => {
         expect(consentOutcome({}, { survivor: true, other: true })).toEqual({
             status: null,
@@ -152,7 +173,9 @@ describe("keptAddresses", () => {
         });
         expect(keptAddresses(asha, ashaToo, none, fields)).toEqual({
             EMAIL: { survivor: false, other: true },
+            EMAIL_MARKETING: { survivor: false, other: true },
             WHATSAPP: { survivor: true, other: false },
+            WHATSAPP_MARKETING: { survivor: true, other: false },
         });
     });
 
@@ -496,5 +519,29 @@ describe("moveCounts", () => {
             { key: "orders", count: 2, label: "2 orders" },
             { key: "notes", count: 1, label: "1 note" },
         ]);
+    });
+});
+
+describe("the kept phone's trust (DEC-319)", () => {
+    const side = (phone: string | null, phoneTrusted: boolean) => ({
+        phone,
+        phoneTrusted,
+    });
+    it("is the trust of the side that had it", () => {
+        const sides = [
+            side("+91 98450 12345", true),
+            side("98450 99999", false),
+        ];
+        expect(keptPhoneTrust("+91 98450 12345", sides)).toBe(true);
+        expect(keptPhoneTrust("98450 99999", sides)).toBe(false);
+    });
+    it("is the stricter when both had the number, and never for none", () => {
+        expect(
+            keptPhoneTrust("9845012345", [
+                side("+91 98450 12345", true),
+                side("98450 12345", false),
+            ]),
+        ).toBe(false);
+        expect(keptPhoneTrust(null, [side(null, true)])).toBe(false);
     });
 });

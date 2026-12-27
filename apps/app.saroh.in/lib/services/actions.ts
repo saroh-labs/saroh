@@ -19,12 +19,14 @@ import {
     bookByHand as bookByHandApi,
     bookVisit as bookVisitApi,
     cancelBooking as cancelBookingApi,
+    confirmBooking as confirmBookingApi,
     createBookingPayLink as createBookingPayLinkApi,
     createService as createServiceApi,
     getBooking,
     keepAllSamples as keepAllSamplesApi,
     keepService as keepServiceApi,
     listAvailability as listAvailabilityApi,
+    readMembershipCredit as readMembershipCreditApi,
     readReassignCandidates as readReassignCandidatesApi,
     readServicesForPicker,
     reassignBooking as reassignBookingApi,
@@ -33,6 +35,7 @@ import {
     rescheduleBooking as rescheduleBookingApi,
     takeDeskPayment as takeDeskPaymentApi,
     turnDownBooking as turnDownBookingApi,
+    undoBooking as undoBookingApi,
     updateService as updateServiceApi,
 } from "./service";
 
@@ -52,6 +55,15 @@ export async function bookByHand(
 ) {
     const write = () => bookByHandApi(serviceId, input);
     return orgId ? writeAsOrg(orgId, write) : write();
+}
+
+/** The membership a class booked by hand can use (DEC-315). */
+export async function membershipCreditFor(
+    serviceId: string,
+    contactId: string,
+    startAt: string,
+) {
+    return readMembershipCreditApi(serviceId, contactId, startAt);
 }
 
 /** Book the next visit of a treatment (E10), against its order. */
@@ -166,6 +178,22 @@ export async function readBookingForCancel(bookingId: string): Promise<{
         freeCancelUntil: booking.freeCancelUntil ?? null,
         timezone: booking.service.timezone || booking.timezone,
     };
+}
+
+/** Confirm a booking request (DEC-307). */
+export async function confirmBooking(bookingId: string, orgId?: string) {
+    const write = () => confirmBookingApi(bookingId);
+    return orgId ? writeAsOrg(orgId, write) : write();
+}
+
+/** Undo today's Came / No-show or Move (DEC-307), until midnight. */
+export async function undoBooking(
+    bookingId: string,
+    action: "OUTCOME" | "MOVE",
+    orgId?: string,
+) {
+    const write = () => undoBookingApi(bookingId, action);
+    return orgId ? writeAsOrg(orgId, write) : write();
 }
 
 /** Move a booking to another slot (#121). */

@@ -38,7 +38,16 @@ export function setupGoals(kind: OrganizationKind): SetupGoal[] {
     });
 }
 
-/** The goal a kind starts on: the first of its order. */
-export function defaultGoal(kind: OrganizationKind): string {
-    return firstRunOrder(kind)[0] ?? GOAL_LATER;
+/**
+ * The goal setup starts on: a gym's is its classes, Bookings (DEC-311),
+ * else the first of the kind's order.
+ */
+export function defaultGoal(
+    kind: OrganizationKind,
+    trade?: string | null,
+): string {
+    const order = firstRunOrder(kind);
+    if (trade === "gym" && order.includes("APPOINTMENTS"))
+        return "APPOINTMENTS";
+    return order[0] ?? GOAL_LATER;
 }

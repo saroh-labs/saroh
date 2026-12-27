@@ -11,6 +11,8 @@ import { prisma } from "@saroh/database";
 
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { AuditAction, auditMetadata } from "../audit/audit.service";
+import { queueFreedPlaceInTx } from "../batches/batch-offer";
+import { cancelFoundBooking } from "../bookings/booking-cancel";
 import { mergeWaitlistInTx } from "../bookings/waitlist-merge";
 import { reservedMergedEmail } from "../contacts/contact-email";
 import { cancelMandatesInTx } from "../payments/mandate-cancel-job";
@@ -37,6 +39,7 @@ import {
     defaultSurvivor,
     fieldOptions,
     keptAddresses,
+    keptPhoneTrust,
     mergeRefusals,
     moveCounts,
     survivorFields,
@@ -76,6 +79,7 @@ const CONTACT_SELECT = {
     lastName: true,
     email: true,
     phone: true,
+    phoneTrusted: true,
     company: true,
     addressLine1: true,
     addressLine2: true,
@@ -237,144 +241,164 @@ export class MergeService {
             phone: dto.phone ?? "survivor",
         };
 
-        const result = await this.db.$transaction(async (tx) => {
-            // One merge per pair at a time, and none racing a writer that
-            // resolved either contact (`resolve-contact.ts`, FOR SHARE).
-            // Id order, so two merges sharing a contact can't deadlock.
-            const ids = [contactId, otherId].sort();
-            await tx.$queryRaw`SELECT id FROM "Contact"
+        const { merged: result, replaced } = await this.db.$transaction(
+            async (tx) => {
+                // One merge per pair at a time, and none racing a writer that
+                // resolved either contact (`resolve-contact.ts`, FOR SHARE).
+                // Id order, so two merges sharing a contact can't deadlock.
+                const ids = [contactId, otherId].sort();
+                await tx.$queryRaw`SELECT id FROM "Contact"
                 WHERE id IN (${ids[0]}, ${ids[1]})
                   AND "organizationId" = ${organizationId}
                 ORDER BY id
                 FOR UPDATE`;
-            const pair = await this.loadPair(
-                tx,
-                organizationId,
-                contactId,
-                otherId,
-                dto.survivorId,
-            );
-            const { survivor, other } = pair;
-
-            const refusals = await refusalsFor(tx, pair);
-            if (refusals.length > 0) {
-                throw new ConflictException({
-                    message: refusals[0].message,
-                    details: { reason: refusals[0].reason },
-                });
-            }
-
-            const counts = await countMoves(tx, pair);
-            const plan = accountPlan({
-                ...pair.accounts,
-                carry: dto.carryAccount ?? true,
-                otherBrings: Object.values(counts).some((n) => n > 0),
-            });
-            if (plan.confirmationRequired && dto.accountConfirmed !== true) {
-                const seen = accountSentences(plan).seesCombined;
-                throw new BadRequestException({
-                    message: `${seen}. Check that this email is theirs before merging.`,
-                    details: { reason: "confirm-account" },
-                });
-            }
-
-            const s = toMergeContact(survivor);
-            const o = toMergeContact(other);
-            const fields = survivorFields(s, o, pair.accounts, choice);
-            await refuseEmailHeldElsewhere(
-                tx,
-                organizationId,
-                pair,
-                fields.email,
-            );
-
-            const consents = await loadConsents(tx, pair);
-            await moveRelations(tx, pair);
-            await mergeConsents(
-                tx,
-                pair,
-                consents,
-                keptAddresses(s, o, pair.accounts, fields),
-            );
-            await applyAccountPlan(tx, pair, plan, now);
-            // The merged-away person's autopay is never moved: the survivor
-            // never authorised it (D20). It stops here, in the merge's
-            // transaction, and a `mandate.cancel` job asks the provider
-            // after commit, so a provider timeout can't undo the merge.
-            await cancelMandatesInTx(
-                tx,
-                { organizationId, contactId: other.id },
-                "MERGED",
-                { now },
-            );
-
-            // The tombstone first: it gives up its email, so the survivor
-            // can take it in the same transaction.
-            await tx.contact.update({
-                where: { id: other.id },
-                data: {
-                    email: reservedMergedEmail(other.id),
-                    firstName: null,
-                    lastName: null,
-                    phone: null,
-                    company: null,
-                    gstin: null,
-                    addressLine1: null,
-                    addressLine2: null,
-                    city: null,
-                    state: null,
-                    postalCode: null,
-                    country: null,
-                    emailVerifiedAt: null,
-                    emailVerifiedVia: null,
-                    mergedIntoId: survivor.id,
-                    mergedAt: now,
-                },
-                select: { id: true },
-            });
-            await tx.contact.update({
-                where: { id: survivor.id },
-                data: {
-                    ...fields,
-                    ...survivorVerification({
-                        email: fields.email,
-                        account: plan.seesCombined,
-                        survivor: s,
-                        other: o,
-                        now,
-                    }),
-                },
-                select: { id: true },
-            });
-
-            const moves = moveCounts(counts);
-            await tx.auditEvent.create({
-                data: {
-                    action: AuditAction.CustomerMerged,
-                    actorUserId: ctx.userId,
+                const pair = await this.loadPair(
+                    tx,
                     organizationId,
-                    targetType: "contact",
-                    targetId: survivor.id,
-                    outcome: "SUCCESS",
-                    // Ids and counts only: never a name, email or phone.
-                    metadata: auditMetadata(ctx.roleKey, {
-                        mergedContactId: other.id,
-                        moved: Object.fromEntries(
-                            moves.map((m) => [m.key, m.count]),
-                        ),
-                        account: plan.action,
-                        ...(plan.retired
-                            ? { retiredAccountId: plan.retired.id }
-                            : {}),
-                        ...(plan.action === "move" && plan.seesCombined
-                            ? { movedAccountId: plan.seesCombined.id }
-                            : {}),
-                    }),
-                },
-            });
-            return { survivorId: survivor.id, mergedId: other.id, moves };
-        });
+                    contactId,
+                    otherId,
+                    dto.survivorId,
+                );
+                const { survivor, other } = pair;
 
+                const refusals = await refusalsFor(tx, pair);
+                if (refusals.length > 0) {
+                    throw new ConflictException({
+                        message: refusals[0].message,
+                        details: { reason: refusals[0].reason },
+                    });
+                }
+
+                const counts = await countMoves(tx, pair);
+                const plan = accountPlan({
+                    ...pair.accounts,
+                    carry: dto.carryAccount ?? true,
+                    otherBrings: Object.values(counts).some((n) => n > 0),
+                });
+                if (
+                    plan.confirmationRequired &&
+                    dto.accountConfirmed !== true
+                ) {
+                    const seen = accountSentences(plan).seesCombined;
+                    throw new BadRequestException({
+                        message: `${seen}. Check that this email is theirs before merging.`,
+                        details: { reason: "confirm-account" },
+                    });
+                }
+
+                const s = toMergeContact(survivor);
+                const o = toMergeContact(other);
+                const fields = survivorFields(s, o, pair.accounts, choice);
+                await refuseEmailHeldElsewhere(
+                    tx,
+                    organizationId,
+                    pair,
+                    fields.email,
+                );
+
+                const consents = await loadConsents(tx, pair);
+                const replaced = await moveRelations(tx, pair);
+                await mergeConsents(
+                    tx,
+                    pair,
+                    consents,
+                    keptAddresses(s, o, pair.accounts, fields),
+                );
+                await applyAccountPlan(tx, pair, plan, now);
+                // The merged-away person's autopay is never moved: the survivor
+                // never authorised it (D20). It stops here, in the merge's
+                // transaction, and a `mandate.cancel` job asks the provider
+                // after commit, so a provider timeout can't undo the merge.
+                await cancelMandatesInTx(
+                    tx,
+                    { organizationId, contactId: other.id },
+                    "MERGED",
+                    { now },
+                );
+
+                // The tombstone first: it gives up its email, so the survivor
+                // can take it in the same transaction.
+                await tx.contact.update({
+                    where: { id: other.id },
+                    data: {
+                        email: reservedMergedEmail(other.id),
+                        firstName: null,
+                        lastName: null,
+                        phone: null,
+                        phoneTrusted: false,
+                        company: null,
+                        gstin: null,
+                        addressLine1: null,
+                        addressLine2: null,
+                        city: null,
+                        state: null,
+                        postalCode: null,
+                        country: null,
+                        emailVerifiedAt: null,
+                        emailVerifiedVia: null,
+                        mergedIntoId: survivor.id,
+                        mergedAt: now,
+                    },
+                    select: { id: true },
+                });
+                await tx.contact.update({
+                    where: { id: survivor.id },
+                    data: {
+                        ...fields,
+                        phoneTrusted: keptPhoneTrust(fields.phone, [
+                            survivor,
+                            other,
+                        ]),
+                        ...survivorVerification({
+                            email: fields.email,
+                            account: plan.seesCombined,
+                            survivor: s,
+                            other: o,
+                            now,
+                        }),
+                    },
+                    select: { id: true },
+                });
+
+                const moves = moveCounts(counts);
+                await tx.auditEvent.create({
+                    data: {
+                        action: AuditAction.CustomerMerged,
+                        actorUserId: ctx.userId,
+                        organizationId,
+                        targetType: "contact",
+                        targetId: survivor.id,
+                        outcome: "SUCCESS",
+                        // Ids and counts only: never a name, email or phone.
+                        metadata: auditMetadata(ctx.roleKey, {
+                            mergedContactId: other.id,
+                            moved: Object.fromEntries(
+                                moves.map((m) => [m.key, m.count]),
+                            ),
+                            account: plan.action,
+                            ...(plan.retired
+                                ? { retiredAccountId: plan.retired.id }
+                                : {}),
+                            ...(plan.action === "move" && plan.seesCombined
+                                ? { movedAccountId: plan.seesCombined.id }
+                                : {}),
+                        }),
+                    },
+                });
+                return {
+                    merged: {
+                        survivorId: survivor.id,
+                        mergedId: other.id,
+                        moves,
+                    },
+                    replaced,
+                };
+            },
+        );
+
+        for (const place of replaced) {
+            await this.cancelDoubledClasses(ctx, place, now);
+        }
         await this.afterCommit({
             organizationId,
             survivorId: result.survivorId,
@@ -395,6 +419,54 @@ export class MergeService {
             `Merged contact ${merged.mergedId} into ${merged.survivorId} (organization ${merged.organizationId})`,
         );
         return Promise.resolve();
+    }
+
+    /**
+     * Two places in one batch became one (DEC-324): a class both had booked
+     * is booked once, and the dropped place's credit goes back.
+     */
+    private async cancelDoubledClasses(
+        ctx: OrganizationContext,
+        place: ReplacedPlace,
+        now: Date,
+    ): Promise<void> {
+        const live = {
+            organizationId: ctx.organizationId,
+            status: { not: "CANCELLED" },
+            startAt: { gt: now },
+        };
+        try {
+            const kept = await this.db.booking.findMany({
+                where: { ...live, batchEnrollmentId: place.keptId },
+                select: { startAt: true },
+            });
+            const doubled = await this.db.booking.findMany({
+                where: {
+                    ...live,
+                    batchEnrollmentId: place.droppedId,
+                    startAt: { in: kept.map((b) => b.startAt) },
+                },
+            });
+            for (const b of doubled) {
+                await cancelFoundBooking(
+                    b,
+                    {
+                        organizationId: ctx.organizationId,
+                        userId: ctx.userId,
+                        mayRefundByHand: false,
+                    },
+                    now,
+                    { leavesBatch: true, returnCredit: true },
+                    // Paid with a credit: no money to send back.
+                    () => Promise.resolve("REFUSED" as const),
+                );
+            }
+        } catch (error) {
+            // The merge stands; the classes left show on their page.
+            this.logger.error(
+                `merge_doubled_classes_left enrollment=${place.droppedId} error=${error instanceof Error ? error.name : "unknown"}`,
+            );
+        }
     }
 
     private consentFor(
@@ -649,7 +721,11 @@ async function countMoves(
             tx.customerThreadMessage.count({
                 where: { thread: { contactId: from } },
             }),
-        ]).then(([emails, thread]) => emails + thread),
+            // And their WhatsApp and other channels' messages (DEC-306).
+            tx.conversationMessage.count({
+                where: { conversation: { contactId: from } },
+            }),
+        ]).then(([emails, thread, chats]) => emails + thread + chats),
         tx.lead.count({ where: { contactId: from } }),
         tx.submission.count({ where: { contactId: from } }),
         tx.customerIdentityLink.count({
@@ -675,8 +751,55 @@ async function countMoves(
     };
 }
 
+/** A batch place the merge ended, and the one kept in its stead. */
+interface ReplacedPlace {
+    droppedId: string;
+    keptId: string;
+}
+
+/** A batch place's strength: joined, then held or asked for, then waiting. */
+const strengthOf = (status: string) =>
+    status === "ACTIVE" ? 2 : status === "WAITING" ? 0 : 1;
+
+/**
+ * In a batch both are in, the stronger place stays, whoever held it (the
+ * survivor's when equal). A place the other gives up goes to the next in
+ * line, by the batch's own job once the merge commits.
+ */
+async function mergeBatchPlaces(
+    tx: Tx,
+    organizationId: string,
+    from: string,
+    to: string,
+): Promise<ReplacedPlace[]> {
+    const replaced: ReplacedPlace[] = [];
+    const places = await tx.batchEnrollment.findMany({
+        where: { contactId: { in: [from, to] }, status: { not: "ENDED" } },
+        select: { id: true, batchId: true, contactId: true, status: true },
+    });
+    for (const own of places.filter((e) => e.contactId === to)) {
+        const other = places.find(
+            (e) => e.contactId === from && e.batchId === own.batchId,
+        );
+        if (!other) continue;
+        const drop =
+            strengthOf(other.status) > strengthOf(own.status) ? own : other;
+        await tx.batchEnrollment.update({
+            where: { id: drop.id },
+            data: { status: "ENDED", endedAt: new Date(), position: null },
+        });
+        replaced.push({
+            droppedId: drop.id,
+            keptId: drop === own ? other.id : own.id,
+        });
+        if (drop.status === "WAITING") continue;
+        await queueFreedPlaceInTx(tx, organizationId, own.batchId);
+    }
+    return replaced;
+}
+
 /** Re-point every relation by its rule in MERGE_RULES. */
-async function moveRelations(tx: Tx, pair: Pair): Promise<void> {
+async function moveRelations(tx: Tx, pair: Pair): Promise<ReplacedPlace[]> {
     const from = pair.other.id;
     const to = pair.survivor.id;
     const move = { where: { contactId: from }, data: { contactId: to } };
@@ -687,11 +810,29 @@ async function moveRelations(tx: Tx, pair: Pair): Promise<void> {
     await tx.message.updateMany(move);
     await tx.invoice.updateMany(move);
     await tx.packPurchase.updateMany(move);
+    await tx.visit.updateMany(move);
+    const replaced = await mergeBatchPlaces(
+        tx,
+        pair.survivor.organizationId,
+        from,
+        to,
+    );
+    await tx.batchEnrollment.updateMany(move);
     // Refused above while both are live on one plan or active in one course,
     // so the partial uniques hold.
     await tx.customerSubscription.updateMany(move);
     await tx.courseEnrollment.updateMany(move);
     await tx.contactNote.updateMany(move);
+    // Messages (DEC-306): their conversations follow them; a broadcast both
+    // were in keeps the survivor's place, the other's stays on the tombstone.
+    await tx.conversation.updateMany(move);
+    await tx.broadcastRecipient.updateMany({
+        where: {
+            contactId: from,
+            broadcast: { recipients: { none: { contactId: to } } },
+        },
+        data: { contactId: to },
+    });
     // "Ask to remove my data" follows the person (DEC-172).
     await tx.customerDataRequest.updateMany({
         where: {
@@ -739,6 +880,7 @@ async function moveRelations(tx: Tx, pair: Pair): Promise<void> {
         where: { mergedIntoId: from },
         data: { mergedIntoId: to },
     });
+    return replaced;
 }
 
 /**
@@ -806,6 +948,7 @@ async function loadConsents(tx: Tx, pair: Pair): Promise<ConsentRows> {
             contactId: true,
             channel: true,
             status: true,
+            source: true,
             updatedAt: true,
         },
     });

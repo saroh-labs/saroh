@@ -90,6 +90,25 @@ describe("useHold", () => {
         expect(dismissToast).toHaveBeenCalledWith("toast-1");
     });
 
+    it("closing the tab asks first while something is still to be written", async () => {
+        const asks = () => {
+            const e = new Event("beforeunload", { cancelable: true });
+            window.dispatchEvent(e);
+            return e.defaultPrevented;
+        };
+        expect(asks()).toBe(false);
+        act(() => api.hold("a", "Cancelled.", vi.fn()));
+        act(() => api.hold("b", "Cancelled.", vi.fn()));
+        expect(asks()).toBe(true);
+        // One undone: the other still waits.
+        await act(async () => {
+            await toastUndo();
+        });
+        expect(asks()).toBe(true);
+        await run(HOLD_UNDO_MS);
+        expect(asks()).toBe(false);
+    });
+
     it("lasts the one ten seconds, the toast's own default", () => {
         expect(HOLD_UNDO_MS).toBe(10_000);
         act(() => api.hold("k", "Held.", vi.fn()));

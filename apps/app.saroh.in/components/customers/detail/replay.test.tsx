@@ -15,7 +15,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BookingsTab } from "./bookings-tab";
-import { Header, Tabs } from "./header";
+import { Chips, Header } from "./header";
 
 vi.mock("next/navigation", () => ({
     usePathname: () => "/contacts/c1",
@@ -45,21 +45,23 @@ function Page() {
                 sells={false}
                 name={NAME}
                 initials="PR"
-                tag={{ label: "Returning", tone: "ok" }}
-                since="Customer since March at Hill Road"
+                badges={[
+                    { label: "Returning", tone: "ok" },
+                    { label: "Since Mar", tone: "off" },
+                ]}
                 email={EMAIL}
                 phone="+91 98765 43210"
                 canEdit={false}
                 onEdit={vi.fn()}
                 menu={[]}
-                starts={[{ label: "New booking", href: "/bookings/new" }]}
+                actions={<button type="button">Check in</button>}
             />
-            <Tabs
-                tabs={[
-                    { key: "over", label: "Overview", count: null },
-                    { key: "bk", label: "Bookings", count: 3 },
+            <Chips
+                chips={[
+                    { key: "all", label: "All", count: null },
+                    { key: "bookings", label: "Bookings", count: 3 },
                 ]}
-                value="bk"
+                value="bookings"
                 onChange={vi.fn()}
             />
             <BookingsTab
@@ -121,14 +123,12 @@ function recorded(): string[] {
 describe("a recording of the customer page", () => {
     it("reads Saroh's own words around the customer", () => {
         const page = recorded();
-        // The breadcrumb's root, the tabs, the word by the name.
+        // The breadcrumb's root, the chips, the badges by the name.
         expect(page).toContain("Contacts");
-        expect(page).toContain("Overview");
+        expect(page).toContain("All");
         expect(page).toContain("Bookings");
         expect(page).toContain("Returning");
-        // The buttons, as before.
-        expect(page).toContain("New booking");
-        expect(page).toContain("Edit details");
+        expect(page).toContain("Since Mar");
         // A booking's state, from a closed set.
         expect(page).toContain("Came");
         // The filter's chosen word.
@@ -145,7 +145,6 @@ describe("a recording of the customer page", () => {
             "Raman",
             "priya.raman",
             "98765",
-            "Hill Road",
             "Deep tissue",
             "Anita",
         ])
@@ -155,7 +154,7 @@ describe("a recording of the customer page", () => {
     });
 
     it("hides digits even in readable words", () => {
-        const tab = host.querySelector('[role="tab"][aria-selected="true"]');
+        const tab = host.querySelector('[role="radio"][aria-checked="true"]');
         expect(tab).not.toBeNull();
         expect(maskWorkspaceText("Bookings 3", tab)).toBe("Bookings *");
         expect(maskWorkspaceText(EMAIL, tab)).not.toContain("priya");

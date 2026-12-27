@@ -14,9 +14,11 @@ import {
 
 import type { InviteMemberInput } from "./members";
 import {
+    closePreparedInvite as closePreparedInviteApi,
     dismissStorefrontTeamNotice as dismissStorefrontTeamNoticeApi,
     inviteMember as inviteMemberApi,
     leaveBusiness as leaveBusinessApi,
+    readPreparedInvite as readPreparedInviteApi,
     removeMember as removeMemberApi,
     revokeInvitation as revokeInvitationApi,
     setMemberExtraActions as setMemberExtraActionsApi,
@@ -43,11 +45,37 @@ import {
  */
 const TEAM_PATH = "/settings/people";
 
-export async function inviteMember(input: InviteMemberInput, orgId?: string) {
-    if (orgId) return writeAsOrg(orgId, () => inviteMemberApi(input));
-    const res = await inviteMemberApi(input);
+export async function inviteMember(
+    input: InviteMemberInput,
+    orgId?: string,
+    /** An AI app's invite draft this sends (owner, 22 Dec), closed after. */
+    draftId?: string,
+) {
+    const send = async () => {
+        const res = await inviteMemberApi(input);
+        if (res.ok && draftId) {
+            // The invite went either way; a draft left open runs out at
+            // the end of the business's day and can't send anything.
+            await closePreparedInviteApi(draftId, {
+                invitationId: res.data.id,
+            });
+        }
+        return res;
+    };
+    if (orgId) return writeAsOrg(orgId, send);
+    const res = await send();
     if (res.ok) revalidatePath(TEAM_PATH);
     return res;
+}
+
+/**
+ * The AI app's prepared invite for Team's sheet; `"role"` when this
+ * person's role can't send it; null when it isn't waiting.
+ */
+export async function readPreparedInvite(draftId: string, orgId: string) {
+    const res = await writeAsOrg(orgId, () => readPreparedInviteApi(draftId));
+    if (res === "role") return res;
+    return res && typeof res === "object" && "email" in res ? res : null;
 }
 
 /** Revalidates the layout: someone's role decides what their rail shows. */

@@ -8,6 +8,7 @@ import {
     CALENDAR_ONLY_ROLE,
     roleAfterDiaryPick,
 } from "@/lib/organizations/calendar-only";
+import { extraLabels } from "@/lib/organizations/extras";
 import type { InviteValues } from "@/lib/organizations/invitations";
 import { inviteSchema } from "@/lib/organizations/invitations";
 import { inviteMember } from "@/lib/organizations/member-actions";
@@ -15,7 +16,7 @@ import type {
     OrganizationInvitation,
     OrganizationMember,
 } from "@/lib/organizations/members";
-import { asOrg, useSettingsSave } from "@/lib/settings/use-settings";
+import { useSettingsSave } from "@/lib/settings/use-settings";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckRow } from "@saroh/ui/check-row";
 import { ChoiceGroup } from "@saroh/ui/choice-group";
@@ -30,10 +31,13 @@ import {
 import { FormSheet } from "@saroh/ui/form-sheet";
 import { Input } from "@saroh/ui/input";
 import { cn } from "@saroh/ui/lib/utils";
+import { Notice } from "@saroh/ui/notice";
 import { Check } from "lucide-react";
+import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { InviteDiaryPerson } from "./invite-diary-person";
 import type { RoleBook } from "./role-book";
+import type { PreparedInvite } from "./use-prepared-invite";
 
 export interface ReviewableSite {
     id: string;
@@ -64,6 +68,8 @@ export function InviteSheet({
     invitations,
     seatReason,
     diaryPeople,
+    prepared = null,
+    onPreparedDone,
     onSent,
 }: {
     open: boolean;
@@ -77,6 +83,10 @@ export function InviteSheet({
     seatReason: string | null;
     /** Who on the diary could be given a login (#868). */
     diaryPeople: DiaryPerson[];
+    /** An invite Claude or ChatGPT prepared (owner, 22 Dec): the sheet starts from it. */
+    prepared?: PreparedInvite | null;
+    /** The prepared invite was sent or put away. */
+    onPreparedDone?: () => void;
     onSent: () => void;
 }) {
     const save = useSettingsSave();
@@ -105,6 +115,21 @@ export function InviteSheet({
     // the invite adds nobody (#868).
     const noRoom = staffId ? null : seatReason;
 
+    // Filled in from the AI app's draft, still editable.
+    useEffect(() => {
+        if (!prepared) return;
+        form.reset({
+            email: prepared.email,
+            role: offered.some((r) => r.key === prepared.role)
+                ? prepared.role
+                : startRole,
+            siteIds: [],
+            staffId: "",
+        });
+        // Only when a new draft arrives, never on a re-render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [prepared]);
+
     function pickDiaryPerson(next: string) {
         form.setValue("staffId", next);
         form.setValue(
@@ -120,13 +145,15 @@ export function InviteSheet({
         );
     }
 
-    const blank = () =>
+    const blank = () => {
         form.reset({
             email: "",
             role: startRole,
             siteIds: [],
             staffId: "",
         });
+        onPreparedDone?.();
+    };
 
     function close() {
         blank();
@@ -152,7 +179,9 @@ export function InviteSheet({
                             : {}),
                         ...(values.staffId ? { staffId: values.staffId } : {}),
                     },
-                    ...asOrg(save.orgId),
+                    save.orgId,
+                    // Sending it closes the AI app's draft (owner, 22 Dec).
+                    prepared?.draftId,
                 );
                 if (res.ok) return { ok: true };
                 // The plan's team limit (U13): its notice, not a toast.
@@ -184,6 +213,11 @@ export function InviteSheet({
         });
     }
 
+    // What the chosen role can do, by the permission list's own names.
+    const can = prepared
+        ? extraLabels(Array.from(book.grantsOf(role)), book.catalogue)
+        : [];
+
     const errorText =
         "text-[12.5px] font-normal text-destructive-subtle-foreground";
 
@@ -200,6 +234,13 @@ export function InviteSheet({
                 onClose={close}
                 onSubmit={(e) => void form.handleSubmit(submit)(e)}
             >
+                {prepared ? (
+                    <Notice tone="neutral" data-ph-unmask="">
+                        {prepared.appName ?? "An AI app"} prepared this invite.
+                        Check it, then send.
+                    </Notice>
+                ) : null}
+
                 <FormField
                     control={form.control}
                     name="email"
@@ -300,6 +341,21 @@ export function InviteSheet({
                                     )
                                 }
                             />
+                            {prepared && can.length ? (
+                                <div
+                                    data-ph-unmask=""
+                                    className="grid gap-1.5 rounded-[9px] border border-border bg-card px-3 py-2.5"
+                                >
+                                    <p className="text-[12.5px] font-medium">
+                                        What a {book.labelOf(role)} can do
+                                    </p>
+                                    <ul className="grid list-disc gap-0.5 pl-4 text-[12px] leading-[1.45] text-muted-foreground">
+                                        {can.map((c) => (
+                                            <li key={c}>{c}</li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            ) : null}
                         </FormItem>
                     )}
                 />

@@ -1,8 +1,8 @@
 import { TextLink } from "@saroh/ui/text-link";
 import { ChevronRight } from "lucide-react";
 
-import type { HomeGoing } from "@/lib/home/service";
-import { MONTH_HREF } from "@/lib/home/week";
+import type { HomeGoing, HomeGoingMore } from "@/lib/home/service";
+import { goingMoreLine, MONTH_HREF } from "@/lib/home/week";
 import { goingSentence } from "@/lib/insights/compare-words";
 
 /**
@@ -16,11 +16,13 @@ export function PhoneGoingLine({
     going,
     insights,
 }: {
-    going: HomeGoing;
+    going: HomeGoing & HomeGoingMore;
     insights: boolean;
 }) {
     const sentence = goingSentence(going);
-    if (!sentence) return null;
+    // DEC-310's 4 weeks, bookings this week and came back, under it.
+    const more = goingMoreLine(going);
+    if (!sentence && !more) return null;
     return (
         <section aria-labelledby="home-phone-going" className="grid gap-2">
             <h2
@@ -30,9 +32,19 @@ export function PhoneGoingLine({
             >
                 How it&apos;s going
             </h2>
-            <p className="text-pretty text-[15px] leading-normal text-foreground/90">
-                {sentence}
-            </p>
+            {sentence ? (
+                <p className="text-pretty text-[15px] leading-normal text-foreground/90">
+                    {sentence}
+                </p>
+            ) : null}
+            {more ? (
+                <p
+                    data-going-more=""
+                    className="text-pretty text-[13.5px] leading-normal text-muted-foreground"
+                >
+                    {more}
+                </p>
+            ) : null}
             {insights ? (
                 <TextLink
                     href={MONTH_HREF}

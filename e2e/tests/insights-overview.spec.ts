@@ -158,6 +158,8 @@ test("the period is the page's: it changes every figure, keeps the tab, and surv
     await expect(
         tabs(page).getByRole("link", { name: "What sells" }),
     ).toHaveAttribute("aria-current", "page");
+    // The tab's page streams in beside the old one for a moment: one <main> first.
+    await expect(main).toHaveCount(1);
     await expect(main).toContainText(daysLine("7 days"));
 
     // A refresh keeps both.

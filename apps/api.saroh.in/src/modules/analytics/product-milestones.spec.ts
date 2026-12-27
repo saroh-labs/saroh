@@ -2,6 +2,22 @@
 // The ledger is a fake that dedupes as the real one does; PostHog is a fake
 // transport. No database, no network.
 jest.mock("posthog-node", () => ({ PostHog: class {} }));
+// The default facts reader asks Prisma; with a database in the local .env
+// it connected for real and its late error crashed the worker. Here every
+// read fails at once, as it does on CI with no database.
+jest.mock("@saroh/database", () => {
+    const none = () => Promise.reject(new Error("no database in unit tests"));
+    return {
+        ...jest.requireActual<object>("@saroh/database"),
+        outsideOrgContext: <T>(fn: () => T) => fn(),
+        prisma: {
+            organization: { findUnique: jest.fn(none) },
+            subscription: { findUnique: jest.fn(none) },
+            accountManagerLink: { findFirst: jest.fn(none) },
+            staffProfile: { findUnique: jest.fn(none) },
+        },
+    };
+});
 
 import { scrubContext } from "@saroh/error-tracking";
 

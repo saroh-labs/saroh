@@ -147,6 +147,8 @@ export interface StartCheckout {
     phone?: string;
     /** The buyer's GSTIN for this order's invoice (a business under GST). */
     gstin?: string;
+    /** "Send me updates on WhatsApp", ticked (DEC-306). */
+    whatsappOptIn?: boolean;
     notes?: string;
     /** How it is paid; left out, online. */
     payment?: ShopPayment;

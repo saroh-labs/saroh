@@ -24,6 +24,7 @@ import { GST_RATE_NEEDED, rateOption } from "@/lib/invoices/gst";
 import type { BookingPayment } from "@/lib/staff/types";
 import { absentText } from "@saroh/ui/lib/absent";
 
+import type { ServiceLevel } from "./class-level";
 import type { HoursRow } from "./hours-draft";
 import { hoursProblems, sameHours } from "./hours-draft";
 import type {
@@ -56,6 +57,12 @@ export interface ServiceDraft {
     name: string;
     description: string;
     kind: ServiceKind;
+    /**
+     * A class's level ("" is not said) and discipline, for the site's
+     * timetable (DEC-318). A one-to-one has neither.
+     */
+    level: ServiceLevel | "";
+    category: string;
     // Time, and where
     minutes: string;
     gap: string;
@@ -90,6 +97,8 @@ export interface ServiceDraft {
     // save as they are flipped, outside the draft.
     showOnBookingPage: boolean;
     bookableByTeam: boolean;
+    /** "I approve each booking" (DEC-307): sent with a new service only. */
+    approveEachBooking: boolean;
     // More details
     timezone: string;
     bufferBefore: string;
@@ -184,6 +193,8 @@ export function draftOf(
             name: "",
             description: "",
             kind: "one",
+            level: "",
+            category: "",
             minutes: "60",
             gap: "15",
             visits: "1",
@@ -200,6 +211,7 @@ export function draftOf(
             staffIds: [...staffIds],
             showOnBookingPage: true,
             bookableByTeam: true,
+            approveEachBooking: false,
             timezone,
             bufferBefore: "0",
             gstRate: "",
@@ -212,6 +224,8 @@ export function draftOf(
         name: service.name,
         description: service.description ?? "",
         kind: isClass ? "class" : "one",
+        level: service.level ?? "",
+        category: service.category ?? "",
         minutes: String(service.durationMinutes),
         gap: String(service.bufferAfterMinutes),
         visits: String(isClass ? 1 : Math.max(1, service.visits)),
@@ -227,6 +241,7 @@ export function draftOf(
         staffIds: [...staffIds].sort(),
         showOnBookingPage: service.showOnBookingPage,
         bookableByTeam: service.bookableByTeam,
+        approveEachBooking: service.approveEachBooking ?? false,
         timezone: service.timezone,
         bufferBefore: String(service.bufferBeforeMinutes),
         gstRate: rateOption(service.gstRate),
@@ -442,6 +457,9 @@ export function serviceInput(
     return {
         name: draft.name.trim(),
         description: draft.description.trim(),
+        // Only a class says them; a class made one-to-one drops them.
+        level: draft.kind === "class" ? draft.level || null : null,
+        category: draft.kind === "class" ? draft.category.trim() || null : null,
         durationMinutes: wholeNumber(draft.minutes),
         bufferBeforeMinutes: wholeNumber(draft.bufferBefore),
         bufferAfterMinutes: wholeNumber(draft.gap),
@@ -463,6 +481,7 @@ export function serviceInput(
             : {}),
         showOnBookingPage: draft.showOnBookingPage,
         bookableByTeam: draft.bookableByTeam,
+        approveEachBooking: draft.approveEachBooking,
         depositMode: draft.deposit,
         visits: draftVisits(draft),
     };
@@ -480,6 +499,8 @@ export function serviceUpdate(
     const {
         showOnBookingPage: _page,
         bookableByTeam: _team,
+        // Saved as it is flipped on a saved service (`approve-switch.tsx`).
+        approveEachBooking: _approve,
         ...rest
     } = serviceInput(draft, currency);
     return rest;
@@ -493,7 +514,10 @@ export const HOURS_SECTION = "When it can be booked";
 
 /** The editor's parts, as the leave dialog names them (U16). */
 const SECTIONS: [string, (keyof ServiceDraft)[]][] = [
-    ["What it is", ["name", "description", "kind", "places"]],
+    [
+        "What it is",
+        ["name", "description", "kind", "places", "level", "category"],
+    ],
     [
         "Time and place",
         [
@@ -521,7 +545,10 @@ const SECTIONS: [string, (keyof ServiceDraft)[]][] = [
         ],
     ],
     ["Who does it", ["staffIds"]],
-    ["Who can book it", ["showOnBookingPage", "bookableByTeam"]],
+    [
+        "Who can book it",
+        ["showOnBookingPage", "bookableByTeam", "approveEachBooking"],
+    ],
 ];
 
 function same(a: ServiceDraft, b: ServiceDraft, key: keyof ServiceDraft) {

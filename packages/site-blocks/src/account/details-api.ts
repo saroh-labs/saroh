@@ -25,8 +25,14 @@ export type NoticesResult =
     | { ok: false; message: string }
     | TestReleaseRefusal;
 
-/** Say whether the business may email them. */
-export type SaveNotices = (email: boolean) => Promise<NoticesResult>;
+/**
+ * Say whether the business may email them, or (`which: "checkIn"`, DEC-321)
+ * whether they get the email after a check-in.
+ */
+export type SaveNotices = (
+    on: boolean,
+    which?: "email" | "checkIn",
+) => Promise<NoticesResult>;
 
 /** Said when the site's server couldn't be reached. */
 export const DETAILS_OFFLINE =

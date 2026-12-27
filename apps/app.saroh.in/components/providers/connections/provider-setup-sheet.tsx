@@ -14,6 +14,7 @@ import {
     reportFailure,
 } from "@/components/billing/plan-refusal";
 import { useBusinessDetailsStep } from "@/components/organizations/business-details/use-business-details-step";
+import { useModulesScreen } from "@/lib/modules/use-modules";
 import {
     checkPaymentKeys,
     connectCommsProvider,
@@ -53,6 +54,7 @@ import { IntentLink } from "@saroh/ui/intent-link";
 import { useOverlayDirty } from "@saroh/ui/overlay-form";
 import { Segmented } from "@saroh/ui/segmented";
 
+import { EmailReports } from "./email-reports";
 import {
     SecretInput,
     StepHeading,
@@ -82,6 +84,9 @@ const CHANNELS: Record<
             hint?: string;
         }[];
         fromLabel: string;
+        /** No send goes without it (an email address). */
+        fromRequired?: boolean;
+        fromHint?: string;
         /** What the provider asks of the business before it can send. */
         setup?: string;
     }
@@ -97,6 +102,10 @@ const CHANNELS: Record<
         // could read "connected" and never send (review 04 H1).
         fields: [{ key: "apiKey", label: "API key", secret: true }],
         fromLabel: "Send from",
+        fromRequired: true,
+        fromHint:
+            "An address on that domain, like hello@yourbusiness.com. Customers see your emails come from it.",
+        setup: "Your own account with the email service. Add your domain there and put the DNS records it shows you where your domain is managed. Once it says the domain is verified, make an API key and paste it here.",
     },
     WHATSAPP: {
         label: "WhatsApp",
@@ -871,6 +880,12 @@ function MessagingForm({
     onDone: () => void;
 }) {
     const save = useSettingsSave();
+    // Messages on (DEC-306): WhatsApp connects in Messages, not here.
+    const messagesOn = Boolean(
+        useModulesScreen().data?.modules.some(
+            (m) => m.key === "MESSAGES" && m.lifecycle === "ENABLED",
+        ),
+    );
     const [channel, setChannel] = useState<CommsChannel>(initialChannel);
     const spec = CHANNELS[channel];
     const offered = sendable(channel);
@@ -899,9 +914,10 @@ function MessagingForm({
         setTried(false);
     }
 
-    const missing = spec.fields.some(
-        (f) => !f.optional && !(values[f.key] ?? "").trim(),
-    );
+    const fromMissing = !!spec.fromRequired && !fromAddress.trim();
+    const missing =
+        fromMissing ||
+        spec.fields.some((f) => !f.optional && !(values[f.key] ?? "").trim());
 
     async function submit() {
         setTried(true);
@@ -952,9 +968,12 @@ function MessagingForm({
                     block
                     value={channel}
                     onValueChange={pickChannel}
-                    options={(Object.keys(CHANNELS) as CommsChannel[]).map(
-                        (key) => ({ value: key, label: CHANNELS[key].label }),
-                    )}
+                    options={(Object.keys(CHANNELS) as CommsChannel[])
+                        .filter((key) => key !== "WHATSAPP" || !messagesOn)
+                        .map((key) => ({
+                            value: key,
+                            label: CHANNELS[key].label,
+                        }))}
                 />
 
                 <Connected
@@ -968,6 +987,14 @@ function MessagingForm({
                         }))}
                     onDisconnect={(key) => setConfirming(key as CommsChannel)}
                 />
+
+                {channel === "EMAIL" &&
+                current?.provider === "RESEND" &&
+                current.reports ? (
+                    <EmailReports
+                        current={{ ...current, reports: current.reports }}
+                    />
+                ) : null}
 
                 <div className="grid gap-1.5">
                     <Label htmlFor={providerId}>
@@ -1009,8 +1036,12 @@ function MessagingForm({
                     label={spec.fromLabel}
                     value={fromAddress}
                     onChange={setFromAddress}
-                    optional
-                    hint="What recipients see it come from. Not a secret."
+                    invalid={tried && fromMissing}
+                    optional={!spec.fromRequired}
+                    hint={
+                        spec.fromHint ??
+                        "What recipients see it come from. Not a secret."
+                    }
                 />
             </FormSheetBody>
             <FormSheetFoot
@@ -1027,7 +1058,9 @@ function MessagingForm({
                             role="alert"
                             className="text-[12.5px] font-medium text-destructive-subtle-foreground"
                         >
-                            Fill in every key to connect.
+                            {fromMissing
+                                ? `Fill in every key and ${spec.fromLabel} to connect.`
+                                : "Fill in every key to connect."}
                         </p>
                     ) : null
                 }

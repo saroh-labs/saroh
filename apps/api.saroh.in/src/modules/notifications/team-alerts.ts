@@ -96,12 +96,29 @@ export const TEAM_ALERT_TYPE = "team.alert";
  *   started needing it), or a post that didn't go out on a channel
  *   (`about` "post", keyed to the post and the run). Told once each, on
  *   the Saroh Social row.
+ * - `whatsapp`: the business's WhatsApp lost something Meta can take away
+ *   (WA15, DEC-306, `whatsapp-alerts.ts`): a template paused or not
+ *   approved, quality down, the daily limit changed or reached (a
+ *   broadcast held), no payment method at Meta, the Business app not
+ *   opened for 14 days. `value` is what it became (the template's id for a
+ *   template, the broadcast's id for a held one), `since` when Saroh saw it
+ *   (the day, for a held broadcast); told once each, and only while it
+ *   still stands, on the WhatsApp row.
+ * - `unanswered`: a customer's chat in Messages nobody on the team answered
+ *   in the business's alert minutes (WA16, `unanswered-alerts.ts`), queued
+ *   by `messages.unanswered-alert` in opening hours. `since` is the first
+ *   unanswered message; told once per stretch, and only while it is still
+ *   unanswered: to whoever has the chat, else the team, on the Customer
+ *   messages row.
  * - `member`: a member cancelled or paused their own membership from their
  *   account (`eventId`, the SubscriptionEvent), or their bank cancelled its
  *   autopay (`mandateId`, once per mandate), DEC-174 U19 (#1150), on the
  *   Members row. Queued only for the member's own doing
  *   (`subscription-events.ts`) and the bank's (`mandate-events.ts`), never
  *   for a change the team made.
+ * - `batch-join`: a join waiting for the business's yes
+ *   (`batch-join-alerts.ts`), queued with the place it asks for; once per
+ *   place, on the New booking row.
  */
 export type TeamAlertPayload =
     | { event: "order"; orderId: string; actorUserId?: string | null }
@@ -118,8 +135,16 @@ export type TeamAlertPayload =
       }
     | { event: "team"; userId: string; invitationId: string }
     | { event: "booking"; notificationId: string }
+    | { event: "batch-join"; enrollmentId: string }
     | { event: "uncollected"; orderId: string }
     | { event: "request"; requestId: string }
+    /** An AI app's write (DEC-308): its `McpActivity` row. */
+    | {
+          event: "ai";
+          activityId: string;
+          /** What was done, in Saroh's fixed words ("Cancelled a booking"). */
+          did?: string;
+      }
     | {
           event: "member";
           change: "cancelled" | "paused";
@@ -183,6 +208,21 @@ export type TeamAlertPayload =
           about: "deleted";
           kind: "INSTAGRAM" | "FACEBOOK" | "THREADS";
           at: string;
+      }
+    | { event: "unanswered"; conversationId: string; since: string }
+    | {
+          event: "whatsapp";
+          about:
+              | "template-paused"
+              | "template-rejected"
+              | "quality"
+              | "limit"
+              | "limit-reached"
+              | "payment"
+              | "inactive";
+          channelId: string;
+          value: string;
+          since: string;
       }
     | {
           event: "site";
@@ -284,4 +324,9 @@ export interface WordedAlert extends NoticeColumns {
      * emailed, on the row's choices.
      */
     forUserId?: string;
+    /**
+     * Emailed only to the owners and this person (who connected the AI
+     * app), on the row's choices; the person whatever their role reads.
+     */
+    ownersAnd?: string | null;
 }

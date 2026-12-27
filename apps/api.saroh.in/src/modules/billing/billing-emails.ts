@@ -10,6 +10,12 @@
  * voice: say what happened and what happens next.
  */
 
+import {
+    button,
+    para,
+    heading as sarohHeading,
+    small,
+} from "../../common/saroh-email-body";
 import type { DomainWords } from "./domain-plan";
 import {
     domainEndedLine,
@@ -22,15 +28,6 @@ import { KEEP_EVERYTHING } from "./over-limit";
 export interface RenderedEmail {
     subject: string;
     html: string;
-}
-
-function esc(value: string): string {
-    return value
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
 }
 
 /** A link the email asks the reader to follow. */
@@ -55,18 +52,14 @@ export function wrapEmail(
     /** A small line under the buttons (the pay link's "Anyone with this link…"). */
     note?: string,
 ): string {
-    const small = "color:#666;font-size:12px";
-    const button = actions
-        .map(
-            (action) =>
-                `  <p><a href="${esc(action.href)}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;border-radius:6px;text-decoration:none">${esc(action.label)}</a></p>\n`,
-        )
-        .join("");
-    return `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-  <h2>${esc(heading)}</h2>
-${paragraphs.map((p) => `  <p>${esc(p)}</p>`).join("\n")}
-${button}${note ? `  <p style="${small}">${esc(note)}</p>\n` : ""}  <p style="${small}">You're getting this because you look after billing for your business on Saroh.</p>
-</div>`;
+    // The EM3/EM4 boards' pieces; why it came is the frame's footer, set by
+    // `sendSarohBillingEmail`.
+    return [
+        sarohHeading(heading),
+        ...paragraphs.map((p) => para(p)),
+        ...actions.map((a) => button(a.label, a.href)),
+        ...(note ? [small(note)] : []),
+    ].join("\n");
 }
 
 /**

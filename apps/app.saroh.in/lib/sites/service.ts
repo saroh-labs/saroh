@@ -49,9 +49,9 @@ import type {
     FeatureIcon,
     FirstPhoto,
     HeroPanelKind,
-    LookId,
     RouteModuleStates,
     SectionType,
+    SiteLookId,
 } from "@saroh/block-contract";
 import type { SiteChangeKind } from "./pending";
 
@@ -207,6 +207,9 @@ export interface FeaturesContent {
     note?: string;
     /** One button under the points (U2). */
     button?: CtaValue;
+    /** A photo beside the Steps, where a look draws one (Flow, DEC-317). */
+    image?: ImageValue;
+    imageBrief?: string;
 }
 
 /** One question in an FAQ section (mirror of the section contract). */
@@ -326,6 +329,9 @@ export interface ServicesListContent {
     includes?: string[];
     /** The menu look's headings, each over its services (DEC-237). */
     groups?: { name: string; serviceIds: string[] }[];
+    /** The photo cards look's photos, by service (DEC-317). */
+    photos?: { serviceId: string; image: ImageValue }[];
+    imageBrief?: string;
 }
 
 /** "Show as" (G16): side by side, or one per row. */
@@ -1017,7 +1023,7 @@ export interface SiteDetail extends SiteSummary {
      * The look the live site is in (U16); null for Classic or a site never
      * published. Absent from an older API.
      */
-    liveLook?: LookId | null;
+    liveLook?: SiteLookId | null;
     /**
      * Which looks, typefaces and colourways this site may choose for
      * nothing, and whether its plan opens the rest (DEC-177). Absent from
@@ -1883,7 +1889,7 @@ export interface StarterContentCopy {
     snapshotId: string;
     /** The showcase template copied in: `gym`, `salon`, … */
     templateId: string;
-    look: LookId | null;
+    look: SiteLookId | null;
     /** The titles of the pages whose drafts were replaced. */
     replaced: string[];
     /** The titles of the pages made. */
@@ -1903,7 +1909,7 @@ export type FilledKind = "team" | "address" | "town";
  */
 export async function copyStarterContent(
     siteId: string,
-    look: LookId | "classic",
+    look: SiteLookId | "classic",
     fill: boolean,
     /** A template's pages instead of the look's (DEC-216). */
     chosen?: { templateId: string; styleId?: string },
@@ -1988,7 +1994,7 @@ export interface DraftVersion {
     /** When it was replaced, ISO. */
     createdAt: string;
     /** Its look then; null is Classic. */
-    look: LookId | null;
+    look: SiteLookId | null;
     pages: {
         pageId: string;
         /** The page's title now; null for a page removed since. */

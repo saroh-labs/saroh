@@ -8,6 +8,12 @@
 export type MessageChannel = "EMAIL" | "WHATSAPP";
 export type ConsentStatus = "GRANTED" | "REVOKED";
 
+/** Who made a stop: with `theirs`, only the customer can undo it. */
+export interface ConsentStop {
+    source: string | null;
+    theirs: boolean;
+}
+
 /** The channels an org can message a contact on (mirrors the API). */
 export const MESSAGE_CHANNELS: MessageChannel[] = ["EMAIL", "WHATSAPP"];
 

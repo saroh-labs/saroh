@@ -48,6 +48,7 @@
         "@saroh/auth": "workspace:*",
         "@saroh/block-contract": "workspace:*",
         "@saroh/edition": "workspace:*",
+        "@saroh/email-blocks": "workspace:*",
         "@saroh/error-tracking": "workspace:*",
         "@saroh/pricing-catalog": "workspace:*",
         "@saroh/site-blocks": "workspace:*",

@@ -4,9 +4,9 @@
  * Undo times out the same way, and so none of them grows a timer of its own
  * (overview, "One owner per shared helper").
  *
- * Pure: no React, no DOM, no toast. A screen draws the hold however it likes
- * (a toast, a countdown bar) and tells it when the merchant presses Undo, asks
- * for it now, or leaves.
+ * No React, no toast. A screen draws the hold however it likes (a toast, a
+ * countdown bar) and tells it when the merchant presses Undo, asks for it
+ * now, or leaves.
  *
  * Its callers do different things during the hold, and the helper serves all
  * three through two callbacks:
@@ -30,6 +30,9 @@
  * - A callback that throws or rejects ends the hold as `failed`, with the
  *   error and which step it was, and never as an unhandled rejection. The
  *   caller says what failed; the helper has no words of its own.
+ * - Closing or reloading the tab while something is still to be written asks
+ *   first ("Leave site?"): a request started as a page goes away may never
+ *   arrive, so the screen would have said it was done when it wasn't.
  * - `createHoldSlot` keeps one hold at a time: a new one ends the last one
  *   (committing it), so there are never two Undos for two different things.
  */
@@ -118,6 +121,12 @@ export function secondsLeft(remainingMs: number): number {
 export function startHold(options: HoldOptions = {}): Hold {
     const clock = options.clock ?? REAL_CLOCK;
     const duration = options.durationMs ?? HOLD_UNDO_MS;
+    const guard = (e: BeforeUnloadEvent) => e.preventDefault();
+    const guarded =
+        typeof window !== "undefined" &&
+        options.commit !== undefined &&
+        options.onLeave !== "drop";
+    if (guarded) window.addEventListener("beforeunload", guard);
     let state: HoldState = { status: "held", until: clock.now() + duration };
     let timer: unknown = clock.setTimeout(() => {
         timer = null;
@@ -126,6 +135,9 @@ export function startHold(options: HoldOptions = {}): Hold {
 
     function set(next: HoldState) {
         state = next;
+        if (guarded && next.status !== "held" && next.status !== "committing") {
+            window.removeEventListener("beforeunload", guard);
+        }
         options.onChange?.(next);
     }
 

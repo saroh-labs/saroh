@@ -30,7 +30,7 @@
  * address (the test release bar) is untouched.
  */
 
-import type { LookId, LookMotion } from "@saroh/block-contract";
+import type { LookId, LookMotion, SiteLookId } from "@saroh/block-contract";
 import { LOOKS } from "@saroh/block-contract";
 
 /** A value read from the variables a publication carries. */
@@ -69,7 +69,7 @@ const NEIGHBOUR_SPACE = 0.5;
 export function craftRules(
     at: string,
     variables: Variables,
-    look?: LookId,
+    look?: SiteLookId,
 ): string {
     const scope = `${at} :is([data-site-section], [data-site-header], [data-site-footer], [data-site-page])`;
     const base = `:where(${scope})`;
@@ -77,7 +77,7 @@ export function craftRules(
     return [
         tokens(at),
         typography(at, base, variables),
-        rhythm(at, look),
+        rhythm(at, look && LOOKS[look].frame),
         states(at, moves ? `${moves.base}ms` : "150ms"),
         moves ? lookMotion(at, moves) : motion(at),
     ].join("");

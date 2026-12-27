@@ -33,6 +33,13 @@ function source(relative: string): string {
 
 /** Controllers gated wholesale, and the module each one belongs to. */
 const CLASS_LEVEL: Record<string, string> = {
+    // DEC-313: Bookings › Check-in and Today.
+    "check-in/check-in.controller.ts": "APPOINTMENTS",
+    // DEC-315: Bookings › Batches; the site's batch read and a member's
+    // join answer as the booking page does when Appointments is off.
+    "batches/batches.controller.ts": "APPOINTMENTS",
+    // DEC-316: Website › Member account.
+    "member-account/member-account.controller.ts": "WEBSITE",
     "leads/leads.controller.ts": "CRM",
     "contacts/contacts.controller.ts": "CRM",
     "pipelines/pipelines.controller.ts": "CRM",
@@ -100,6 +107,22 @@ const CLASS_LEVEL: Record<string, string> = {
     // U23: who waits for a product to be back, for the workspace.
     "stock/stock-watches.controller.ts": "COMMERCE",
     "imports/imports.controller.ts": "COMMERCE",
+    // Messages › Templates (WA3, DEC-306): reads and writes, all on MESSAGES.
+    "messages/templates/templates.controller.ts": "MESSAGES",
+    // DEC-306 U2: Channels and connecting WhatsApp.
+    "messages/whatsapp/connect.controller.ts": "MESSAGES",
+    // Messages › Settings (DEC-306): quick replies, team settings, opt-in.
+    "messages/settings/messages-settings.controller.ts": "MESSAGES",
+    // Messages › Inbox (DEC-306, U5): conversations, replies, notes, files.
+    "messages/inbox/inbox.controller.ts": "MESSAGES",
+    // Messages › Automatic messages (DEC-306, U7).
+    "messages/automatic/automatic.controller.ts": "MESSAGES",
+    // Messages › Broadcasts and Costs (DEC-306, U6).
+    "messages/broadcasts/broadcasts.controller.ts": "MESSAGES",
+    // "Who is this?" (WA17, DEC-306): link a chat to a customer.
+    "messages/inbox/conversation-link.controller.ts": "MESSAGES",
+    // WA13 (U12): Website chat's settings.
+    "messages/webchat/webchat.controller.ts": "MESSAGES",
 };
 
 /**
@@ -111,12 +134,17 @@ const METHOD_LEVEL: Record<string, string> = {
     // DEC-070: invoicing needs no module; only the pay link is Payments'.
     "invoices/invoices.controller.ts": "PAYMENTS",
     "communications/communications.controller.ts": "COMMUNICATIONS",
+    // Emails (DEC-303): what is sent stays readable with the module off;
+    // every edit, publish and test send is gated.
+    "communications/customer-emails/customer-emails.controller.ts": "EMAILS",
     // #117: history reads stay open when the module is off; every write and
     // operational route is gated. `history-reads.gate.spec.ts` pins which.
     "orders/orders.controller.ts": "COMMERCE",
     "orders/organization-orders.controller.ts": "COMMERCE",
     "customers/customers.controller.ts": "COMMERCE",
     "bookings/bookings.controller.ts": "APPOINTMENTS",
+    // Bookings › Reminders (DEC-314).
+    "bookings/reminder-settings.controller.ts": "APPOINTMENTS",
     // #117 (owner, 9 Oct): plans, subscriptions, packs and courses keep their
     // history readable too, and cancelling a subscription or an enrolment is
     // wind-down, allowed with the module off.
@@ -130,6 +158,8 @@ const METHOD_LEVEL: Record<string, string> = {
     "public-api/catalogue.v1.controller.ts": "COMMERCE",
     "public-api/bookings.v1.controller.ts": "APPOINTMENTS",
     "public-api/orders.v1.controller.ts": "COMMERCE",
+    // DEC-306 U11: sending is gated; reading a message back is history.
+    "public-api/messages.v1.controller.ts": "MESSAGES",
 };
 
 /**
@@ -174,6 +204,9 @@ const NEVER: Record<string, string> = {
     // customer removal, which is no module's.
     "customer-workspace/data-requests.controller.ts":
         "a customer's data removal request: the law's, whichever modules are on",
+    // WA14: a customer's messages on every channel and their consents.
+    "customer-workspace/customer-messages.controller.ts":
+        "a customer's message history and consents, whichever modules are on",
     "contacts/contact-search.controller.ts":
         "the customer picker in New booking and New order (B13) works whichever of CRM, Appointments and Commerce is on",
     // #1047: a person's own Google connection. The service asks the
@@ -288,6 +321,10 @@ const NEVER: Record<string, string> = {
         "a signed-in customer asking to remove their own data — no module may hide it",
     // U18 (#1149): a waitlist offer's claim link, read with no session;
     // Appointments off reads as "This spot has gone".
+    // DEC-314: a reminder's Move and Cancel link, read with no session;
+    // the account's own rules decide what it may change.
+    "site-accounts/booking-link.controller.ts":
+        "a reminder's link for one booking on a published site — the account's booking rules decide",
     "site-accounts/waitlist-claim.controller.ts":
         "a waitlist offer's claim link on a published site — Appointments checked by the read",
     "site-accounts/account-waitlist.controller.ts":
@@ -335,6 +372,10 @@ const NEVER: Record<string, string> = {
     // A13: the customer's message thread. Every business can be written
     // to; it ships dark with the account area (SITE_ACCOUNT_AREA), not with
     // a module, on both sides.
+    // DEC-313: a member's scan on the business's site; the service says
+    // "off" when the business has no way to scan turned on.
+    "check-in/public-check-in.controller.ts":
+        "a member's own scan of the desk poster — the business's check-in settings say off, not a module",
     "site-accounts/account-messages.controller.ts":
         "a signed-in customer's own thread with the business — dark with the account area, not a module",
     "customer-workspace/threads.controller.ts":
@@ -352,6 +393,11 @@ const NEVER: Record<string, string> = {
     // a share picture, so it shows on every site; an ended offer is a 404.
     "share-posts/public-site-offer.controller.ts":
         "a published site's Offer card in a post — an ended or another business's offer is a 404",
+    // WA13 (U12): the chat button on a published site. Never gated: a
+    // visitor has no session; the service answers 404 unless Messages is on
+    // and the chat switched on.
+    "messages/webchat/public-webchat.controller.ts":
+        "a published site's chat button — Messages and the chat checked by the service",
     // U23: "Tell me when it's back" and its stop page on a published site.
     "stock/stock-watch.controller.ts":
         "a published site's back-in-stock sign-up and stop page — Commerce checked by the service",
@@ -381,6 +427,10 @@ const NEVER: Record<string, string> = {
     "account-phone/account-phone.controller.ts":
         "signing in to Saroh and a person's own phone, before or across any business",
     "webhooks/webhooks.controller.ts": "provider webhook inbox",
+    // A business's own Resend reports bounces and complaints whatever its
+    // modules; a customer's stop link (DEC-305) works with Emails off too.
+    "communications/email-events.controller.ts": "provider webhook inbox",
+    "communications/email-stops.controller.ts": "a customer's email opt-out",
     "messaging/msg91-webhook.controller.ts":
         "Saroh's own MSG91 delivery reports, across businesses",
     "messaging/meta-webhook.controller.ts":

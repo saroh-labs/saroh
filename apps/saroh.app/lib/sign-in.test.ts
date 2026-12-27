@@ -95,6 +95,22 @@ describe("sessionAnswer", () => {
             token: "tok",
             expiresAt: new Date("2026-10-27T10:00:00.000Z"),
         });
+        // A sign-in that linked them to a customer the business had
+        // (DEC-319) says so; anything strange says nothing.
+        expect(
+            sessionAnswer(201, {
+                token: "tok",
+                expiresAt: "2026-10-27T10:00:00.000Z",
+                found: "membership",
+            }),
+        ).toEqual(expect.objectContaining({ ok: true, found: "membership" }));
+        expect(
+            sessionAnswer(201, {
+                token: "tok",
+                expiresAt: "2026-10-27T10:00:00.000Z",
+                found: "everything",
+            }),
+        ).not.toHaveProperty("found");
         expect(sessionAnswer(201, { token: "tok" })).toEqual({
             ok: false,
             reason: "error",

@@ -245,7 +245,7 @@ describe("with no email provider", () => {
         const notes = s.sheet()?.querySelectorAll('[role="note"]') ?? [];
         expect(notes).toHaveLength(1);
         expect(notes[0]?.textContent).toBe(
-            "None of these go out until your email is connected. What you choose here still saves.",
+            "None of these go out until your email is connected. Booking emails and reminders too. What you choose here still saves.",
         );
         // Said once: not again on the enquiry reply's row.
         expect(s.sheet()?.textContent).not.toContain(

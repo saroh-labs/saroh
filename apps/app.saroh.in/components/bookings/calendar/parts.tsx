@@ -53,6 +53,7 @@ export function BookingsLocked({
 export const STATE_TONE: Record<DiaryState, StatusTone> = {
     booked: "active",
     pending: "active",
+    requested: "warning",
     in: "success",
     noshow: "error",
     cancelled: "neutral",

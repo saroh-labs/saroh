@@ -131,7 +131,7 @@ function startingAnswers(
         yourName: "",
         address: "",
         country: PROFILE.businessCountry === "india-only" ? "IN" : "",
-        goal: defaultGoal("BUSINESS"),
+        goal: defaultGoal("BUSINESS", galleryTrade),
         managerCode: "",
         ...NO_BILLING,
         ...draft?.values,
@@ -383,7 +383,12 @@ function SetupSteps({
                                                 if (!goalPicked.current) {
                                                     form.setValue(
                                                         "goal",
-                                                        defaultGoal(next),
+                                                        defaultGoal(
+                                                            next,
+                                                            form.getValues(
+                                                                "trade",
+                                                            ),
+                                                        ),
                                                     );
                                                 }
                                             }}
@@ -410,7 +415,23 @@ function SetupSteps({
                                             }) => (
                                                 <SetupTradeChoice
                                                     value={field.value}
-                                                    onChange={field.onChange}
+                                                    onChange={(next) => {
+                                                        field.onChange(next);
+                                                        // A gym starts on
+                                                        // Bookings until a
+                                                        // goal is picked.
+                                                        if (
+                                                            !goalPicked.current
+                                                        ) {
+                                                            form.setValue(
+                                                                "goal",
+                                                                defaultGoal(
+                                                                    kind,
+                                                                    next,
+                                                                ),
+                                                            );
+                                                        }
+                                                    }}
                                                     other={other.value ?? ""}
                                                     onOtherChange={
                                                         other.onChange

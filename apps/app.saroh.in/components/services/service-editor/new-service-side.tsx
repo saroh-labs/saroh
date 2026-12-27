@@ -18,6 +18,7 @@ import {
 } from "@/lib/services/form";
 import type { DetailRow, PanelKey } from "@/lib/services/panels";
 
+import { ApproveSwitch } from "./approve-switch";
 import { DESK, DetailsList, PHONE } from "./service-rows";
 import { WhoCanBookCard } from "./who-can-book";
 
@@ -37,6 +38,7 @@ export function NewServiceSide({
     setMoreOpen,
     bookers,
     onBookers,
+    onApprove,
     rows,
     panelProblem,
     openPanel,
@@ -50,6 +52,8 @@ export function NewServiceSide({
     setMoreOpen: (open: boolean) => void;
     bookers: Bookers;
     onBookers: (next: Bookers) => void;
+    /** "I approve each booking" flipped (DEC-307), saved with the service. */
+    onApprove: (next: boolean) => void;
     rows: readonly DetailRow[];
     panelProblem: (panel: PanelKey) => string | null;
     openPanel: (panel: PanelKey) => void;
@@ -131,6 +135,11 @@ export function NewServiceSide({
                     freeTime={
                         names.length ? freeTimeOf(draft.kind, names) : null
                     }
+                />
+                <ApproveSwitch
+                    approves={draft.approveEachBooking}
+                    disabled={false}
+                    onChange={onApprove}
                 />
                 <section
                     aria-labelledby="more-details"

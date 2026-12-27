@@ -9,8 +9,8 @@ jest.mock("./membership-notices", () => ({
 
 import { BadRequestException } from "@nestjs/common";
 
+import { pausedDays } from "./paid-up-to";
 import {
-    pausedDays,
     pausedEventData,
     pauseEnd,
     pauseHasEnded,

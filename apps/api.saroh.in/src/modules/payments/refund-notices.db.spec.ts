@@ -364,7 +364,7 @@ describe("refunds told (U12, real database)", () => {
         expect(emails[0].toAddress).toBe(`u12-buyer-${tag}@example.com`);
         expect(emails[0].subject).toBe("Your refund from Rye & Co.");
         expect(emails[0].body).toContain(
-            `₹480 for your order ${order.number} is on its way back to how you paid. It usually takes 5–7 working days.`,
+            `₹480 for your order ${order.number} is on its way back to how you paid. It usually takes 5 to 7 working days.`,
         );
         // The team hears nothing: money went back.
         expect(await jobsAbout(TEAM_ALERT_TYPE, refund.id)).toHaveLength(0);

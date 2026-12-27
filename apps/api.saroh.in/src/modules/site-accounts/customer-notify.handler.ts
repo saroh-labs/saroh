@@ -2,12 +2,14 @@ import { Injectable, Logger } from "@nestjs/common";
 import type { Job, Prisma } from "@saroh/database";
 import { prisma, runInOrgContext } from "@saroh/database";
 
+import { noticeChannel } from "../bookings/reminder-settings";
 import { CommunicationsService } from "../communications/communications.service";
 import { contactNoticeAddress } from "../communications/contact-address";
 import { emailRoute } from "../communications/email-route";
 import { noticeOn } from "../communications/notice-settings";
 import { isNoticeTemplate } from "../communications/transactional";
 import { resolveContact } from "../customer-workspace/resolve-contact";
+import { queueWhatsAppNotice } from "../messages/automatic/whatsapp-notice";
 import type { CustomerNotifyPayload } from "./customer-notify-queue";
 import { CUSTOMER_NOTIFY_TYPE } from "./customer-notify-queue";
 import { noticeLink } from "./notice-link";
@@ -16,6 +18,7 @@ import type { NoticeVars } from "./notices";
 import {
     loadNotice,
     noticeDefinition,
+    noticeSetting,
     secretLinkLead,
     withLink,
 } from "./notices";
@@ -78,7 +81,10 @@ const NOTHING: NoticeOutcome = {
  *     so the path's "connect an email provider" 409 can never roll this
  *     transaction back.
  *
- * Nothing goes by SMS or WhatsApp: there is no verified phone this round.
+ *  5. WhatsApp too, when the business turned it on for this kind in
+ *     Automatic messages (`messages/automatic/whatsapp-notice.ts`): an
+ *     approved template, the contact's phone and their WhatsApp consent.
+ *     The email above is untouched by it.
  */
 @Injectable()
 export class CustomerNotifyService {
@@ -92,9 +98,10 @@ export class CustomerNotifyService {
         now: Date,
     ): Promise<NoticeOutcome> {
         const definition = noticeDefinition(payload.kind);
+        const setting = noticeSetting(payload.kind);
         if (
-            definition.setting !== null &&
-            !(await noticeOn(tx, organizationId, definition.setting))
+            setting !== null &&
+            !(await noticeOn(tx, organizationId, setting))
         ) {
             return NOTHING;
         }
@@ -188,8 +195,37 @@ export class CustomerNotifyService {
             threadMessageId = message.id;
         }
 
+        // WhatsApp beside the email (WA5, U7): only where the business
+        // turned it on for this kind and the customer said yes to it.
+        // How it goes is the business's choice for the reminders and
+        // membership ending (DEC-314): email, WhatsApp or both. WhatsApp
+        // alone still emails when the WhatsApp copy can't go.
+        const how = await noticeChannel(tx, organizationId, payload.kind);
+        const whatsapp = !how.whatsapp
+            ? null
+            : await queueWhatsAppNotice(tx, {
+                  organizationId,
+                  kind: payload.kind,
+                  eventKey: payload.eventKey,
+                  contactId: contact.id,
+                  names: definition.names(subject.vars),
+                  sentence: definition.sentence(subject.vars),
+                  vars: subject.vars,
+                  link: () =>
+                      noticeLink(tx, organizationId, {
+                          kind: payload.kind,
+                          contactId: contact.id,
+                          orderId: subject.orderId,
+                          bookingId: subject.bookingId,
+                          serviceId: subject.serviceId,
+                      }),
+                  now,
+              });
+
         let messageId: string | null = null;
-        if (address !== null && provider !== null) {
+        const emailToo =
+            how.email || !(whatsapp !== null && "queued" in whatsapp);
+        if (address !== null && provider !== null && emailToo) {
             // The email carries the way back to the order or the booking
             // on the business's own site; the thread's sentence doesn't
             // need one, since it is read there.
@@ -213,6 +249,10 @@ export class CustomerNotifyService {
                     provider,
                     recipient: { kind: "CONTACT", contactId: contact.id },
                     createdByUserId: null,
+                    ...(definition.stopKind
+                        ? { stopKind: definition.stopKind }
+                        : {}),
+                    ...(how.stopLink ? {} : { stopLink: false }),
                     ...(secret && secretLinkLead(notice) !== null
                         ? {
                               secretLink: () =>

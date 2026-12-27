@@ -1,3 +1,4 @@
+import { button, para, heading as sarohHeading } from "./saroh-email-body";
 /**
  * The welcome email (UX audit, 10 Oct): one email when a business is
  * created, to the person who created it. Before it, nothing was sent after
@@ -27,15 +28,6 @@ export interface WelcomeMail {
     openUrl: string;
     /** Its web address, `‹address›.saroh.app`, for the website's line. */
     address?: string | null;
-}
-
-function esc(value: string): string {
-    return value
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
 }
 
 /** One line, and not a long one: a name is tenant text. */
@@ -72,16 +64,16 @@ export function welcomeEmail(mail: WelcomeMail): {
     subject: string;
     html: string;
     cta: string;
+    reason: string;
 } {
     const name = oneLine(mail.businessName);
     const subject = welcomeSubject(name);
     const cta = `Open ${name}`;
-    const href = esc(mail.openUrl);
-    const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-  <h2>${esc(subject)}</h2>
-  <p>${esc(welcomeNextStep(mail))}</p>
-  <p><a href="${href}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;text-decoration:none;border-radius:6px">${esc(cta)}</a></p>
-  <p style="color:#666;font-size:12px">You are getting this because you set up ${esc(name)} on Saroh with this email address. Sign in with a code sent here, at any time.</p>
-</div>`;
-    return { subject, html, cta };
+    const html = [
+        sarohHeading(subject),
+        para(welcomeNextStep(mail)),
+        button(cta, mail.openUrl),
+    ].join("\n");
+    const reason = `You're getting this because you set up ${name} on Saroh with this email address. Sign in with a code sent here, at any time.`;
+    return { subject, html, cta, reason };
 }

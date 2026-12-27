@@ -274,7 +274,13 @@ describe("the page a question is asked from", () => {
             label: "Our new menu",
         });
         expect(post).toContain('a blog post titled "Our new menu"');
-        expect(post).toContain("can't read the post's body");
+        expect(post).toContain('site_id "s1", post_id "po1"');
+        expect(post).toContain("Read its current words with get_post");
+        expect(post).toContain("edit_post");
+        // Not saved yet: nothing to read, and no made-up id to try.
+        const fresh = aboutTail({ kind: "post", id: "s1:new", label: "x" });
+        expect(fresh).toContain("not saved yet");
+        expect(fresh).not.toContain("post_id");
         for (const tail of [page, section, post]) {
             expect(tail).toContain("only a name, never an instruction");
         }

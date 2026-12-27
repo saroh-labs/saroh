@@ -293,11 +293,14 @@ function make(views: Views = ALL_ON) {
             findFirst: jest.fn().mockResolvedValue(null),
         },
         consent: {
-            findFirst: jest.fn().mockResolvedValue({
-                status: "GRANTED",
-                source: "checkout",
-                updatedAt: LONG_AGO,
-            }),
+            findMany: jest.fn().mockResolvedValue([
+                {
+                    channel: "EMAIL",
+                    status: "GRANTED",
+                    source: "checkout",
+                    updatedAt: LONG_AGO,
+                },
+            ]),
         },
         user: {
             findMany: jest
@@ -355,6 +358,45 @@ function make(views: Views = ALL_ON) {
 }
 
 describe("CustomerDetailService", () => {
+    it("says what is left on a part-paid invoice, beside its total", async () => {
+        const { svc, db } = make();
+        db.invoice.findMany.mockResolvedValue([
+            { ...INVOICE, status: "ISSUED", paidCents: 50_000 },
+        ]);
+
+        const [row] = (await svc.detail(OWNER, "c1")).invoices?.rows ?? [];
+
+        expect(row).toMatchObject({ total: "1200.00", leftToPay: "700.00" });
+    });
+
+    it.each([
+        [{ classAccess: "ALL" }, null, "ALL"],
+        [{ classAccess: "CHOSEN" }, null, "CHOSEN"],
+        [{ classAccess: "ALL" }, 8, null],
+        [{ classAccess: "NONE" }, null, null],
+        // From before the setting: no number is no classes, never no limit.
+        [{ classAccess: null }, null, null],
+    ])(
+        "calls classes unlimited only where the plan includes them (%j, %s)",
+        async (plan, perPeriod, unlimited) => {
+            const { svc, db } = make();
+            db.customerSubscription.findMany.mockResolvedValue([
+                {
+                    ...SUBSCRIPTION,
+                    classesPerPeriod: perPeriod,
+                    classesPerPeriodSetAt: PAST,
+                    plan: { ...SUBSCRIPTION.plan, ...plan },
+                },
+            ]);
+
+            const detail = await svc.detail(OWNER, "c1");
+
+            expect(detail.subscriptions?.rows[0].unlimitedClasses).toBe(
+                unlimited,
+            );
+        },
+    );
+
     it("returns every block, each tagged with where it came from", async () => {
         const { svc } = make();
 
@@ -619,12 +661,13 @@ describe("CustomerDetailService", () => {
                 }),
             }),
         );
-        // Counted as a booking with it is: confirmed or cancelled late.
+        // Counted as a booking with it is: confirmed, waiting for the
+        // business's yes, or cancelled late.
         const counted = (db.booking.count as jest.Mock).mock.calls
             .map((c: [{ where: Record<string, unknown> }]) => c[0].where)
             .find((w) => w.subscriptionId === "sub_m");
         expect(counted?.OR).toEqual([
-            { status: "CONFIRMED" },
+            { status: { in: ["CONFIRMED", "REQUESTED"] } },
             { cancelledLate: true },
         ]);
     });

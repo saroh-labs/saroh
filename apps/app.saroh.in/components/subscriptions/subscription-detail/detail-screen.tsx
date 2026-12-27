@@ -31,6 +31,7 @@ import {
     headline,
     initials,
     keepsLine,
+    lastPaidDay,
     listTab,
     olderPrice,
     paysBy,
@@ -152,7 +153,7 @@ export function SubscriptionDetail({
         window.history.replaceState(null, "", url.pathname + url.search);
     }, []);
 
-    const periodEndText = formatDate(sub.currentPeriodEnd, tz, { now });
+    const periodEndText = formatDate(lastPaidDay(sub), tz, { now });
     const nextText = sub.nextRenewalAt
         ? formatDate(sub.nextRenewalAt, tz, { now })
         : null;
@@ -162,6 +163,10 @@ export function SubscriptionDetail({
     // while a charge is under way.
     const retry = retryOffer(sub, canPayLink);
     const charging = chargingText(sub, now);
+    // Unpaid or paused, and set to end: the end can still be taken back.
+    const keepGoing: Action[] = sub.endsAt
+        ? [{ label: "Keep it going", kind: "plain", go: keep }]
+        : [];
     const actions: Action[] = !canWrite
         ? []
         : tab === "failed"
@@ -197,6 +202,7 @@ export function SubscriptionDetail({
                           },
                       ]
                     : []),
+                ...keepGoing,
                 {
                     label: "Cancel",
                     kind: "danger",
@@ -226,6 +232,7 @@ export function SubscriptionDetail({
             : tab === "paused"
               ? [
                     { label: "Resume now", kind: "primary", go: resume },
+                    ...keepGoing,
                     {
                         label: "Cancel",
                         kind: "danger",
@@ -483,6 +490,12 @@ export function SubscriptionDetail({
                     canWaitForPeriodEnd:
                         sub.status === "ACTIVE" && tab !== "failed",
                     periodEndText,
+                    nextPeriodPaid: lastPaidDay(sub) !== sub.currentPeriodEnd,
+                    paidUpToText:
+                        sub.latestInvoice?.status === "PAID" &&
+                        new Date(lastPaidDay(sub)) > now
+                            ? periodEndText
+                            : null,
                     unpaid,
                     failed: tab === "failed",
                 }}

@@ -194,17 +194,20 @@ test("at desk the topics stay in view while the article scrolls, and scroll insi
     await page.goto(`${WEB}${ARTICLE}`);
     const nav = page.getByRole("navigation", { name: "Help topics" });
     await page.mouse.wheel(0, 2400);
-    await expect
-        .poll(async () => (await nav.boundingBox())?.y ?? -1)
-        .toBeGreaterThanOrEqual(0);
     // It sticks just under the fixed site header, not behind it.
     const header = await page
         .getByRole("navigation", { name: "Main" })
         .boundingBox();
     const headerBottom = (header?.y ?? 0) + (header?.height ?? 0);
-    const navTop = (await nav.boundingBox())?.y ?? -1;
-    expect(navTop).toBeGreaterThanOrEqual(headerBottom);
-    expect(navTop).toBeLessThanOrEqual(headerBottom + 30);
+    // Once the scroll has landed: the wheel returns before the page moves.
+    await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(300);
+    await expect(async () => {
+        const navTop = (await nav.boundingBox())?.y ?? -1;
+        expect(navTop).toBeGreaterThanOrEqual(headerBottom);
+        expect(navTop).toBeLessThanOrEqual(headerBottom + 30);
+    }).toPass({ timeout: 10_000 });
 
     // A window shorter than the list: the nav scrolls on its own.
     await page.setViewportSize({ width: 1280, height: 320 });

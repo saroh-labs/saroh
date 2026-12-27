@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { SignedInCustomer } from "../account/api";
+import { CheckoutStopped, ConfirmingPayment } from "../account/checkout-states";
 import { accountMoney } from "../account/model";
 import { Sheet, sheetAltButton, sheetButton } from "../account/sheet";
 import { destructiveAlertClasses } from "../alert";
@@ -16,17 +17,19 @@ import {
     TO_PAYMENT_PAGE_WORDS,
 } from "../booking-flow/hosted-checkout";
 import { PayOption } from "../booking-flow/pay-option";
-import type { GstOnPrice } from "../lib/gst-price";
 import { gstUnderWords, payPriceWords } from "../lib/gst-price";
+import type { JoinablePlan } from "../lib/plans-read";
 import { cn } from "../lib/utils";
 import type { JoinApi, JoinResult, PlanJoinStarted } from "./api";
 import { joinedMessage, priceKey, PRICES_OFFLINE } from "./api";
 import { planEvery, planPeriod } from "./plan-words";
 
+export type { JoinablePlan };
+
 /**
  * Join a plan from the site (round-2 G20; Saroh Customer Site design, the
  * join sheet): the plan's name and what it is, how often and how much,
- * "Starts · Today", and "Start ‹Plan› · ₹2,500".
+ * "Starts · Today", and "Pay ₹2,500 and start".
  *
  * Joining opens the business's own provider window on a payment the server
  * priced: the first period, paid now. Saroh never names or limits the ways
@@ -39,7 +42,8 @@ import { planEvery, planPeriod } from "./plan-words";
  *
  * **Autopay (D12).** When the business's provider takes autopay
  * (`autopayMethods`), the design's "Pay with" choice comes first: "Pay ₹X
- * and turn on autopay" (the default) or "Pay for this month only", and how
+ * and turn on autopay" (the default) or "Pay each month yourself" (the plan
+ * still renews, with an invoice to pay each month), and how
  * autopay pays — every method the provider offers, by its plain name. UPI
  * and card: one window pays the first period and authorises, and the
  * customer lands on the page on the business's site that says how autopay
@@ -56,21 +60,6 @@ import { planEvery, planPeriod } from "./plan-words";
 export const JOIN_POLL_MS = 2_000;
 export const JOIN_POLL_TRIES = 30;
 
-/** The plan the sheet joins, as the Plans block lists it. */
-export interface JoinablePlan {
-    id: string;
-    name: string;
-    description: string | null;
-    price: string;
-    currency: string;
-    interval: string;
-    /**
-     * The GST in or on the price, and the amount to pay; null or absent:
-     * nothing is said about GST. Narrowed where it is read.
-     */
-    gst?: GstOnPrice | null;
-}
-
 type Phase =
     | { kind: "ready" }
     | {
@@ -81,7 +70,7 @@ type Phase =
     | { kind: "confirming"; started: PlanJoinStarted; tries: number }
     /** Joined; now authorising eMandate autopay (D12). */
     | { kind: "authorising" }
-    | { kind: "closed" };
+    | { kind: "closed" | "owed-back" };
 
 export interface JoinSheetProps {
     /** The plan to join; null keeps the sheet closed. */
@@ -306,8 +295,10 @@ function Join({
                             return;
                         }
                         setPhase(
-                            result?.ok && result.data.state === "closed"
-                                ? { kind: "closed" }
+                            result?.ok &&
+                                (result.data.state === "closed" ||
+                                    result.data.state === "owed-back")
+                                ? { kind: result.data.state }
                                 : {
                                       kind: "confirming",
                                       started,
@@ -359,52 +350,37 @@ function Join({
     if (phase.kind === "confirming") {
         const late = phase.tries >= JOIN_POLL_TRIES;
         return (
-            <div className="mt-3">
-                <p
-                    role="status"
-                    className="text-site-fg text-[15px] font-semibold"
-                >
-                    Confirming your payment
-                </p>
-                <p className="text-site-body mt-1 text-sm leading-normal">
-                    {late
-                        ? "This is taking longer than usual. You can close this. Your plan shows in your account as soon as the payment is confirmed."
-                        : "Hold on a moment while we confirm it with the payment provider."}
-                </p>
-                <p className="text-site-muted mt-3 text-sm">
-                    {plan.name} · {money}
-                </p>
-                {late ? (
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className={sheetButton(false)}
-                    >
-                        Close
-                    </button>
-                ) : null}
-            </div>
+            <ConfirmingPayment
+                late={late}
+                lateWords="Your plan shows in your account as soon as the payment is confirmed."
+                paying={`${plan.name} · ${money}`}
+                onClose={onClose}
+            />
+        );
+    }
+
+    if (phase.kind === "owed-back") {
+        return (
+            <CheckoutStopped action="Close" onAction={onClose}>
+                We got your payment, but you couldn&apos;t be added to{" "}
+                {plan.name}. {businessName} owes you the money back. Don&apos;t
+                pay again: get in touch with them.
+            </CheckoutStopped>
         );
     }
 
     if (phase.kind === "closed") {
         return (
-            <>
-                <p role="alert" className={cn(destructiveAlertClasses, "mt-3")}>
-                    This payment has closed, so you haven&apos;t joined. Start
-                    again to join.
-                </p>
-                <button
-                    type="button"
-                    onClick={() => {
-                        key.current = priceKey("join");
-                        setPhase({ kind: "ready" });
-                    }}
-                    className={sheetButton(false)}
-                >
-                    Start again
-                </button>
-            </>
+            <CheckoutStopped
+                action="Start again"
+                onAction={() => {
+                    key.current = priceKey("join");
+                    setPhase({ kind: "ready" });
+                }}
+            >
+                This payment has closed, so you haven&apos;t joined. Start again
+                to join.
+            </CheckoutStopped>
         );
     }
 
@@ -432,7 +408,7 @@ function Join({
             ? `Pay ${money}, then set up autopay`
             : chosen
               ? `Pay ${money} and turn on autopay`
-              : `Start ${plan.name} · ${money}`;
+              : `Pay ${money} and start`;
 
     return (
         <>
@@ -476,8 +452,8 @@ function Join({
                         />
                         <PayOption
                             on={!autopayOn}
-                            label={`Pay for this ${period} only`}
-                            sub={`You pay for each ${period} as it starts.`}
+                            label={`Pay each ${period} yourself`}
+                            sub={`${money} now, then a new invoice each ${period}. Cancel any time from your account.`}
                             onPick={() => setAutopayOn(false)}
                         />
                     </div>

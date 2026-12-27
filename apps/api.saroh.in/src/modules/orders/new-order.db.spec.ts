@@ -41,6 +41,10 @@ import { ProductsService } from "../products/products.service";
 import { SearchService } from "../search/search.service";
 import { StoresService } from "../stores/stores.service";
 import type { CreateOrderDto } from "./dto";
+import {
+    ORDER_ALREADY_LINKED,
+    OrderCustomerLinkService,
+} from "./order-customer-link.service";
 import { OrderKitchenService } from "./order-kitchen.service";
 import { listOrderRows } from "./order-list";
 import { ORDER_TAKEN_NOTE, OrdersService } from "./orders.service";
@@ -255,10 +259,13 @@ describe("a walk-in (B13)", () => {
         ).toBe(contacts);
     });
 
-    it("refuses a walk-in with no name", async () => {
-        await expect(place({ walkIn: { name: "   " } })).rejects.toBeInstanceOf(
-            BadRequestException,
-        );
+    it("takes No one, walk-in: no name, no customer (DEC-316)", async () => {
+        const order = await place({ walkIn: { name: "   " } });
+        const row = await prisma.order.findUniqueOrThrow({
+            where: { id: order.id },
+            select: { customerId: true, walkInName: true },
+        });
+        expect(row).toEqual({ customerId: null, walkInName: null });
     });
 
     it("refuses cash short of the total, and makes no order", async () => {
@@ -539,6 +546,51 @@ describe("a walk-in who gives a phone is a customer (B13b)", () => {
             select: { contactId: true, reason: true, linkedByUserId: true },
         });
 
+    it("says the link matched on the phone (DEC-316)", async () => {
+        const contact = await prisma.contact.create({
+            data: {
+                organizationId: orgId,
+                email: `dec316-one-${tag}@example.com`,
+                firstName: "Kavya",
+                phone: "+919800000101",
+            },
+        });
+        const order = await place({
+            walkIn: { name: "Kavya", phone: "98000 00101" },
+        });
+        const { customerId } = await stored(order.id);
+        expect(
+            await prisma.customerIdentityLink.findMany({
+                where: { customerId: customerId! },
+                select: { contactId: true, matchedOn: true },
+            }),
+        ).toEqual([{ contactId: contact.id, matchedOn: "PHONE" }]);
+    });
+
+    it("leaves the order a walk-in with its phone when several contacts have it (DEC-316)", async () => {
+        for (const n of [1, 2]) {
+            await prisma.contact.create({
+                data: {
+                    organizationId: orgId,
+                    email: `dec316-twin${n}-${tag}@example.com`,
+                    phone: "+919800000102",
+                },
+            });
+        }
+        const customers = await customersHere();
+        const contacts = await contactsHere();
+        const order = await place({
+            walkIn: { name: "Twin", phone: "+91 98000 00102" },
+        });
+        expect(await stored(order.id)).toMatchObject({
+            customerId: null,
+            walkInName: "Twin",
+            walkInPhone: "+91 98000 00102",
+        });
+        expect(await customersHere()).toBe(customers);
+        expect(await contactsHere()).toBe(contacts);
+    });
+
     it("matches the business's contact by phone, +91 or not, spaces or not", async () => {
         const contact = await prisma.contact.create({
             data: {
@@ -778,5 +830,109 @@ describe("a walk-in who gives a phone is a customer (B13b)", () => {
         );
         const offered = await reviews.invitableOrders(orgId);
         expect(offered.map((o) => o.id)).not.toContain(made.id);
+    });
+});
+
+describe("Link to a customer (DEC-316)", () => {
+    const links = new OrderCustomerLinkService();
+    const member = (): OrganizationContext => ({
+        organizationId: orgId,
+        userId: memberId,
+        role: "MEMBER",
+    });
+    const person = (n: string, phone: string | null = null) =>
+        prisma.contact.create({
+            data: {
+                organizationId: orgId,
+                email: `link-${n}-${tag}@example.com`,
+                firstName: "Rhea",
+                lastName: n,
+                phone,
+            },
+        });
+
+    it("links a walk-in to the person picked, MANUAL with who did it, and audits it", async () => {
+        const rhea = await person("one");
+        const order = await place({ walkIn: { name: "Rhea" } });
+
+        await expect(links.link(owner, order.id, rhea.id)).resolves.toEqual({
+            contactId: rhea.id,
+        });
+        const { customerId } = await stored(order.id);
+        expect(customerId).not.toBeNull();
+        expect(
+            await prisma.customerIdentityLink.findMany({
+                where: { customerId: customerId! },
+                select: {
+                    contactId: true,
+                    reason: true,
+                    linkedByUserId: true,
+                    matchedOn: true,
+                },
+            }),
+        ).toEqual([
+            {
+                contactId: rhea.id,
+                reason: "MANUAL",
+                linkedByUserId: ownerId,
+                matchedOn: null,
+            },
+        ]);
+        expect(
+            await prisma.auditEvent.findMany({
+                where: { targetId: order.id, action: "order.customer.linked" },
+                select: { actorUserId: true, organizationId: true },
+            }),
+        ).toEqual([{ actorUserId: ownerId, organizationId: orgId }]);
+        // Linked now: a second link is refused, never moved.
+        const other = await person("two");
+        await expect(links.link(owner, order.id, other.id)).rejects.toThrow(
+            ORDER_ALREADY_LINKED,
+        );
+    });
+
+    it("links an order whose store customer no contact stands for", async () => {
+        const rhea = await person("three", "+919800000103");
+        const order = await place({
+            customer: { email: `link-unheld-${tag}@example.com`, name: "R" },
+        });
+        const { customerId } = await stored(order.id);
+        expect(
+            await prisma.customerIdentityLink.count({
+                where: { customerId: customerId! },
+            }),
+        ).toBe(0);
+
+        await links.link(owner, order.id, rhea.id);
+        expect(
+            await prisma.customerIdentityLink.findMany({
+                where: { customerId: customerId! },
+                select: { contactId: true, reason: true },
+            }),
+        ).toEqual([{ contactId: rhea.id, reason: "MANUAL" }]);
+    });
+
+    it("refuses a Member, who may not change orders, and writes nothing", async () => {
+        const rhea = await person("four");
+        const order = await place({ walkIn: { name: "Rhea" } });
+        await expect(
+            links.link(member(), order.id, rhea.id),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        expect((await stored(order.id)).customerId).toBeNull();
+    });
+
+    it("is a 404 for a contact or an order of another business", async () => {
+        const order = await place({ walkIn: { name: "Rhea" } });
+        await expect(
+            links.link(owner, order.id, "no-such-contact"),
+        ).rejects.toThrow("Customer not found");
+        const rhea = await person("five");
+        await expect(
+            links.link(
+                { ...owner, organizationId: "another-business" },
+                order.id,
+                rhea.id,
+            ),
+        ).rejects.toThrow("Order not found");
     });
 });

@@ -43,6 +43,8 @@ jest.mock("@saroh/database", () => {
         invoiceSequence: { upsert: jest.fn() },
         // The invoice's history (U9 #1140).
         invoiceEvent: { createMany: jest.fn() },
+        // A pack invoice taken back ends its unused classes (DEC-324).
+        packPurchase: { updateMany: jest.fn() },
         // A link made by hand runs on its own transaction (U9 #1140).
         organizationModule: { findFirst: jest.fn().mockResolvedValue(null) },
         // No cheque waits unless a test says so (#5).

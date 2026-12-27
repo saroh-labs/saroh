@@ -1,4 +1,5 @@
-import { defineConfig } from "vitest/config";
+import { fileURLToPath } from "node:url";
+import { configDefaults, defineConfig } from "vitest/config";
 
 /**
  * Component tests for @saroh/site-blocks.
@@ -32,5 +33,16 @@ export default defineConfig({
          * resolved zone with a hardcoded string.
          */
         env: { TZ: "America/New_York" },
+        /*
+         * The template tests read @saroh/templates through its built dist, so
+         * the quick gate's `vitest --changed` never saw a templates source
+         * change reach them and ran none (DEV_LEARNINGS, 22 Dec 2026). A
+         * change under templates' src reruns this whole suite.
+         */
+        forceRerunTriggers: [
+            ...configDefaults.forceRerunTriggers,
+            // Absolute: `**` skips dot folders such as `.claude/worktrees`.
+            fileURLToPath(new URL("../templates/src/**", import.meta.url)),
+        ],
     },
 });

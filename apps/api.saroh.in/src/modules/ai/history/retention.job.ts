@@ -32,7 +32,8 @@ const BATCH = 500;
  * applied) are deleted with their conversation, files and rows; one picked
  * and never sent goes after a day.
  *
- * Its drafts (U5, `AskAiDraft`) go with it: the foreign key cascades.
+ * Its drafts (U5, `AskAiDraft`) go with it: the foreign key cascades;
+ * an AI app's drafts, which have no conversation, go after the same days.
  * Reports about an answer (U8, `AiReport`) keep their own copy and are
  * deleted here 90 days after they were made, whatever their conversation.
  *
@@ -130,12 +131,21 @@ export class AiRetentionJob {
         const reports = await prisma.aiReport.deleteMany({
             where: { createdAt: { lt: before }, ...notHeld },
         });
+        // An AI app's drafts (DEC-308) have no conversation to go with:
+        // they go after the same days.
+        const appDrafts = await prisma.askAiDraft.deleteMany({
+            where: {
+                conversationId: null,
+                createdAt: { lt: before },
+                ...notHeld,
+            },
+        });
         // The images people sent with a question go with the conversation's days.
         const unsent = new Date(now.getTime() - UNSENT_IMAGE_MS);
         const images =
             (await this.media?.deleteUnsentAskAiImagesBefore(unsent, held)) ??
             0;
-        return deleted + reports.count + images;
+        return deleted + reports.count + appDrafts.count + images;
     }
 
     /** Every image the questions still kept in these businesses show (sealed, so read here). */

@@ -3,6 +3,7 @@
 import { IntentLink } from "@saroh/ui/intent-link";
 import { cn } from "@saroh/ui/lib/utils";
 import {
+    BellRing,
     CalendarDays,
     ChevronLeft,
     ChevronRight,
@@ -314,6 +315,20 @@ export function OptionsSheet({
                         <Clock aria-hidden />
                     </span>
                     <span className="flex-1">{hours.label}</span>
+                    <ChevronRight aria-hidden className={CHEVRON} />
+                </IntentLink>
+                {/* Bookings › Reminders (DEC-314). */}
+                <IntentLink
+                    href="/bookings/reminders"
+                    className={LINK_ROW}
+                    onClick={close}
+                >
+                    <span className={ICON}>
+                        <BellRing aria-hidden />
+                    </span>
+                    <span data-ph-unmask="" className="flex-1">
+                        Reminders
+                    </span>
                     <ChevronRight aria-hidden className={CHEVRON} />
                 </IntentLink>
 

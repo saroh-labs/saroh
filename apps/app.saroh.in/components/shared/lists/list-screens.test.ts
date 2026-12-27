@@ -255,8 +255,6 @@ describe("tabs are views; a status filter is a dropdown in the row", () => {
             "Levels, Log and Checks: three views of stock with different columns",
         "components/customers/data-requests/customers-tabs.tsx":
             "Customers, and their requests to remove their data (DEC-172)",
-        "components/customers/detail/header.tsx":
-            "a person's sections: Overview, Orders, Bookings and the rest",
         "components/invoices/share/share-sheet.tsx":
             "Share's ways: WhatsApp, Email, Link and PDF, each its own panel (INVShareA)",
         "components/insights/overview/insights-tabs.tsx":
@@ -274,6 +272,8 @@ describe("tabs are views; a status filter is a dropdown in the row", () => {
             "a section's sheet on a phone: Content, Style, Visibility and Feedback, each its own panel",
         "components/sites/editor/shell/right-column.tsx":
             "the editors' right column: Edit (the inspector) and Ask AI, two panels",
+        "components/emails/editor/email-inspector.tsx":
+            "an email block's inspector: Content and Style, two panels",
         "components/sites/posts/editor/post-inspector.tsx":
             "a post's inspector: Details, Search and sharing, Feedback (U15)",
         "components/sites/header/website-header.tsx":
@@ -286,6 +286,14 @@ describe("tabs are views; a status filter is a dropdown in the row", () => {
             "a plan's sections: Overview, Subscribers, History",
         "components/subscriptions/list/subscriptions-screen.tsx":
             "Subscribers and Plans: who is subscribed, and what is on sale",
+        "components/bookings/booking-tabs.tsx":
+            "Bookings setup's pages: Batches, Reminders and Check-in, each a page of its own (DEC-312)",
+        "components/bookings/batches/batches-frame.tsx":
+            "Batches and Batch settings: the batches, then the rules for all of them (DEC-315)",
+        "components/bookings/batches/batch-sheet.tsx":
+            "a batch's people: Joined, Single classes and Waitlist, each a different list (FD-VG6-3B)",
+        "components/bookings/check-in/check-in-frame.tsx":
+            "Check-in's pages: Settings, and What members see (DEC-313)",
     };
     const drawsTabs = (code: string) => /<TabStrip\b/.test(code);
 
@@ -331,6 +339,10 @@ describe("tabs are views; a status filter is a dropdown in the row", () => {
                 /aria-current=\{[^}]*\}\s*className=\{chipClass\(/.test(code) ||
                 (listScreen(code) &&
                     /<(?:Chip|ChipGroup)\b|chipClass\(/.test(code)),
+            {
+                "components/emails/emails-frame.tsx":
+                    "the Emails area's section pills on a phone (EMV-E phone board): links to its pages, not a filter",
+            },
         );
     });
 

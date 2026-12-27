@@ -51,8 +51,7 @@ function draw(input: { unnamed: boolean; canEdit: boolean }) {
                 sells
                 name={input.unnamed ? "asha@example.com" : "Asha Rao"}
                 initials="A"
-                tag={null}
-                since="Customer since March"
+                badges={[]}
                 email="asha@example.com"
                 phone={null}
                 canEdit={input.canEdit}

@@ -2,6 +2,18 @@
 
 import { writeAsOrg } from "@/lib/api/assert-active-org";
 
+import type { WebchatSettings } from "./channels";
+import type {
+    ConnectWhatsAppInput,
+    ManualWhatsAppInput,
+} from "./channels-service";
+import {
+    deleteWhatsApp,
+    postConnectWhatsApp,
+    postManualWhatsApp,
+    putWebchat,
+} from "./channels-service";
+
 import type { SendMessageInput, SetConsentInput } from "./service";
 import {
     sendMessage as sendMessageApi,
@@ -23,4 +35,32 @@ export async function sendMessage(input: SendMessageInput, orgId: string) {
 
 export async function setConsent(input: SetConsentInput, orgId: string) {
     return writeAsOrg(orgId, () => setConsentApi(input));
+}
+
+/**
+ * Messages › WhatsApp (DEC-306, U2): connecting the business's own number
+ * with what Embedded Signup gave the browser, the developer's pasted
+ * details, and disconnecting. The API asks `comms:manage`.
+ */
+export async function connectWhatsApp(
+    input: ConnectWhatsAppInput,
+    orgId: string,
+) {
+    return writeAsOrg(orgId, () => postConnectWhatsApp(input));
+}
+
+export async function connectWhatsAppManually(
+    input: ManualWhatsAppInput,
+    orgId: string,
+) {
+    return writeAsOrg(orgId, () => postManualWhatsApp(input));
+}
+
+export async function disconnectWhatsApp(orgId: string) {
+    return writeAsOrg(orgId, () => deleteWhatsApp());
+}
+
+/** Messages › Website chat (WA13, U12): on or off, and its words. */
+export async function saveWebchat(input: WebchatSettings, orgId: string) {
+    return writeAsOrg(orgId, () => putWebchat(input));
 }

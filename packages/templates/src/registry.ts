@@ -10,6 +10,7 @@ import { completeTemplate } from "./templates/complete";
 import { developerTemplate, developerTemplateV1 } from "./templates/developer";
 import { dieticianTemplate, dieticianTemplateV1 } from "./templates/dietician";
 import { gymTemplate, gymTemplateV1 } from "./templates/gym";
+import { GYM_LOOK_TEMPLATES } from "./templates/gym-looks";
 import { personalTemplate, personalTemplateV1 } from "./templates/personal";
 import { portfolioTemplate, portfolioTemplateV1 } from "./templates/portfolio";
 import { salonTemplate, salonTemplateV1 } from "./templates/salon";
@@ -70,6 +71,8 @@ const REGISTRY: Record<string, TemplateManifest> = Object.fromEntries(
         clinicTemplateV1,
         clinicTemplate,
         completeTemplate,
+        // The five gym looks' templates (DEC-317), offered to new sites.
+        ...GYM_LOOK_TEMPLATES,
     ].map((t) => [key(t.id, t.version), t]),
 );
 

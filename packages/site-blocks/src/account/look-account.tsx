@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "../lib/utils";
-import { LOOK_EASE, LOOK_RING } from "../look-header-parts";
+import { LOOK_EASE, LOOK_RING } from "../look-ring";
 import { DOCK_BAR, DOCK_TAB } from "../site-dock";
 import { ACCOUNT_TAB_HREF, currentTab, phoneBarTabs } from "./hrefs";
 import { accountLookRules } from "./look-account-rules";

@@ -1,4 +1,5 @@
 import { MEET_ACCESS_WORDS } from "@/lib/google-calendar/words";
+import { LEVEL_WORDS } from "./class-level";
 /**
  * The Service Editor's panels and rows (U16, #1032): which fields each
  * side panel holds, its title and sentence, More details' rows on a new
@@ -322,6 +323,22 @@ export function editCards(input: RowsInput): Card[] {
             value: draft.description.trim() || "Not added",
             panel: "what",
         },
+        // What the site's timetable says beside a class (DEC-318).
+        ...(draft.kind === "class"
+            ? [
+                  {
+                      label: "Level and discipline",
+                      value:
+                          [
+                              draft.level ? LEVEL_WORDS[draft.level] : "",
+                              draft.category.trim(),
+                          ]
+                              .filter(Boolean)
+                              .join(" · ") || "Not added",
+                      panel: "what" as const,
+                  },
+              ]
+            : []),
         { label: "Who does it", value: who, panel: "what" },
     ];
     const time: CardRow[] = [

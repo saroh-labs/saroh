@@ -1,4 +1,4 @@
-import type { LookId, SiteFontPair } from "@saroh/block-contract";
+import type { LookId, SiteFontPair, SiteLookId } from "@saroh/block-contract";
 import { findFontPair, LOOKS, typeScaleVariables } from "@saroh/block-contract";
 
 /**
@@ -36,7 +36,7 @@ export const RUPEE_FAMILY = "Site Rupee";
  * that does not set one. `--site-label-style` is a word that picks a rule
  * (`site-theme.tsx`), never written as CSS; it is returned for that rule.
  */
-export function lookTypeVariables(look: LookId): Record<string, string> {
+export function lookTypeVariables(look: SiteLookId): Record<string, string> {
     const set = typeScaleVariables(LOOKS[look].type);
     const out: Record<string, string> = {};
     for (const name of TYPE_VARIABLES) out[name] = set[name] ?? "initial";
@@ -54,7 +54,7 @@ export function lookTypeVariables(look: LookId): Record<string, string> {
  */
 export function lookViewOf(
     variables: Record<string, string> | null | undefined,
-    look: LookId,
+    look: SiteLookId,
 ): Record<string, string> {
     const own = { ...(variables ?? {}) };
     delete own["--site-label-style"];
@@ -136,7 +136,7 @@ export function withRupee(stack: string): string {
 }
 
 /** Whether a look's body face needs {@link rupeeFaceRules}. */
-export function lookNeedsRupee(look: LookId): boolean {
+export function lookNeedsRupee(look: SiteLookId): boolean {
     const pair = findFontPair(LOOKS[look].fontPair);
     return pair ? !drawsRupee(pair) : false;
 }
@@ -150,7 +150,7 @@ export function lookNeedsRupee(look: LookId): boolean {
  */
 export function lookRules(
     at: string,
-    look: LookId,
+    look: SiteLookId,
     fonts: { heading: string; body: string } | null,
 ): string {
     const { tokens, motion } = LOOKS[look];
@@ -191,7 +191,7 @@ ${block}
                     --site-page-margin: ${px(tokens.pageMargin.desk)};
                     --site-section-padding: ${px(tokens.sectionPadding.desk)};
                 }
-            }${cardCorners(at, look)}${sectionRules(at, look)}${stateRules(at)}${fonts && lookNeedsRupee(look) ? rupeeFaceRules() : ""}`;
+            }${cardCorners(at, LOOKS[look].frame)}${sectionRules(at, LOOKS[look].frame)}${stateRules(at)}${fonts && lookNeedsRupee(look) ? rupeeFaceRules() : ""}`;
 }
 
 /**

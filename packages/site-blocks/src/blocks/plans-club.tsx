@@ -1,5 +1,6 @@
 import type { RenderedPlans } from "@saroh/block-contract";
 
+import { Emphasised } from "../lib/emphasis";
 import type { PublicPlan } from "../lib/plans-read";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
@@ -76,7 +77,7 @@ export function PlansClub({
             {/* The board draws no title row: the club's name leads. The
                 section's own title still names it for a screen reader. */}
             <h2 data-site-title="" className="sr-only">
-                {title}
+                <Emphasised text={title} />
             </h2>
             <div
                 className={cn(

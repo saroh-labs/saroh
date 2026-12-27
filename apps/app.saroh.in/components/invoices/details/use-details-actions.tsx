@@ -100,6 +100,7 @@ export function useDetailsActions({
         standing: i.standing,
         who,
         total: formatMoneyMajor(i.total, i.currency),
+        pack: i.source === "PACK",
     };
     const { orgId } = useInvoiceSave();
     const [open, setOpen] = useState<Open>(null);

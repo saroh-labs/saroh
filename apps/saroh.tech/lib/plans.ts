@@ -42,7 +42,9 @@ const indiaOnly = (text: string) => indiaOnlyWord(text) !== null;
  * catalogue says (15 Nov 2026): renewing memberships, until Subscriptions
  * works on Global. Take an id out once its feature does.
  */
-const NOT_ON_GLOBAL_YET: ReadonlySet<string> = new Set(["subscriptions"]);
+export const NOT_ON_GLOBAL_YET: ReadonlySet<string> = new Set([
+    "subscriptions",
+]);
 
 /** What this site may not claim on /pricing (`check-claims`: Stripe, "who can change", …). */
 const claimed = (text: string | undefined, plansOn: boolean) =>

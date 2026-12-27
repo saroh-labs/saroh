@@ -28,6 +28,8 @@ export const CANCEL_REFUSED: Readonly<Record<string, string>> = {
         "The renewal sweep runs itself again; cancelling a run would only hide it",
     "booking.release-holds":
         "The booking-hold sweep runs itself again; cancelling a run would only hide it",
+    "booking.remind":
+        "The booking reminder sweep runs itself again; cancelling a run would only hide it",
     "payments.confirm-pending":
         "The pending-payment sweep runs itself again; cancelling a run would only hide it",
     "waitlist.retention":
@@ -42,6 +44,10 @@ export const CANCEL_REFUSED: Readonly<Record<string, string>> = {
         "The deletion sweep runs itself again; cancelling a run would only hide it",
     "class-packs.expiring":
         "The pack expiry sweep runs itself again; cancelling a run would only hide it",
+    "batches.book":
+        "The batch booking sweep runs itself again; cancelling a run would only hide it",
+    "batches.offer":
+        "A held batch place ends on it; cancelling it would keep the next person in line waiting",
     "invoice.overdue-remind":
         "The overdue reminder sweep runs itself again; cancelling a run would only hide it",
     "subscription.charge":
@@ -54,6 +60,10 @@ export const CANCEL_REFUSED: Readonly<Record<string, string>> = {
         "The security log retention sweep runs itself again; cancelling a run would only hide it",
     "media.pending-sweep":
         "The unconfirmed-upload sweep runs itself again; cancelling a run would only hide it",
+    "messages.inbox-retention":
+        "The WhatsApp webhook inbox sweep runs itself again; cancelling a run would only hide it",
+    "messages.health-refresh":
+        "The daily WhatsApp health read runs itself again; cancelling a run would only hide it",
     "ai.retention":
         "The Ask AI history sweep runs itself again; cancelling a run would only hide it",
     "ai.spend-alarm":

@@ -70,6 +70,15 @@ describe("retryDelay", () => {
         expect(total / (60 * MIN)).toBeGreaterThan(5);
     });
 
+    it("tries an email again for over two hours, not half a minute", () => {
+        // Four waits: a job gets five tries unless it says otherwise.
+        const total = [1, 2, 3, 4]
+            .map((n) => retryDelay("message.send", n))
+            .reduce((a, b) => a + b, 0);
+        expect(retryDelay("message.send", 1)).toBe(60_000);
+        expect(total).toBeGreaterThan(2 * 60 * 60_000);
+    });
+
     it("spreads a Google Calendar retry by up to a fifth either way", () => {
         const MIN = 60_000;
         expect(retryDelay("calendar.sync", 2, () => 0)).toBe(4 * MIN);
@@ -88,5 +97,15 @@ describe("laneOf", () => {
         expect(laneOf("calendar.busy")).toBe("calendar");
         expect(laneOf("webhook.process")).toBe("main");
         expect(laneOf("booking.notify")).toBe("main");
+    });
+
+    it("runs Messages jobs on their own lane (DEC-306)", () => {
+        expect(laneOf("messages.webhook")).toBe("messages");
+        expect(laneOf("messaging.send")).toBe("main");
+    });
+
+    it("runs the class batches' jobs on their own lane, never ahead of a payment", () => {
+        expect(laneOf("batches.book")).toBe("batches");
+        expect(laneOf("batches.offer")).toBe("batches");
     });
 });

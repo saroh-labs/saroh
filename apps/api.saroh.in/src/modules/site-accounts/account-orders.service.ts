@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
 
+import { normalisePhone } from "../customer-workspace/duplicates";
 import { realOrderWhere } from "../orders/open-orders";
 import { offeredListings } from "./account-reorder";
 import type { CustomerContext } from "./customer-context.decorator";
@@ -50,20 +51,44 @@ export const ORDER_ROWS = 50;
  */
 export async function ownOrdersWhere(
     ctx: Ctx,
-    db: Pick<Prisma.TransactionClient, "customerIdentityLink"> = prisma,
+    db: Pick<
+        Prisma.TransactionClient,
+        "customerIdentityLink" | "customerAccount"
+    > = prisma,
 ): Promise<Prisma.OrderWhereInput> {
-    const links = await db.customerIdentityLink.findMany({
-        where: {
-            organizationId: ctx.organizationId,
-            contactId: ctx.contactId,
-        },
-        select: { customerId: true },
-    });
+    const [links, account] = await Promise.all([
+        db.customerIdentityLink.findMany({
+            where: {
+                organizationId: ctx.organizationId,
+                contactId: ctx.contactId,
+            },
+            select: {
+                customerId: true,
+                matchedOn: true,
+                customer: { select: { phone: true } },
+            },
+        }),
+        db.customerAccount.findFirst({
+            where: { id: ctx.accountId, organizationId: ctx.organizationId },
+            select: { phoneE164: true, phoneVerifiedAt: true },
+        }),
+    ]);
+    // A link Saroh made on a phone alone is proof of nothing to the member:
+    // a phone typed at a checkout may be anyone's. Their orders show only
+    // once this account has proved that phone (review M1); staff see all.
+    const proved = account?.phoneVerifiedAt
+        ? normalisePhone(account.phoneE164)
+        : null;
+    const shown = links.filter(
+        (l) =>
+            l.matchedOn !== "PHONE" ||
+            (proved !== null && normalisePhone(l.customer.phone) === proved),
+    );
     const mine: Prisma.OrderWhereInput[] = [
         { customerAccountId: ctx.accountId },
     ];
-    if (links.length > 0) {
-        mine.push({ customerId: { in: links.map((l) => l.customerId) } });
+    if (shown.length > 0) {
+        mine.push({ customerId: { in: shown.map((l) => l.customerId) } });
     }
     return {
         organizationId: ctx.organizationId,

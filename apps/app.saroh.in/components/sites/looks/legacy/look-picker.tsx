@@ -1,6 +1,6 @@
 "use client";
 
-import type { LookChoice, LookId } from "@saroh/block-contract";
+import type { LookChoice, SiteLookId } from "@saroh/block-contract";
 import { LOOKS, lookSuggestion } from "@saroh/block-contract";
 import { Badge } from "@saroh/ui/badge";
 import { Button } from "@saroh/ui/button";
@@ -37,7 +37,7 @@ const CLASSIC = {
 };
 
 /** A look's name, Classic's for none. */
-export function lookName(look: LookId | null | undefined): string {
+export function lookName(look: SiteLookId | null | undefined): string {
     return look ? LOOKS[look].name : CLASSIC.name;
 }
 
@@ -56,8 +56,8 @@ export function lookStatus({
     published,
     error,
 }: {
-    draftLook: LookId | null;
-    liveLook: LookId | null;
+    draftLook: SiteLookId | null;
+    liveLook: SiteLookId | null;
     published: boolean;
     error: string | null;
 }): { tone: "error" | "note"; text: string } | null {
@@ -82,7 +82,7 @@ export interface LookChoices {
     /** `SITE_LOOKS` is on for the business. */
     available: boolean;
     /** The live site's look; null for Classic or never published. */
-    liveLook: LookId | null;
+    liveLook: SiteLookId | null;
     /** Something is live, so a change waits for Publish. */
     published: boolean;
     /** The template the site was made from, for the suggestion. */
@@ -94,7 +94,7 @@ export interface LookChoices {
      * owner's choices dropped ("Use <look>'s styles", DEC-237). Absent or
      * true keeps them.
      */
-    onChoose: (look: LookId | null, keepComponents?: boolean) => void;
+    onChoose: (look: SiteLookId | null, keepComponents?: boolean) => void;
     /**
      * Each look's Preview (DEC-177): its showcase template, and its starter
      * content when offered (DEC-182). Absent draws no Preview buttons.
@@ -166,11 +166,11 @@ export function LookPicker({
     const status = refused
         ? null
         : lookStatus({ draftLook, liveLook, published, error });
-    const paid = (look: LookId | null) =>
+    const paid = (look: SiteLookId | null) =>
         look !== null && rules.isPaid("look", look);
     const paidNames = choices
         .filter((c) => c !== "classic" && paid(c))
-        .map((c) => lookName(c as LookId));
+        .map((c) => lookName(c as SiteLookId));
     const shownLook = shown === "classic" ? null : shown;
     const lineUnderCard = refused !== null && !picking && !inSheet;
 
@@ -200,7 +200,7 @@ export function LookPicker({
         take(look, true);
     }
 
-    function take(look: LookId | null, keepComponents: boolean) {
+    function take(look: SiteLookId | null, keepComponents: boolean) {
         if (keepComponents) onChoose(look);
         else onChoose(look, false);
         // Refused: the gallery stays open, its foot saying why.

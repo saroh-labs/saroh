@@ -17,6 +17,13 @@ jest.mock("../stock/reserve", () => ({
     settleRefundStock: jest.fn().mockResolvedValue(undefined),
 }));
 
+// A membership's period coming off with its refund is specced against a real
+// database (payments/invoice-pay-link.db.spec.ts).
+jest.mock("../invoices/order-invoicing", () => ({
+    ...jest.requireActual("../invoices/order-invoicing"),
+    creditRefundedPeriodInTx: jest.fn().mockResolvedValue(undefined),
+}));
+
 jest.mock("@saroh/database", () => {
     const actual = jest.requireActual("@saroh/database");
     const client = {

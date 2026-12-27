@@ -599,20 +599,47 @@ describe("since you were last here", () => {
     });
 });
 
-describe("an account staff haven't linked yet (DEC-049)", () => {
-    it("Home says so when the business already held the email unverified, and not otherwise", async () => {
+describe("an account staff haven't linked yet (DEC-049, DEC-319)", () => {
+    it("Home says so when the customer holding the email already signs in as someone else, and not otherwise", async () => {
         const biz = await business("Kavi Dental", ["APPOINTMENTS"]);
         const who = `known-${next()}@example.com`;
-        // Staff typed this address for a customer; nobody has proven it.
-        await prisma.contact.create({
+        // Staff typed this address for a customer who already signs in
+        // with another: the code can't say the two are one person.
+        const farah = await prisma.contact.create({
             data: {
                 organizationId: biz.organizationId,
                 email: who,
                 firstName: "Farah",
             },
         });
+        await prisma.customerAccount.create({
+            data: {
+                organizationId: biz.organizationId,
+                contactId: farah.id,
+                email: `farah-own-${next()}@example.com`,
+                emailVerifiedAt: new Date(),
+            },
+        });
         const known = await signIn(biz.host, who);
         const fresh = await signIn(biz.host);
+        expect(known.account.contactId).not.toBe(farah.id);
+
+        // A customer whose typed email nobody else signs in on is linked
+        // at once by its code (DEC-319): nothing is pending.
+        const typed = `typed-${next()}@example.com`;
+        const asha = await prisma.contact.create({
+            data: { organizationId: biz.organizationId, email: typed },
+        });
+        const linked = await signIn(biz.host, typed);
+        expect(linked.account.contactId).toBe(asha.id);
+        expect(
+            (
+                await call("GET", `${ME}/home`, {
+                    host: biz.host,
+                    token: linked.token,
+                })
+            ).body.linkPending,
+        ).toBe(false);
 
         const pending = await call("GET", `${ME}/home`, {
             host: biz.host,
@@ -857,11 +884,78 @@ describe("whether the business may email them", () => {
         ).toEqual({ email: true });
     });
 
+    it("offers the check-in email switch only where the gym sends them, and their stop is the one every check-in email checks (DEC-321)", async () => {
+        const biz = await business("Ironworks", ["APPOINTMENTS"]);
+        const { token, account } = await signIn(biz.host);
+        const other = await business("Another Gym", ["APPOINTMENTS"]);
+        const path = `${ME}/notifications`;
+        const read = async () =>
+            (await call("GET", path, { host: biz.host, token })).body;
+
+        // The gym sends none (the default): no switch.
+        expect(await read()).toEqual({ email: true });
+
+        await prisma.checkInSettings.create({
+            data: {
+                organizationId: biz.organizationId,
+                memberEmail: "EVERY",
+                posterKey: `key-${next()}`,
+            },
+        });
+        expect(await read()).toEqual({ email: true, checkIn: true });
+
+        const off = await call("PATCH", path, {
+            host: biz.host,
+            token,
+            body: { checkIn: false },
+        });
+        expect(off.body).toEqual({ email: true, checkIn: false });
+        // The stop the footer's "Stop these emails" writes, for their own
+        // address in this business only; their consent is untouched.
+        const stops = await prisma.emailStop.findMany({
+            where: { kind: "CHECK_IN", address: account.email ?? "" },
+        });
+        expect(stops.map((s) => s.organizationId)).toEqual([
+            biz.organizationId,
+        ]);
+        expect(
+            await prisma.emailStop.count({
+                where: { organizationId: other.organizationId },
+            }),
+        ).toBe(0);
+        expect(
+            await prisma.consent.count({
+                where: { contactId: account.contactId },
+            }),
+        ).toBe(0);
+
+        // The gym turns the emails off: the stop stands, and still shows,
+        // so they can take it back.
+        await prisma.checkInSettings.update({
+            where: { organizationId: biz.organizationId },
+            data: { memberEmail: "NONE" },
+        });
+        expect(await read()).toEqual({ email: true, checkIn: false });
+
+        const on = await call("PATCH", path, {
+            host: biz.host,
+            token,
+            body: { checkIn: true },
+        });
+        expect(on.body).toEqual({ email: true });
+        expect(
+            await prisma.emailStop.count({
+                where: { organizationId: biz.organizationId },
+            }),
+        ).toBe(0);
+    });
+
     it("takes a boolean and nothing else: no other channel, no other contact", async () => {
         const biz = await business("Kavi Dental", ["APPOINTMENTS"]);
         const { token } = await signIn(biz.host);
         for (const body of [
             { email: "no" },
+            { checkIn: "no" },
             { whatsapp: false },
             { email: false, contactId: "someone-else" },
             { email: false, channel: "WHATSAPP" },

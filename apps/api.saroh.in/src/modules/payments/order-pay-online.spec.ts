@@ -106,6 +106,7 @@ describe("the order pay read carries payOnline", () => {
             orderId: "1042",
             status: "PENDING",
             paymentStatus: "UNPAID",
+            payLinkCreatedAt: new Date(),
             placedOnline: false,
             total: "500.00",
             currency: "INR",

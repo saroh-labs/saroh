@@ -46,7 +46,8 @@ export interface MergePreview {
     moves: MergeMove[];
     choices: Record<MergeField, Record<MergeSide, string | null>>;
     consent: {
-        channel: "EMAIL" | "WHATSAPP";
+        channel:
+            "EMAIL" | "EMAIL_MARKETING" | "WHATSAPP" | "WHATSAPP_MARKETING";
         ifKept: Record<MergeSide, MergeConsentOutcome>;
     }[];
     account: {

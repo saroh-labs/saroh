@@ -126,6 +126,17 @@ function zoneFormat(timeZone: string): Intl.DateTimeFormat {
     });
 }
 
+/** A weekday's full name, as a week's table says it. */
+export const LONG_DAY: Record<Weekday, string> = {
+    MON: "Monday",
+    TUE: "Tuesday",
+    WED: "Wednesday",
+    THU: "Thursday",
+    FRI: "Friday",
+    SAT: "Saturday",
+    SUN: "Sunday",
+};
+
 /**
  * Today's weekday on the business's wall clock: the day a week of hours
  * marks as today. The same clock `openState` reads, so the two never
@@ -223,6 +234,11 @@ export function openState(
             };
     }
     return null;
+}
+
+/** "9 pm", "8:30 am": the door's time with a space, as a footer or a table says it. */
+export function clockSpaced(clock: string): string {
+    return clockText(clock).replace(/(am|pm)$/, " $1");
 }
 
 /** "9pm", "8:30am", "12pm" — a time the way a shop door says it. */

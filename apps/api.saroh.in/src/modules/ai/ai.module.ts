@@ -15,6 +15,7 @@ import { ASK_AI_AGENT } from "./agents/ask-ai.agent";
 import { AskAiController } from "./ask-ai.controller";
 import { AskAiService } from "./ask-ai.service";
 import { ConversationsService } from "./conversations.service";
+import { AppDrafts } from "./drafts/app-drafts";
 import { AskAiDraftsController } from "./drafts/drafts.controller";
 import { DraftsService } from "./drafts/drafts.service";
 import { AI_RETENTION_TYPE, AiRetentionJob } from "./history/retention.job";
@@ -71,6 +72,8 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
         AskAiService,
         AiRequestsService,
         DraftsService,
+        // The AI apps' cards and confirm step (DEC-308).
+        AppDrafts,
         {
             provide: AI_PROVIDER,
             // The browser-test stack's script (`AI_PROVIDER_FAKE`), never in production.

@@ -16,6 +16,8 @@ jest.mock("@saroh/database", () => {
             create: jest.fn(),
             update: jest.fn(),
         },
+        // No batches: every time of a class is open to single bookings.
+        classBatch: { findMany: jest.fn().mockResolvedValue([]) },
         availabilityRule: {
             findMany: jest.fn(),
             findUnique: jest.fn(),
@@ -45,6 +47,13 @@ jest.mock("@saroh/database", () => {
             create: jest.fn(),
         },
         bookingEvent: { create: jest.fn() },
+        // Check-in (DEC-313): the Recommended setup, and the visit a Came makes.
+        checkInSettings: { findUnique: jest.fn().mockResolvedValue(null) },
+        visit: {
+            findUnique: jest.fn().mockResolvedValue(null),
+            create: jest.fn(),
+            deleteMany: jest.fn(),
+        },
         job: { create: jest.fn() },
         // Google Calendar (#1047): nobody here is connected.
         googleCalendarEvent: { count: jest.fn().mockResolvedValue(0) },
@@ -727,6 +736,7 @@ describe("BookingsService.rescheduleBooking", () => {
             id: { not: "bk_1" },
             OR: [
                 { status: "CONFIRMED" },
+                { status: "REQUESTED" },
                 { status: "PENDING", holdExpiresAt: { gt: expect.any(Date) } },
             ],
         });
@@ -2260,6 +2270,7 @@ describe("staff on bookings (U3)", () => {
             staffId: "staff_asha",
             OR: [
                 { status: "CONFIRMED" },
+                { status: "REQUESTED" },
                 { status: "PENDING", holdExpiresAt: { gt: expect.any(Date) } },
             ],
         });

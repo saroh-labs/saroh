@@ -9,6 +9,8 @@ import type { NextFunction, Request, Response } from "express";
  */
 export const MERCHANT_API_ROUTES = [
     "health",
+    // A customer's one-click stop from a business's email (DEC-305).
+    "public/email-stops",
     "public/forms",
     "public/invoices",
     "public/order-pay",

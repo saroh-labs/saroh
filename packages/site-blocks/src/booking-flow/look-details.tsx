@@ -12,6 +12,7 @@ import type {
 import { customerHandle } from "../account/api";
 import { cn } from "../lib/utils";
 import { SitePhoneInput } from "../phone-input";
+import { WhatsappOptIn } from "../whatsapp-opt-in";
 import type { InlineCodeHandle } from "./inline-code";
 import { InlineCode } from "./inline-code";
 import { bookStyles } from "./look-styles";
@@ -41,6 +42,7 @@ export function LookDetails({
     onSignedIn,
     phone,
     onPhone,
+    whatsapp = null,
     where,
     forWaitlist,
 }: {
@@ -60,6 +62,8 @@ export function LookDetails({
     onSignedIn: (who: SignedInCustomer) => void;
     phone: string;
     onPhone: (phone: string) => void;
+    /** "Send me updates on WhatsApp", only while the business has it connected. */
+    whatsapp?: { on: boolean; onChange: (on: boolean) => void } | null;
     where: {
         asksWhere: boolean;
         where: BookingWhere;
@@ -194,6 +198,14 @@ export function LookDetails({
                             </p>
                         ) : null}
                     </div>
+                    {whatsapp ? (
+                        <WhatsappOptIn
+                            id={`${ids}-updates`}
+                            className="mt-3"
+                            checked={whatsapp.on}
+                            onChange={whatsapp.onChange}
+                        />
+                    ) : null}
                     <WhereAndNote ids={ids} business={business} {...where} />
                 </>
             )}

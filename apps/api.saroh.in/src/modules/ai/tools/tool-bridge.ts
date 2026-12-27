@@ -1,4 +1,5 @@
 import { HttpException, Inject, Injectable, Optional } from "@nestjs/common";
+import type { AskAiInfoCard } from "@saroh/api-contract";
 import { z } from "zod";
 
 import type { OrganizationContext } from "../../../common/types/organization-context";
@@ -64,6 +65,37 @@ export function cardShown(card: NonNullable<AiToolRun["card"]>): string {
 /** Said after any refused `get_page` (review 07 B-I2). */
 export const PAGE_UNREAD =
     "That page couldn't be read. Next: if it is the page the person asked about, tell them in one line you couldn't read it; never answer about another page in its place.";
+
+/** Saroh's media hosts: a card's cover is drawn only from these. */
+export const mediaBases = () =>
+    // A cover may be in either bucket: where it was written.
+    [env.R2_PUBLIC_BASE_URL, env.R2_GLOBAL_PUBLIC_BASE_URL].filter(
+        (b): b is string => Boolean(b),
+    );
+
+/**
+ * The card a read draws, for Ask AI and the AI apps alike (DEC-308), or
+ * null; a card that can't be read is left out, never the answer.
+ */
+export async function cardFor(
+    ctx: OrganizationContext,
+    name: string,
+    data: unknown,
+    input: unknown,
+): Promise<AskAiInfoCard | null> {
+    try {
+        const facts =
+            PRODUCT_CARD_TOOLS.has(name) && allows(ctx, "store:read")
+                ? await productFacts(
+                      ctx.organizationId,
+                      productIdsOf(name, data),
+                  )
+                : new Map();
+        return answerCard(name, data, facts, mediaBases(), input);
+    } catch {
+        return null;
+    }
+}
 
 @Injectable()
 export class ToolBridge implements AiToolbox {
@@ -155,30 +187,13 @@ export class ToolBridge implements AiToolbox {
             : run;
     }
 
-    /** The card a read draws, or null; a card that can't be read is left out, never the answer. */
-    private async cardOf(
+    private cardOf(
         ctx: OrganizationContext,
         name: string,
         data: unknown,
         input: unknown,
     ): Promise<AiToolRun["card"] | null> {
-        try {
-            const facts =
-                PRODUCT_CARD_TOOLS.has(name) && allows(ctx, "store:read")
-                    ? await productFacts(
-                          ctx.organizationId,
-                          productIdsOf(name, data),
-                      )
-                    : new Map();
-            // A cover may be in either bucket: where it was written.
-            const bases = [
-                env.R2_PUBLIC_BASE_URL,
-                env.R2_GLOBAL_PUBLIC_BASE_URL,
-            ].filter((b): b is string => Boolean(b));
-            return answerCard(name, data, facts, bases, input);
-        } catch {
-            return null;
-        }
+        return cardFor(ctx, name, data, input);
     }
 
     /**

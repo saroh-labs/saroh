@@ -28,6 +28,7 @@ import { useHomeReadAgain } from "@/lib/home/use-home";
 
 import { PhoneChequesLine } from "@/components/home/needs-you/cheques-line";
 import { GROUP_ICONS } from "@/components/home/needs-you/need-group";
+import type { InlineActions } from "@/components/home/needs-you/use-inline-actions";
 import { useInlineActions } from "@/components/home/needs-you/use-inline-actions";
 import { NeedSheet } from "./need-sheet";
 
@@ -52,7 +53,16 @@ export function PhoneNeeds({
     fresh = false,
     dueToday = 0,
     cheques = null,
+    actions: shared,
+    heading = "Needs you",
+    open: counted,
 }: {
+    /** The ranked list's own count, where it is above; else the groups'. */
+    open?: number;
+    /** Home's inline actions when the ranked list shares them (DEC-310). */
+    actions?: InlineActions;
+    /** "Needs you"; "By kind" under the ranked list (DEC-310). */
+    heading?: string;
     groups: readonly HomeNeedGroup[];
     total: number;
     inProgress: number;
@@ -65,14 +75,16 @@ export function PhoneNeeds({
     cheques?: HomeChequesWaiting | null;
 }) {
     const headingId = useId();
-    const actions = useInlineActions();
+    const own = useInlineActions();
+    const actions = shared ?? own;
     const [all, setAll] = useState(false);
     const now = new Date();
     const doneHere = groups
         .flatMap((g) => g.rows)
         .filter((n) => n.id in actions.done).length;
     const partial = unavailable.length > 0;
-    const open = openTotal(totalWithCheques(total, cheques), doneHere);
+    const open =
+        counted ?? openTotal(totalWithCheques(total, cheques), doneHere);
     const said = groupsCountLabel(open, partial);
     // The cheques line takes one of the five places.
     const lines = phoneLines(groups, cheques ? PHONE_LINES - 1 : PHONE_LINES);
@@ -100,7 +112,7 @@ export function PhoneNeeds({
                     data-ph-unmask=""
                     className="font-display text-[17px] font-semibold tracking-[-0.02em]"
                 >
-                    Needs you
+                    {heading}
                 </h2>
                 {said ? (
                     <span

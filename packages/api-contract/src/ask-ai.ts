@@ -182,8 +182,9 @@ export const askAiEvent = z.discriminatedUnion("type", [
     z.object({ type: z.literal("text-delta"), text: z.string() }),
     /**
      * A card: `kind` "draft" is a draft to confirm (`data` an
-     * `AskAiDraftCard`); "products" and "table" are {@link askAiInfoCard}s
-     * a tool's result showed, sent whole once the answer is done.
+     * `AskAiDraftCard`; several in one turn make a plan, DEC-308); the
+     * {@link ASK_AI_INFO_KINDS} are {@link askAiInfoCard}s a tool's result
+     * showed, sent whole once the answer is done.
      */
     z.object({
         type: z.literal("card"),
@@ -294,12 +295,82 @@ export const askAiSlotsCard = z.object({
 });
 export type AskAiSlotsCard = z.infer<typeof askAiSlotsCard>;
 
+/** A state's colour role on a card: said in words too, never by colour alone. */
+export const askAiTone = z.enum([
+    "success",
+    "warning",
+    "error",
+    "info",
+    "neutral",
+    "draft",
+]);
+export type AskAiTone = z.infer<typeof askAiTone>;
+
+const cardLink = z.object({ label: z.string(), href: askAiAppHref });
+
+/**
+ * One record a tool read (a booking, an order, a customer: catalogue 2):
+ * who or what it is, its state, a few labelled facts and the way into the
+ * app. Every value is text the tool's result already gave this person.
+ */
+export const askAiRecordCard = z.object({
+    title: z.string(),
+    /** "Cleaning · 30 min". */
+    subtitle: z.string().optional(),
+    /** A person's name for the initials disc; absent for a thing. */
+    person: z.string().optional(),
+    status: z.object({ label: z.string(), tone: askAiTone }).optional(),
+    fields: z
+        .array(
+            z.object({
+                label: z.string(),
+                value: z.string(),
+                /** A reference ("BK-2041"), set in the mono face. */
+                mono: z.boolean().optional(),
+            }),
+        )
+        .max(ASK_AI_CARD_ITEMS),
+    link: cardLink.optional(),
+});
+export type AskAiRecordCard = z.infer<typeof askAiRecordCard>;
+
+/**
+ * A period's figure (catalogue 1): the count, how it compares, and a bar a
+ * day or a week, the busiest marked. From the summary tools Home and
+ * Insights share.
+ */
+export const askAiStatCard = z.object({
+    title: z.string(),
+    /** "15 to 21 Dec". */
+    period: z.string(),
+    figure: z.string(),
+    /** "6 more than last week". */
+    compare: z.string().optional(),
+    bars: z
+        .array(z.object({ label: z.string(), value: z.number().min(0) }))
+        .max(12)
+        .optional(),
+    link: cardLink.optional(),
+});
+export type AskAiStatCard = z.infer<typeof askAiStatCard>;
+
 /** A card under an answer, as the `card` event and a saved message carry it. */
 export const askAiInfoCard = z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("products"), data: askAiProductsCard }),
     z.object({ kind: z.literal("table"), data: askAiTableCard }),
     z.object({ kind: z.literal("slots"), data: askAiSlotsCard }),
+    z.object({ kind: z.literal("record"), data: askAiRecordCard }),
+    z.object({ kind: z.literal("stat"), data: askAiStatCard }),
 ]);
+
+/** The answer cards' kinds; any other `card` event is a draft. */
+export const ASK_AI_INFO_KINDS = [
+    "products",
+    "table",
+    "slots",
+    "record",
+    "stat",
+] as const;
 
 /** Book here (AF 4): a booking drafted from a free-times card, who to ask. */
 export const askAiBookBody = z.strictObject({
@@ -360,7 +431,10 @@ export const askAiMessage = z.object({
         .optional(),
     /** A draft's card, when the answer was one: `{ kind: "draft", data }`. */
     card: z.record(z.string(), z.unknown()).optional(),
-    /** The answer's cards (`{ kind, data }`, each an {@link askAiInfoCard}). */
+    /**
+     * The answer's cards (`{ kind, data }`, each an {@link askAiInfoCard});
+     * on a draft's turn, its further drafts (`kind` "draft"), DEC-308.
+     */
     cards: z
         .array(
             z.object({

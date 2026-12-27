@@ -1,5 +1,5 @@
-import type { LookId } from "@saroh/block-contract";
-import { isLookId } from "@saroh/block-contract";
+import type { LookId, SiteLookId } from "@saroh/block-contract";
+import { isGymLook, isLookId, lookFrame } from "@saroh/block-contract";
 
 /**
  * What every block is told about the page it is drawn on (DEC-172, U4):
@@ -24,21 +24,38 @@ export interface LookProps {
 }
 
 /**
- * A publication's look as the renderer takes it: a listed look, or
- * undefined (Classic) for anything else. A snapshot is JSON, so a value
- * this build does not know draws Classic rather than half a look.
+ * A publication's look as the blocks take it: the frame it is drawn in
+ * (a gym look's Folio, Quiet or Live, DEC-317), or undefined (Classic)
+ * for anything else. A snapshot is JSON, so a value this build does not
+ * know draws Classic rather than half a look.
  */
 export function lookOf(value: unknown): LookId | undefined {
+    return isLookId(value) ? lookFrame(value) : undefined;
+}
+
+/**
+ * The look itself, a gym look included: what the theme writes its tokens,
+ * faces, hover and motion from (`SiteTheme`). Blocks read {@link lookOf}.
+ */
+export function fullLookOf(value: unknown): SiteLookId | undefined {
     return isLookId(value) ? value : undefined;
 }
 
 /**
  * The mark a page's root wears for its look (`data-site-look`), so a rule
  * or a block's class can tell the looks apart in CSS
- * (`[data-site-look=quiet]`). Nothing at all for Classic, whose markup is
+ * (`[data-site-look=quiet]`): the frame, and for a gym look its own id
+ * too (`data-site-dress`). Nothing at all for Classic, whose markup is
  * unchanged.
  */
-export function lookScope(look: unknown): { "data-site-look"?: LookId } {
-    const id = lookOf(look);
-    return id ? { "data-site-look": id } : {};
+export function lookScope(look: unknown): {
+    "data-site-look"?: LookId;
+    "data-site-dress"?: SiteLookId;
+} {
+    const id = fullLookOf(look);
+    if (!id) return {};
+    return {
+        "data-site-look": lookFrame(id),
+        ...(isGymLook(id) ? { "data-site-dress": id } : {}),
+    };
 }

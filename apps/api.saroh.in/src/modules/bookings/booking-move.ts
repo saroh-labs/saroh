@@ -4,6 +4,7 @@ import { Prisma, prisma } from "@saroh/database";
 
 import { isSerializationFailure } from "../../common/prisma-errors";
 import { retrySerializable } from "../../common/serializable-retry";
+import { openToSingles } from "../batches/closed-starts";
 import { queueCalendarSyncInTx } from "../calendar-sync/queue-sync";
 import { emitWebhook } from "../outbound-webhooks/emitter";
 import { guarded, guardMinutes, isValidSlotStart } from "./availability";
@@ -14,6 +15,8 @@ import {
     refuseUnreassignable,
     tellStaffInTx,
 } from "./booking-reassign";
+import type { MoveBack } from "./booking-request";
+import { assertMoveBackInTx, MOVE_UNDO_DATA } from "./booking-request";
 import {
     loadStaffing,
     refuseIfClosed,
@@ -82,6 +85,11 @@ export interface MoveOptions {
      * by the caller, who has checked the caller may.
      */
     reassign?: { staffId: string; name: string };
+    /**
+     * Undo until midnight moving it back (DEC-307): re-checked under the
+     * booking's lock, and its line marked so it can't itself be undone.
+     */
+    undoOf?: MoveBack;
 }
 
 /** What a move says when it lost every try to concurrent writes (#33). */
@@ -118,9 +126,15 @@ export async function moveFoundBooking(
         startAt,
         endAt: new Date(startAt.getTime() + service.durationMinutes * 60_000),
     });
-    const rules = await prisma.availabilityRule.findMany({
+    const own = await prisma.availabilityRule.findMany({
         where: { serviceId: service.id },
     });
+    // A customer moves to a time they could book themselves; a batch's
+    // member moves within the batch's own times too.
+    const rules =
+        options.audience === "public" && !booking.batchEnrollmentId
+            ? await openToSingles(prisma, service, own)
+            : own;
     const availService = toAvailabilityService(service);
     // A booking with a person moves within that person's diary (U3):
     // one-to-one, to one of their free starts; a class, on the class's
@@ -207,6 +221,13 @@ export async function moveFoundBooking(
                         if (options.refuseClosedTreatment) {
                             refuseClosedTreatment(order);
                         }
+                    }
+                    if (options.undoOf) {
+                        await assertMoveBackInTx(
+                            tx,
+                            booking.id,
+                            options.undoOf,
+                        );
                     }
                     if (!person.perPerson) {
                         const count = await tx.booking.count({
@@ -326,6 +347,7 @@ export async function moveFoundBooking(
                                       toStaffId: reassign.staffId,
                                   }
                                 : {}),
+                            ...(options.undoOf ? { data: MOVE_UNDO_DATA } : {}),
                         },
                         select: { id: true },
                     });

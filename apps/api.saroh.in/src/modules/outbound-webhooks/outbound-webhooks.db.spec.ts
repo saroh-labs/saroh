@@ -151,7 +151,10 @@ beforeAll(async () => {
 });
 const appUrlBefore = mutableEnv.APP_URL;
 afterEach(() => {
-    mutableEnv.APP_URL = appUrlBefore;
+    // Unset stays unset: writing undefined back leaves the string
+    // "undefined", which no later test's links can be built from.
+    if (appUrlBefore === undefined) delete mutableEnv.APP_URL;
+    else mutableEnv.APP_URL = appUrlBefore;
 });
 afterAll(async () => {
     mutableEnv.WEBHOOK_SECRET_KEY = keyBefore;

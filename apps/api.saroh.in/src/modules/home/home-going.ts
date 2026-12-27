@@ -58,19 +58,26 @@ export interface GoingWindows {
     beforeToDate: string;
 }
 
-/** The two windows around `now`, in `zone`'s calendar. */
-export function goingWindows(now: Date, zone: string): GoingWindows {
+/**
+ * The two windows around `now`, in `zone`'s calendar: `days` long each (7,
+ * or 28 for DEC-310's 4 weeks against the 4 before).
+ */
+export function goingWindows(
+    now: Date,
+    zone: string,
+    days: number = GOING_DAYS,
+): GoingWindows {
     const at = DateTime.fromJSDate(now, { zone });
     const today = at.startOf("day");
-    const from = today.minus({ days: GOING_DAYS - 1 });
-    const beforeFrom = from.minus({ days: GOING_DAYS });
+    const from = today.minus({ days: days - 1 });
+    const beforeFrom = from.minus({ days });
     return {
         from: from.toJSDate(),
         to: today.plus({ days: 1 }).toJSDate(),
         beforeFrom: beforeFrom.toJSDate(),
         // By the zone's calendar, so a clock change between the two still
         // compares 10:00 with 10:00.
-        beforeSoFar: at.minus({ days: GOING_DAYS }).toJSDate(),
+        beforeSoFar: at.minus({ days }).toJSDate(),
         fromDate: from.toISODate() ?? "",
         toDate: today.toISODate() ?? "",
         beforeFromDate: beforeFrom.toISODate() ?? "",

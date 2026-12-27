@@ -7,6 +7,7 @@ import { timeWords } from "../lib/clock";
 import type { GstOnPrice } from "../lib/gst-price";
 import { gstUnderWords, payPriceWords } from "../lib/gst-price";
 import { moneyLocaleOf, siteMoney } from "../lib/money";
+import type { JoinablePlan } from "../lib/plans-read";
 import type {
     AccountChange,
     AccountCourse,
@@ -184,6 +185,8 @@ export interface AccountPlan {
     renewsAt: string | null;
     pausedUntil: string | null;
     endsAt: string | null;
+    /** The day it is paid up to. Absent from an older API. */
+    paidUpTo?: string;
     /**
      * The zone the plan's dates are days in: a pause ends at the start of a
      * day there. Absent from an API before A8; dates then read in UTC.
@@ -199,6 +202,8 @@ export interface AccountSubscription extends AccountPlan {
     canPause: boolean;
     canResume: boolean;
     canCancel: boolean;
+    /** Set to end: "Renew now" pays the next period by its link. Absent: no. */
+    canRenew?: boolean;
     /** How its autopay stands (D12); null or absent: none. */
     autopay?: AutopayState | null;
     /**
@@ -209,9 +214,10 @@ export interface AccountSubscription extends AccountPlan {
     /**
      * An autopay charge is under way (D13): "Autopay charge in progress ·
      * ‹date›", `at` being when their bank is asked. "Pay now" is hidden
-     * meanwhile. Null or absent: none.
+     * meanwhile. `stays` false: a cancel or a pause stops it. Null or
+     * absent: none.
      */
-    autopayCharging?: { at: string } | null;
+    autopayCharging?: { at: string; stays?: boolean } | null;
     /**
      * When autopay next takes money (D13B, DEC-065): "Next autopay charge:
      * ‹date›" — a charge queued for a later day (said instead of "in
@@ -229,9 +235,40 @@ export interface AccountPack {
     live: boolean;
 }
 
+/** A membership that ended, which the member may start again (Renew now). */
+export interface AccountEndedPlan {
+    ref: string;
+    name: string;
+    endedOn: string;
+    timezone: string;
+    /** False: no Renew now here, they renew at the desk. */
+    renew?: boolean;
+    /**
+     * The plan as sold today: Renew now joins it, paid first. Null or absent
+     * (older API): they renew at the desk.
+     */
+    plan?: JoinablePlan | null;
+}
+
+/** What "Renew now" would do, for the member's confirm. */
+export interface AccountRenewQuote {
+    kind: "RESTART" | "NEXT";
+    planName: string;
+    periodStart: string;
+    periodEnd: string;
+    nextRenewal: string;
+    amount: string;
+    currency: string;
+    timezone: string;
+}
+
 /** The Plan tab (A8): each part read on its own. */
 export interface AccountPlanTab {
     subscriptions: Block<AccountSubscription[]>;
+    /** False: the business hides memberships; no membership card at all. Absent (older API): shown. */
+    membership?: boolean;
+    /** Ended memberships they may renew; absent or empty: none. */
+    ended?: AccountEndedPlan[];
     packs: Block<AccountPack[]>;
     /** The weeks a pause may last; empty when the business has pausing off. */
     pauseWeeks: number[];
@@ -281,6 +318,20 @@ export interface AccountHome {
      * waiting for that.
      */
     linkPending?: boolean;
+    /**
+     * Their check-ins (DEC-316): null when the business doesn't show
+     * visits; absent from an API before it.
+     */
+    visits?: Block<AccountVisits> | null;
+}
+
+/** A member's own visits (DEC-313, DEC-316), as the API sends them. */
+export interface AccountVisits {
+    /** Check-ins in the last 30 days. */
+    last30: number;
+    /** Every check-in from the last 3 months, newest first (ISO). */
+    visits: string[];
+    timezone: string;
 }
 
 export interface AccountReceipt {
@@ -413,15 +464,25 @@ export function planGstLine(plan: AccountPlan): string | null {
     return gstUnderWords(plan.gst, plan.currency);
 }
 
-/** The line under a plan: when it renews, pauses or ends. */
-export function planLine(plan: AccountPlan): string {
+/**
+ * The line under a plan: when it renews, pauses or ends. One still running
+ * past its last day waits for a bank payment that is still clearing.
+ */
+export function planLine(plan: AccountPlan, now: Date = new Date()): string {
     const day = (iso: string) => accountDate(iso, plan.timezone);
     if (plan.status === "PAUSED") {
+        if (plan.endsAt) {
+            return `Paused${plan.pausedUntil ? ` until ${day(plan.pausedUntil)}` : ""}. Nothing is charged, and it ends ${day(plan.endsAt)}`;
+        }
         return plan.pausedUntil
             ? `Paused until ${day(plan.pausedUntil)}. Nothing is charged till then`
             : "Paused. Nothing is charged until you resume";
     }
-    if (plan.endsAt) return `Ends ${day(plan.endsAt)}`;
+    if (plan.endsAt) {
+        return Date.parse(plan.endsAt) <= now.getTime()
+            ? `Was to end ${day(plan.endsAt)}. It carries on if a payment on its way clears`
+            : `Ends ${day(plan.endsAt)}`;
+    }
     if (plan.renewsAt) return `Next payment ${day(plan.renewsAt)}`;
     return "Active";
 }
@@ -453,6 +514,15 @@ export function pauseEndsOn(
         new Date(now.getTime() + weeks * 7 * 86_400_000).toISOString(),
         timeZone,
     );
+}
+
+/** Said where a change can't stop an autopay debit already on its way. */
+export const AUTOPAY_STILL_TAKEN =
+    "The autopay payment already on its way will still be taken";
+
+/** An autopay payment is on its way that a cancel or a pause can't stop. */
+export function autopayStillTaken(plan: AccountSubscription | null): boolean {
+    return !!plan?.autopayCharging && plan.autopayCharging.stays !== false;
 }
 
 /** "Unlimited: 6 left this month · 10 classes: 4 left, use by 1 Dec 2026". */

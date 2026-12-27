@@ -3,8 +3,13 @@ import type { Job } from "@saroh/database";
 import { prisma, runInOrgContext } from "@saroh/database";
 
 import { noticeOn } from "../communications/notice-settings";
+import { checkoutOpenUntil } from "../payments/charge-under-way";
 import type { InvoiceAutoSendPayload } from "./invoice-auto-send";
-import { autoSendPayloadOf, INVOICE_AUTO_SEND_TYPE } from "./invoice-auto-send";
+import {
+    autoSendPayloadOf,
+    enqueueRenewalSendInTx,
+    INVOICE_AUTO_SEND_TYPE,
+} from "./invoice-auto-send";
 import { JOB_ACTOR, recordInvoiceEvent } from "./invoice-events";
 import { InvoiceSendService, SEND_SELECT } from "./invoice-send.service";
 
@@ -23,6 +28,11 @@ export type AutoSendOutcome =
     | "NOT_OWED"
     /** An autopay charge is under way on it: the receipt will tell them. */
     | "AUTOPAY"
+    /**
+     * They have its checkout open: a send would make a new link and stop
+     * the one they are paying on, so it waits until that closes.
+     */
+    | "PAYING"
     /** Someone pressed Send first, or a run before this one sent it. */
     | "ALREADY_SENT"
     /** Gone, or not a renewal's invoice. */
@@ -119,6 +129,20 @@ export class InvoiceAutoSendHandler {
         if (view.reason === "AUTOPAY_PENDING") return "AUTOPAY";
         if (await this.sends.alreadySent(prisma, invoiceId)) {
             return "ALREADY_SENT";
+        }
+        const paying = await checkoutOpenUntil(
+            prisma,
+            organizationId,
+            invoiceId,
+            now,
+        );
+        if (paying && paying > now) {
+            await enqueueRenewalSendInTx(prisma, {
+                organizationId,
+                invoiceId,
+                runAt: paying,
+            });
+            return "PAYING";
         }
         if (view.channels.length === 0) {
             return this.refused(organizationId, invoiceId, view.reason);

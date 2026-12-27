@@ -9,7 +9,7 @@ import {
     Prisma,
     prisma,
 } from "@saroh/database";
-import type { BusinessFacts, FilledKind, LookId } from "@saroh/templates";
+import type { BusinessFacts, FilledKind, SiteLookId } from "@saroh/templates";
 import {
     fillBusinessDetails,
     getTemplate,
@@ -35,7 +35,7 @@ import { lockSite } from "./live-pointer";
 import { sanitizeSectionContent } from "./sanitize";
 import { assertSiteInOrg } from "./site-access";
 import { newSectionKey, planTemplateStyle } from "./site-create";
-import { assertLookAllowed } from "./site-looks";
+import { assertLookAllowed, templateOwnLook } from "./site-looks";
 import type { SiteStyle } from "./site-style";
 import { defaultSiteStyle, parseSiteStyle } from "./site-style";
 import { assertStyleChoicesAllowed } from "./site-style-free";
@@ -94,7 +94,7 @@ export const BRING_IN = "bring-in";
 export interface StarterContentResult {
     snapshotId: string;
     templateId: string;
-    look: LookId | null;
+    look: SiteLookId | null;
     /** The titles of the pages whose drafts were replaced. */
     replaced: string[];
     /** The titles of the pages made. */
@@ -132,12 +132,12 @@ interface SnapshotAfter {
 type Tx = Prisma.TransactionClient;
 
 /** A look's choice in the request: "classic" is no look. */
-function lookOf(look: LookId | "classic"): LookId | null {
+function lookOf(look: SiteLookId | "classic"): SiteLookId | null {
     return look === "classic" ? null : look;
 }
 
 /** The stored style with `look` set (null: Classic), parsed as a save is. */
-function withLook(stored: unknown, look: LookId | null): SiteStyle {
+function withLook(stored: unknown, look: SiteLookId | null): SiteStyle {
     let base: SiteStyle;
     try {
         base =
@@ -237,7 +237,7 @@ export async function businessFacts(
 export async function copyStarterContent(
     ctx: OrganizationContext,
     siteId: string,
-    choice: LookId | "classic",
+    choice: SiteLookId | "classic",
     /** "Fill in my details": the business's own in place of samples. */
     fill = false,
     chosen?: { templateId: string; styleId?: string },
@@ -245,7 +245,9 @@ export async function copyStarterContent(
     authorize(ctx, "site:update");
     authorize(ctx, "section:write");
     await assertSiteInOrg(ctx, siteId);
-    const look = lookOf(choice);
+    // A gym look's template carries its own look, flag or not (DEC-317).
+    const carried = chosen ? templateOwnLook(chosen.templateId) : undefined;
+    const look = carried ?? lookOf(choice);
     const template = chosen
         ? getTemplate(chosen.templateId)
         : lookShowcaseTemplate(look);
@@ -267,9 +269,21 @@ export async function copyStarterContent(
         : undefined;
     const kept = withLook(current?.style, look);
     const style = colourway ? withColourway(kept, colourway.value) : kept;
-    await assertSiteLookOffered(ctx.organizationId, siteId, style);
-    await assertLookAllowed(ctx.organizationId, siteId, style);
-    await assertStyleChoicesAllowed(ctx.organizationId, siteId, style);
+    // A switch's colours are the NEW template's colourway, checked against it.
+    await assertSiteLookOffered(
+        ctx.organizationId,
+        siteId,
+        style,
+        chosen ? template : undefined,
+    );
+    if (!carried) await assertLookAllowed(ctx.organizationId, siteId, style);
+    await assertStyleChoicesAllowed(
+        ctx.organizationId,
+        siteId,
+        style,
+        new Date(),
+        chosen ? { template, styleId: chosen.styleId ?? null } : undefined,
+    );
 
     return prisma.$transaction(async (tx) => {
         await lockSite(tx, siteId);
@@ -290,7 +304,10 @@ export async function copyStarterContent(
         const built = instantiateTemplate(template, context);
         // A look's board pages are its showcase's alone (DEC-182).
         const made = chosen ? built : withLookShowcase(look, built);
-        const copied = withGallerySamples(template.id, made);
+        // Switching template with "Fill in my details" starts as a new site
+        // does, on placeholders, never the gallery's sample words (KTD-6).
+        const copied =
+            chosen && fill ? made : withGallerySamples(template.id, made);
         const facts = fill
             ? await businessFacts(tx, ctx.organizationId, context.area)
             : null;
@@ -519,7 +536,7 @@ export async function copyStarterContent(
                     siteId,
                     template: template.id,
                     templateName: template.name,
-                    look: choice,
+                    look: look ?? "classic",
                     pagesReplaced: plan.replace.length,
                     pagesCreated: plan.create.length,
                     filled: [...filled],
@@ -880,7 +897,7 @@ export async function fillDetails(
 }
 
 /** A stored style's look, or null (Classic, or unreadable). */
-function lookIn(style: Prisma.JsonValue | null): LookId | null {
+function lookIn(style: Prisma.JsonValue | null): SiteLookId | null {
     if (style === null) return null;
     try {
         return parseSiteStyle(style).look ?? null;
@@ -905,7 +922,7 @@ export interface DraftVersion {
     /** When it was replaced. */
     createdAt: string;
     /** Its look then; null is Classic. */
-    look: LookId | null;
+    look: SiteLookId | null;
     /** Its pages, as they were. */
     pages: {
         pageId: string;

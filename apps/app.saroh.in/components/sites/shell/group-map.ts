@@ -30,6 +30,7 @@ export type SiteSectionId =
     | "search-and-sharing"
     | "social"
     | "teammates"
+    | "member-account"
     | "menu-and-footer"
     | "shop"
     | "tracking"
@@ -59,6 +60,11 @@ export interface SiteAccess {
     mayBusiness: boolean;
     /** `member:read`: the business's Team. */
     mayTeam: boolean;
+    /**
+     * Member account (DEC-316): what members see in their account. The
+     * business's team reads it (`contact:read`); a reviewer doesn't.
+     */
+    mayMemberAccount?: boolean;
     /**
      * Settings' Shop and Advanced groups, which only some sites draw
      * (`settingsGroups`): known once the site's settings are read.
@@ -193,6 +199,15 @@ export function siteGroups(siteId: string, access: SiteAccess): SiteGroup[] {
                           },
                       ]
                     : []),
+                ...(access.mayMemberAccount
+                    ? [
+                          {
+                              id: "member-account" as const,
+                              label: "Member account",
+                              href: `${base}/member-account`,
+                          },
+                      ]
+                    : []),
                 ...settingsRows(false),
             ],
         },
@@ -231,6 +246,8 @@ export function currentSection(
         }
     } else if (rest === "look") {
         id = "look";
+    } else if (rest === "member-account") {
+        id = "member-account";
     } else if (rest === "pages" || rest === "writing" || rest === "forms") {
         id = rest;
     } else if (rest === "posts") {
@@ -256,6 +273,7 @@ const KEPT = [
     "settings",
     "reach",
     "look",
+    "member-account",
 ];
 
 /**

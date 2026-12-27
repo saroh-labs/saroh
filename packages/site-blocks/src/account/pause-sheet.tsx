@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 
-import { destructiveAlertClasses } from "../alert";
 import { PayOption } from "../booking-flow/pay-option";
-import { cn } from "../lib/utils";
 import type { AccountSubscription } from "./model";
-import { pauseEndsOn } from "./model";
+import {
+    accountDate,
+    AUTOPAY_STILL_TAKEN,
+    autopayStillTaken,
+    pauseEndsOn,
+} from "./model";
 import type { PlanApi, PlanChangeResult } from "./plan-api";
 import { PLAN_OFFLINE } from "./plan-api";
-import { Sheet, sheetButton } from "./sheet";
+import { Sheet, sheetButton, SheetProblem } from "./sheet";
 
 /**
  * Pause a plan from the account (round-2 plan A, A8): 2, 4 or 8 weeks, and
@@ -36,7 +39,11 @@ export function PauseSheet({
             open={plan !== null}
             onClose={onClose}
             title="Pause your plan"
-            lead="Nothing is charged while it's paused, and it starts again on its own."
+            lead={
+                autopayStillTaken(plan)
+                    ? `${AUTOPAY_STILL_TAKEN}. After that nothing is charged while it's paused, and it starts again on its own.`
+                    : "Nothing is charged while it's paused, and it starts again on its own."
+            }
         >
             {plan ? (
                 // Keyed, so each opening starts fresh.
@@ -69,6 +76,18 @@ function PauseChoice({
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
     const off = busy || chosen === null;
+    const [openedAt] = useState(() => Date.now());
+    // Past the period's end: it restarts as a new period, billed. By the
+    // plan's own days, as the API counts them: a pause ends as its day starts.
+    const endsAt = plan.renewsAt;
+    const day = new Intl.DateTimeFormat("en-CA", {
+        timeZone: plan.timezone ?? "UTC",
+    });
+    const past =
+        chosen !== null &&
+        endsAt !== null &&
+        day.format(openedAt + chosen * 7 * 86_400_000) >
+            day.format(new Date(endsAt));
 
     async function submit() {
         if (chosen === null || busy) return;
@@ -99,11 +118,21 @@ function PauseChoice({
                     />
                 ))}
             </div>
-            {problem ? (
-                <p role="alert" className={cn(destructiveAlertClasses, "mt-3")}>
-                    {problem}
+            {past ? (
+                <p role="status" className="text-site-body mt-3 text-sm">
+                    Your period ends on {accountDate(endsAt, plan.timezone)}. A
+                    pause this long runs past it, so a new period starts, and is
+                    billed, on the day your plan starts again.
                 </p>
             ) : null}
+            {plan.endsAt ? (
+                <p role="status" className="text-site-body mt-3 text-sm">
+                    Your plan is set to end on{" "}
+                    {accountDate(plan.endsAt, plan.timezone)}. The days
+                    it&apos;s paused are added, so it ends that much later.
+                </p>
+            ) : null}
+            <SheetProblem problem={problem} />
             <button
                 type="button"
                 disabled={off}

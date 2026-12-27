@@ -95,6 +95,7 @@ describe("what a hold is", () => {
         expect(holdsPlace(NOW)).toEqual({
             OR: [
                 { status: "CONFIRMED" },
+                { status: "REQUESTED" },
                 { status: "PENDING", holdExpiresAt: { gt: NOW } },
             ],
         });

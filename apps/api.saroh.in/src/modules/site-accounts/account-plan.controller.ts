@@ -10,6 +10,7 @@ import {
     UseGuards,
 } from "@nestjs/common";
 
+import type { RenewQuote } from "../subscriptions/subscriptions.service";
 import { AccountAreaGuard } from "./account-area";
 import { AccountPlanService } from "./account-plan.service";
 import type { CustomerContext } from "./customer-context.decorator";
@@ -73,6 +74,27 @@ export class AccountPlanController {
         @Param("ref") ref: string,
     ): Promise<AccountPlanChange> {
         return this.plan.cancel(customer, ref);
+    }
+
+    /** What Renew now would do: the plan, the period and the amount. */
+    @Get(":ref/renew")
+    @Header("Cache-Control", "no-store")
+    renewQuote(
+        @CurrentCustomer() customer: CustomerContext,
+        @Param("ref") ref: string,
+    ): Promise<RenewQuote> {
+        return this.plan.renewQuote(customer, ref);
+    }
+
+    /** Renew now: the invoice is made and its pay link comes back. */
+    @Post(":ref/renew")
+    @HttpCode(HttpStatus.OK)
+    @Header("Cache-Control", "no-store")
+    renew(
+        @CurrentCustomer() customer: CustomerContext,
+        @Param("ref") ref: string,
+    ): Promise<{ url: string | null }> {
+        return this.plan.renew(customer, ref);
     }
 
     /** A fresh pay link for the plan's overdue invoice. */

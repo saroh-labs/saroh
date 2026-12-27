@@ -867,6 +867,13 @@ const featuresV1 = z.object({
      * none.
      */
     button: ctaSchemaV2.optional(),
+    /**
+     * A photo beside the steps, where a look's board draws one (Flow's
+     * first class, DEC-317). Optional, so it extends v1 in place. ABSENT,
+     * none; every other layout ignores it.
+     */
+    image: imageSchema.optional(),
+    imageBrief,
 });
 
 /**
@@ -1093,6 +1100,22 @@ const servicesListV1 = z.object({
         )
         .max(8)
         .optional(),
+    /**
+     * The `photoCards` look's photos (DEC-317, the gym boards' class
+     * cards): one per service, by its id, so a photo follows its service
+     * when the list is reordered. A service with none draws the brief.
+     * The other looks ignore them.
+     */
+    photos: z
+        .array(
+            z.object({
+                serviceId: z.string().min(1),
+                image: imageSchema,
+            }),
+        )
+        .max(24)
+        .optional(),
+    imageBrief,
 });
 
 /**
@@ -1554,7 +1577,9 @@ const timetableV1 = z.object({
      * ABSENT meaning the layout's default: `bookLabel` ("Book"),
      * `waitlistLabel` ("Join waitlist"), `weekLinkLabel` ("The whole
      * week", the Today layout's link) and `emptyText` ("No more classes
-     * this week.", the Today layout with nothing left).
+     * this week.", the Today layout with nothing left). Every layout says
+     * `emptyText`, when given, in place of drawing nothing for a week with
+     * no classes at all (a Timetable page's own section, DEC-317).
      */
     bookLabel: buttonLabel,
     waitlistLabel: buttonLabel,

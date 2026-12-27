@@ -1,6 +1,6 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 import { LOOKS } from "@saroh/block-contract";
 import { fontPairStacks } from "@saroh/site-blocks";
 import { cn } from "@saroh/ui/lib/utils";
@@ -44,7 +44,7 @@ export function LookThumbnail({
     words,
     className,
 }: {
-    look: LookId | null;
+    look: SiteLookId | null;
     style: SiteStyle;
     options: SiteStyleOptions;
     image?: LookThumbnailImage;

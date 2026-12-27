@@ -12,6 +12,7 @@ import { kindOf } from "@/lib/organizations/kind";
 import { permits } from "@/lib/organizations/permits";
 import {
     organizationsOnce,
+    organizationsUnreadOnce,
     resolveActiveOrganization,
 } from "@/lib/organizations/service";
 import { requireSession } from "@/lib/session";
@@ -37,7 +38,14 @@ export default async function Home() {
     // Zero-org funnel: a signed-in user with no organization onboards first.
     // The shell's own read of the list (one call for the request).
     const organizations = await organizationsOnce();
-    if (organizations.length === 0) redirect("/onboarding");
+    if (organizations.length === 0) {
+        // An unread list is a failed read (the boundary offers a retry), not
+        // a person with no business.
+        if (await organizationsUnreadOnce()) {
+            throw new Error("Couldn't load your businesses");
+        }
+        redirect("/onboarding");
+    }
 
     // Reachable in several businesses and none of them chosen yet — ask,
     // rather than opening whichever one the list happened to return first.

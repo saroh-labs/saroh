@@ -3,6 +3,7 @@
 import type { LookId } from "@saroh/block-contract";
 import Link from "next/link";
 
+import { LOOK_EASE, LOOK_RING } from "./look-ring";
 import type { SiteHeaderAction, SiteNavItem } from "./site-header-menu";
 import {
     isCurrent,
@@ -16,14 +17,6 @@ import { chromeActionShows } from "./site-primary-action";
  * menu entry is the page you are on, and whether the main button shows on
  * this page. Everything else is drawn on the server (`look-header.tsx`).
  */
-
-/** A ring every look's chrome shares: the page's ink, 2px, set off. */
-export const LOOK_RING =
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-fg focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg";
-
-/** Colour changes over the look's base step (140ms), never longer. */
-export const LOOK_EASE =
-    "transition-[color,background-color,border-color,box-shadow,opacity] duration-[var(--site-motion-base,140ms)] [transition-timing-function:var(--site-ease,ease-out)]";
 
 /*
  * ONE FILLED BUTTON PER VIEW. The header's Book is an outline by default,
@@ -134,6 +127,10 @@ export function LookNavRow({
     const items = useShownInPageItems(all);
     if (items.length === 0) return null;
     const style = NAV[look];
+    // Kept apart, space first, so the class sorter cannot glue it to the
+    // look's last class: run together, Live's current-page text colour was
+    // lost and the page you are on read fg on fg (22 Dec review).
+    const bigRule = big ? " !text-[16px] !font-medium" : "";
     return (
         <div
             className={`hidden min-w-0 min-[700px]:flex ${look === "quiet" || start ? "min-[700px]:justify-start" : "min-[700px]:justify-center"}`}
@@ -149,7 +146,7 @@ export function LookNavRow({
                         aria-current={
                             isCurrent(item.href, current) ? "page" : undefined
                         }
-                        className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap ${style.link}${big ? "!text-[16px] !font-medium" : ""} ${LOOK_RING} ${LOOK_EASE}`}
+                        className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap ${style.link}${bigRule} ${LOOK_RING} ${LOOK_EASE}`}
                     >
                         {item.label}
                     </Link>

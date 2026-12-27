@@ -150,7 +150,7 @@ describe("what the row says", () => {
             CUSTOMER_EMAILS_NO_EMAIL,
         );
         expect(CUSTOMER_EMAILS_NO_EMAIL).toBe(
-            "None of these go out until your email is connected.",
+            "None of these go out until your email is connected. Booking emails and reminders too.",
         );
     });
 
@@ -179,7 +179,7 @@ describe("what the sheet says", () => {
     it("one note at most, and only with no email provider", () => {
         expect(customerEmailsNote(state())).toBe(null);
         expect(customerEmailsNote(state({ emailConnected: false }))).toBe(
-            "None of these go out until your email is connected. What you choose here still saves.",
+            "None of these go out until your email is connected. Booking emails and reminders too. What you choose here still saves.",
         );
         expect(
             customerEmailsNote(
@@ -272,6 +272,8 @@ describe("the names Activity uses", () => {
             "PACK_CREDITS",
             "BACK_IN_STOCK",
             "OVERDUE_REMINDERS",
+            "REMINDER_DAY_BEFORE",
+            "REMINDER_SOON",
         ]);
         expect(customerEmailLabel("REFUND")).toBe("Refunds");
         expect(customerEmailLabel("NOPE")).toBe(null);

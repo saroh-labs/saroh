@@ -1,7 +1,7 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
-import { LOOK_IDS } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
+import { SITE_LOOK_IDS } from "@saroh/block-contract";
 
 import type { SiteStyleOptions } from "@/lib/sites/style";
 import type { StyleChoiceRules } from "@/lib/sites/style-access";
@@ -35,12 +35,12 @@ export function planLines(
 ): PlanLine[] | null {
     const pairs = options.fontPairs ?? [];
     const freePairs = pairs.filter((p) => !rules.isPaid("fontPair", p.key));
-    const paidLooks = LOOK_IDS.filter((l) => rules.isPaid("look", l));
+    const paidLooks = SITE_LOOK_IDS.filter((l) => rules.isPaid("look", l));
     const colourways = options.colourways ?? [];
     const paidWays = colourways.filter((c) => rules.isPaid("colourway", c.id));
     const refusesAny =
         pairs.some((p) => rules.refuses("fontPair", p.key)) ||
-        (looksOffered && LOOK_IDS.some((l) => rules.refuses("look", l))) ||
+        (looksOffered && SITE_LOOK_IDS.some((l) => rules.refuses("look", l))) ||
         colourways.some((c) => rules.refuses("colourway", c.id));
     if (!refusesAny) return null;
 
@@ -66,9 +66,9 @@ export function planLines(
         });
     }
     if (looksOffered) {
-        const free: (LookId | null)[] = [
+        const free: (SiteLookId | null)[] = [
             null,
-            ...LOOK_IDS.filter((l) => !paidLooks.includes(l)),
+            ...SITE_LOOK_IDS.filter((l) => !paidLooks.includes(l)),
         ];
         lines.push({
             part: "Looks",

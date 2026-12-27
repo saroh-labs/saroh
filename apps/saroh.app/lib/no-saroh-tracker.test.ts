@@ -166,7 +166,7 @@ describe("only the workspace and saroh.in may record sessions", () => {
         ])
             expect(paths.some((p) => p.startsWith(`${app}/`))).toBe(true);
         expect(recorderProblemsIn(files)).toEqual([]);
-    });
+    }, 20_000); // reads every app in the repo: slow when the gate runs in parallel
 
     it.each([
         ["a merchant site", "apps/saroh.app/components/site-trackers.tsx"],

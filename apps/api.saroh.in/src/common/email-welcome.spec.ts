@@ -17,8 +17,8 @@ describe("the welcome email", () => {
     it('is subject "‹Business› is set up on Saroh", and its heading is the subject', () => {
         const { subject, html } = welcomeEmail(mail);
         expect(subject).toBe("Rye & Co. Bakery is set up on Saroh");
-        expect(html).toContain(
-            "<h2>Rye &amp; Co. Bakery is set up on Saroh</h2>",
+        expect(html).toMatch(
+            /<h1 [^>]*>Rye &amp; Co\. Bakery is set up on Saroh<\/h1>/,
         );
     });
 
@@ -52,7 +52,7 @@ describe("the welcome email", () => {
         expect(welcomeNextStep({ ...mail, goal })).toBe(line);
         const { html } = welcomeEmail({ ...mail, goal });
         // The first paragraph after the heading.
-        expect(html.split("<p>")[1]).toContain(line);
+        expect(html.split("<p ")[1]).toContain(line);
     });
 
     it("someone who will decide later is pointed at Home", () => {
@@ -94,10 +94,12 @@ describe("the welcome email", () => {
     });
 
     it("says why they got it, with no long dash and no semicolon", () => {
-        const { html } = welcomeEmail({ ...mail, goal: "COMMERCE" });
-        const text = html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&");
-        expect(text).toContain(
-            "You are getting this because you set up Rye & Co. Bakery on Saroh",
+        const { html, reason } = welcomeEmail({ ...mail, goal: "COMMERCE" });
+        const text = `${html} ${reason}`
+            .replace(/<[^>]+>/g, " ")
+            .replace(/&amp;/g, "&");
+        expect(reason).toContain(
+            "You're getting this because you set up Rye & Co. Bakery on Saroh",
         );
         expect(text).not.toMatch(/[—;]/);
     });

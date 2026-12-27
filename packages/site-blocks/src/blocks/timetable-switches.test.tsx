@@ -224,3 +224,37 @@ describe("the By class layout's class pack line (D19)", () => {
         ).toHaveAttribute("href", "/prices");
     });
 });
+
+describe("a week with no classes (DEC-317)", () => {
+    const EMPTY: PublicTimetable = { ...WEEK, sessions: [] };
+    const words = "No classes on the timetable this week.";
+
+    it.each([undefined, "folio"] as const)(
+        "says the section's empty words, in look %s",
+        (look) => {
+            render(
+                <TimetableSection
+                    content={{ variant: "list", emptyText: words }}
+                    timetable={EMPTY}
+                    bookHref="/book"
+                    look={look}
+                    now={NOW}
+                />,
+            );
+            expect(screen.getByRole("status")).toHaveTextContent(words);
+        },
+    );
+
+    it("draws nothing without them, as Home's section does", () => {
+        const { container } = render(
+            <TimetableSection
+                content={{ variant: "list" }}
+                timetable={EMPTY}
+                bookHref="/book"
+                look="folio"
+                now={NOW}
+            />,
+        );
+        expect(container).toBeEmptyDOMElement();
+    });
+});

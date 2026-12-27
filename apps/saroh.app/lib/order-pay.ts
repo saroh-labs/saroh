@@ -50,6 +50,7 @@ export async function getPayOrder(token: string): Promise<OrderPayLookup> {
                   order: {
                       ...body,
                       payUrl: payUrlOf(body.payUrl),
+                      siteUrl: payUrlOf(body.siteUrl),
                       // Only a real `false` turns Pay off (R33).
                       payOnline: payOnlineOf(body.payOnline),
                       // How to pay offline (R32), checked field by field.

@@ -149,11 +149,17 @@ test.describe("Customer Detail — merge", () => {
         await expect(page.getByRole("button", { name: "Merge…" })).toHaveCount(
             0,
         );
-        // The page's own More, not the phone tab bar's.
+        // The page's own More, not the phone tab bar's: open for everyone
+        // since Details moved there (DEC-316), with no merge in it.
+        await page
+            .getByRole("main")
+            .getByRole("button", { name: "More actions" })
+            .click();
         await expect(
-            page
-                .getByRole("main")
-                .getByRole("button", { name: "More actions" }),
-        ).toBeDisabled();
+            page.getByRole("menuitem", { name: "Details", exact: true }),
+        ).toBeVisible();
+        await expect(
+            page.getByRole("menuitem", { name: /^Merge/ }),
+        ).toHaveCount(0);
     });
 });

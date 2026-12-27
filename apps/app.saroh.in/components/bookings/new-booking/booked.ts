@@ -1,5 +1,5 @@
 import type { PayLinkResult } from "@/components/bookings/booking-page/pay-link-panel";
-import { formatTimeRange } from "@/lib/format/datetime";
+import { formatMonth, formatTimeRange } from "@/lib/format/datetime";
 import { firstName } from "@/lib/names";
 import { methodLabel } from "@/lib/payments/method-words";
 import type { PaidBy, PayChoice } from "@/lib/services/booking-pay";
@@ -27,6 +27,8 @@ export function endWords(
 /** How it was paid, as Book sent it. */
 export type BookedPay =
     | { kind: "pack"; left: number }
+    /** From a membership (DEC-315): `left` after this, null for unlimited. */
+    | { kind: "membership"; left: number | null }
     /** A free service (DEC-261): nothing to pay. */
     | { kind: "free" }
     | { kind: PayChoice; paidBy: PaidBy | null; link: PayLinkResult | null };
@@ -73,36 +75,81 @@ export function bookedOf(input: {
         pay:
             pay.kind === "free"
                 ? { title: BOOKING_WORDS.free, sub: "Nothing to pay" }
-                : pay.kind === "pack"
+                : pay.kind === "membership"
                   ? {
-                        title: `From ${first}'s class pack`,
-                        sub: `${pay.left} left after this. Cancelling gives it back.`,
+                        title: `From ${first}'s membership`,
+                        sub:
+                            pay.left === null
+                                ? "Included, nothing to pay"
+                                : `${pay.left} left ${classMonthWords(startAt, zone, input.now)} after this. Cancelling gives it back.`,
                     }
-                  : pay.kind === "LINK"
+                  : pay.kind === "pack"
                     ? {
-                          title: withAmount("Awaiting payment", amount),
-                          sub: "Send the payment link below",
+                          title: `From ${first}'s class pack`,
+                          sub: `${pay.left} left after this. Cancelling gives it back.`,
                       }
-                    : pay.kind === "PAID"
+                    : pay.kind === "LINK"
                       ? {
-                            title: withAmount(`Paid by ${paidWord}`, amount),
-                            sub: "Recorded with the booking",
+                            title: withAmount("Awaiting payment", amount),
+                            sub: "Send the payment link below",
                         }
-                      : {
-                            title: withAmount("Pays at the visit", amount),
-                            sub: "Take it when they come",
-                        },
+                      : pay.kind === "PAID"
+                        ? {
+                              title: withAmount(`Paid by ${paidWord}`, amount),
+                              sub: "Recorded with the booking",
+                          }
+                        : {
+                              title: withAmount("Pays at the visit", amount),
+                              sub: "Take it when they come",
+                          },
         message:
             pay.kind === "free"
                 ? { kind: "free" }
-                : pay.kind === "pack"
-                  ? { kind: "pack" }
-                  : pay.kind === "LINK"
-                    ? { kind: "link", amount, url: link?.ok ? link.url : null }
-                    : pay.kind === "PAID"
-                      ? { kind: "paid", amount }
-                      : { kind: "visit", amount },
+                : pay.kind === "membership"
+                  ? { kind: "membership" }
+                  : pay.kind === "pack"
+                    ? { kind: "pack" }
+                    : pay.kind === "LINK"
+                      ? {
+                            kind: "link",
+                            amount,
+                            url: link?.ok ? link.url : null,
+                        }
+                      : pay.kind === "PAID"
+                        ? { kind: "paid", amount }
+                        : { kind: "visit", amount },
         link,
         business: input.business,
     };
+}
+
+/**
+ * "this month", or "in January" for a class in another month: a
+ * membership's classes are counted in the class's own month (DEC-315).
+ */
+export function classMonthWords(
+    startAt: string,
+    zone: string,
+    now: number,
+): string {
+    if (Number.isNaN(Date.parse(startAt))) return "this month";
+    const month = (at: string | number) =>
+        formatMonth(at, zone, { year: "always" });
+    return month(startAt) === month(now)
+        ? "this month"
+        : `in ${formatMonth(startAt, zone, { year: "never" })}`;
+}
+
+/**
+ * The membership row's note (DEC-315), as the site words it: "Monthly
+ * unlimited · Included in their membership" or "8 classes a month · 3
+ * left this month, 2 after this. Cancelling gives it back." — "in
+ * January" for a class next month.
+ */
+export function membershipOffer(
+    m: { name: string; left: number | null },
+    when: { startAt: string; zone: string; now: number },
+): string {
+    if (m.left === null) return `${m.name} · Included in their membership`;
+    return `${m.name} · ${m.left} left ${classMonthWords(when.startAt, when.zone, when.now)}, ${m.left - 1} after this. Cancelling gives it back.`;
 }

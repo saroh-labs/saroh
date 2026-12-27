@@ -115,6 +115,72 @@ function api(over: Partial<PlanApi> = {}): PlanApi {
     };
 }
 
+describe("an ended membership", () => {
+    const ENDED = {
+        ref: "sub_0",
+        name: "Monthly 8",
+        endedOn: "2026-10-01T00:00:00.000Z",
+        timezone: "Asia/Kolkata",
+        renew: true,
+        plan: {
+            id: "plan_1",
+            name: "Monthly 8",
+            description: null,
+            price: "2500.00",
+            currency: "INR",
+            interval: "MONTH",
+        },
+    };
+
+    it("Renew now opens the join sheet, which pays first, and never renews it unpaid", async () => {
+        const renew = vi.fn();
+        const join = vi.fn().mockResolvedValue({
+            ok: false,
+            reason: "error",
+            message: "Not now",
+        });
+        render(
+            <PlanTab
+                account={ACCOUNT}
+                tab={tabOf([], { ended: [ENDED] })}
+                api={api({
+                    renew,
+                    renewQuote: vi.fn(),
+                    join: { join, standing: vi.fn(), startAutopay: vi.fn() },
+                })}
+            />,
+        );
+        await press(screen.getByRole("button", { name: "Renew now" }));
+        const sheet = screen.getByRole("dialog");
+        await press(
+            within(sheet).getByRole("button", { name: /^Pay .+ and start$/ }),
+        );
+        expect(join).toHaveBeenCalledWith(
+            "plan_1",
+            expect.any(String),
+            undefined,
+            expect.anything(),
+        );
+        expect(renew).not.toHaveBeenCalled();
+    });
+
+    it("without the plan (an older API) they renew at the desk", () => {
+        render(
+            <PlanTab
+                account={ACCOUNT}
+                tab={tabOf([], { ended: [{ ...ENDED, plan: null }] })}
+                api={api({
+                    renew: vi.fn(),
+                    renewQuote: vi.fn(),
+                    join: { join: vi.fn(), standing: vi.fn() },
+                })}
+            />,
+        );
+        expect(screen.queryByRole("button", { name: "Renew now" })).toBeNull();
+        expect(screen.getByText(/Ended 1 Oct 2026\. Renew/)).toBeVisible();
+    });
+});
+
 describe("the Plan tab's words", () => {
     it("reads a plan's days in its own zone", () => {
         expect(planLine(SUB)).toBe("Next payment 18 Oct 2026");
@@ -216,6 +282,113 @@ describe("PlanTab", () => {
         ).toBeTruthy();
         expect(screen.queryByText(/Autopay charge in progress/)).toBeNull();
         expect(screen.queryByRole("button", { name: "Pay now" })).toBeNull();
+    });
+
+    it("says a pause that runs past the period's end starts a new, billed one", async () => {
+        const inWeeks = (n: number) =>
+            new Date(Date.now() + n * 7 * 86_400_000).toISOString();
+        const said = /A pause this long runs past it/;
+        const plan = { ...SUB, renewsAt: inWeeks(3) };
+        render(<PlanTab account={ACCOUNT} tab={tabOf([plan])} api={api()} />);
+        await press(screen.getByRole("button", { name: "Pause" }));
+        // 4 weeks is picked first.
+        expect(screen.getByText(said)).toBeTruthy();
+        await press(screen.getByRole("radio", { name: /2 weeks/ }));
+        expect(screen.queryByText(said)).toBeNull();
+    });
+
+    it("a pause that ends on the renewal day only moves it: no new period is said", async () => {
+        // Early on the renewal day, before the hour the sheet is opened.
+        const day = new Date(Date.now() + 28 * 86_400_000)
+            .toISOString()
+            .slice(0, 10);
+        const plan = {
+            ...SUB,
+            timezone: "UTC",
+            renewsAt: `${day}T00:00:00.000Z`,
+        };
+        render(<PlanTab account={ACCOUNT} tab={tabOf([plan])} api={api()} />);
+        await press(screen.getByRole("button", { name: "Pause" }));
+        expect(screen.queryByText(/A pause this long runs past it/)).toBeNull();
+    });
+
+    it("pausing a plan set to end says it still ends, later", async () => {
+        const plan = {
+            ...SUB,
+            renewsAt: null,
+            endsAt: "2026-10-17T18:30:00.000Z",
+            canCancel: false,
+        };
+        render(<PlanTab account={ACCOUNT} tab={tabOf([plan])} api={api()} />);
+        await press(screen.getByRole("button", { name: "Pause" }));
+        expect(
+            screen.getByText(
+                "Your plan is set to end on 18 Oct 2026. The days it's paused are added, so it ends that much later.",
+            ),
+        ).toBeTruthy();
+    });
+
+    it("says an autopay payment on its way is still taken, on pause and on cancel", async () => {
+        const plan = {
+            ...SUB,
+            autopayCharging: { at: "2026-10-16T18:30:00.000Z" },
+        };
+        render(<PlanTab account={ACCOUNT} tab={tabOf([plan])} api={api()} />);
+        const said =
+            /The autopay payment already on its way will still be taken/;
+        await press(screen.getByRole("button", { name: "Pause" }));
+        let sheet = await screen.findByRole("dialog");
+        expect(within(sheet).getByText(said)).toBeTruthy();
+        await press(within(sheet).getByRole("button", { name: "Close" }));
+        await press(screen.getByRole("button", { name: "Cancel plan" }));
+        sheet = await screen.findByRole("dialog");
+        expect(within(sheet).getByText(said)).toBeTruthy();
+        expect(within(sheet).queryByText(/Nothing more is charged/)).toBeNull();
+    });
+
+    it("a charge the cancel or pause itself stops is never promised", async () => {
+        const plan = {
+            ...SUB,
+            autopayCharging: { at: "2026-10-16T18:30:00.000Z", stays: false },
+        };
+        render(<PlanTab account={ACCOUNT} tab={tabOf([plan])} api={api()} />);
+        await press(screen.getByRole("button", { name: "Pause" }));
+        let sheet = await screen.findByRole("dialog");
+        expect(within(sheet).queryByText(/still be taken/)).toBeNull();
+        await press(within(sheet).getByRole("button", { name: "Close" }));
+        await press(screen.getByRole("button", { name: "Cancel plan" }));
+        sheet = await screen.findByRole("dialog");
+        expect(within(sheet).queryByText(/still be taken/)).toBeNull();
+        expect(within(sheet).getByText(/Nothing more is charged/)).toBeTruthy();
+    });
+
+    it("cancelling names the day paid up to, past a next period already paid", async () => {
+        const plan = { ...SUB, paidUpTo: "2026-11-17T18:30:00.000Z" };
+        render(<PlanTab account={ACCOUNT} tab={tabOf([plan])} api={api()} />);
+        await press(screen.getByRole("button", { name: "Cancel plan" }));
+        const sheet = await screen.findByRole("dialog");
+        expect(
+            within(sheet).getByText(/You keep everything until 18 Nov 2026/),
+        ).toBeTruthy();
+    });
+
+    it("cancelling a paused plan says the paid days given up", async () => {
+        const plan: AccountSubscription = {
+            ...SUB,
+            status: "PAUSED",
+            renewsAt: null,
+            pausedUntil: "2099-10-31T18:30:00.000Z",
+            paidUpTo: "2099-11-14T18:30:00.000Z",
+            canPause: false,
+            canResume: true,
+        };
+        render(<PlanTab account={ACCOUNT} tab={tabOf([plan])} api={api()} />);
+        await press(screen.getByRole("button", { name: "Cancel plan" }));
+        expect(
+            screen.getByText(
+                "It stops now, while it's paused. You've paid up to 15 Nov 2099, and the days left are given up. Nothing more is charged.",
+            ),
+        ).toBeTruthy();
     });
 
     it("with pausing off, there is no Pause button and Cancel offers no pause instead", async () => {

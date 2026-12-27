@@ -31,7 +31,13 @@ export interface InvoiceRef {
     who: string;
     /** "₹2,400.00", for the confirmations. */
     total: string;
+    /** It sold a class pack: taking all of it back ends what is left on it. */
+    pack?: boolean;
 }
+
+/** Said where an invoice is taken back whole; the API does as it says. */
+export const PACK_ENDS_TOO =
+    "What's left on the pack ends too. Anything already used or booked stays as it is.";
 
 /**
  * Issue a draft: it takes the next number in the series and its lines lock.
@@ -211,7 +217,7 @@ export function RefundInvoiceDialog({
             open={open}
             size="md"
             title={`Refund ${invoice.number} with a credit note?`}
-            description={`A credit note for ${invoice.total} cancels it. ${invoice.number} keeps its number and its lines, and nothing more is owed on it. This cannot be undone. Saroh records the credit note only. Pay ${invoice.who} back yourself.`}
+            description={`A credit note for ${invoice.total} cancels it. ${invoice.number} keeps its number and its lines, and nothing more is owed on it. This cannot be undone. Saroh records the credit note only. Pay ${invoice.who} back yourself.${invoice.pack ? ` ${PACK_ENDS_TOO}` : ""}`}
             pending={busy}
             tone="destructive"
             cancelLabel="Keep invoice"

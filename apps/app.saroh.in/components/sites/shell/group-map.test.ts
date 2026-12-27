@@ -206,3 +206,26 @@ describe("switchHref (the switcher keeps the screen)", () => {
         );
     });
 });
+
+describe("Member account (DEC-316)", () => {
+    it("sits under People and settings for the team, never a reviewer", () => {
+        const team = siteGroups("s1", { ...reader, mayMemberAccount: true });
+        const people = team.find((g) => g.id === "people-and-settings");
+        expect(people?.sections.map((s) => s.href)).toContain(
+            "/sites/s1/member-account",
+        );
+        expect(hrefs(reader)).not.toContain("/sites/s1/member-account");
+    });
+
+    it("is the open section on its page", () => {
+        const groups = siteGroups("s1", { ...owner, mayMemberAccount: true });
+        expect(
+            currentSection(
+                groups,
+                "s1",
+                "/sites/s1/member-account",
+                new URLSearchParams(),
+            ),
+        ).toEqual({ group: "people-and-settings", section: "member-account" });
+    });
+});

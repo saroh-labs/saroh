@@ -91,6 +91,24 @@ export async function rollOut(
     testInfo: TestInfo,
     flags: string[],
 ) {
+    await rollOutFlags(browser, b, testInfo, flags);
+    const on = await page.request.put(
+        `${urls.API_URL}/organizations/${b.id}/modules/PAYMENTS`,
+        {
+            headers: { origin: urls.APP_URL, "x-organization-id": b.id },
+            data: { status: "ENABLED", setup: {} },
+        },
+    );
+    expect(on.ok(), `turn on Payments: ${await on.text()}`).toBe(true);
+}
+
+/** Only the releases, rolled out to this business alone; no module turned on. */
+export async function rollOutFlags(
+    browser: Browser,
+    b: OwnBusiness,
+    testInfo: TestInfo,
+    flags: string[],
+) {
     const context = await browser.newContext({ ignoreHTTPSErrors });
     try {
         const staff = await context.newPage();
@@ -114,14 +132,6 @@ export async function rollOut(
     } finally {
         await context.close();
     }
-    const on = await page.request.put(
-        `${urls.API_URL}/organizations/${b.id}/modules/PAYMENTS`,
-        {
-            headers: { origin: urls.APP_URL, "x-organization-id": b.id },
-            data: { status: "ENABLED", setup: {} },
-        },
-    );
-    expect(on.ok(), `turn on Payments: ${await on.text()}`).toBe(true);
 }
 
 /** Turn a module on for the business, with what its setup asks. */

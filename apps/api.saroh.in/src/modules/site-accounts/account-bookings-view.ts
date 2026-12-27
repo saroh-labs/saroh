@@ -26,7 +26,12 @@ import { PAYMENT_METHODS } from "../invoices/invoice-state";
  */
 
 export type AccountBookingState =
-    "booked" | "attended" | "missed" | "cancelled";
+    | "booked"
+    // Waiting for the business to confirm it (DEC-307).
+    | "requested"
+    | "attended"
+    | "missed"
+    | "cancelled";
 
 /**
  * What cancelling it now does (DEC-051, DEC-058), worked out on the server so
@@ -309,8 +314,10 @@ function online(locationType: string | null): boolean | null {
 
 function stateOf(row: Pick<BookingRowInput, "status" | "outcome">) {
     if (row.status === "CANCELLED") return "cancelled";
+    if (row.status === "REQUESTED") return "requested";
     if (row.outcome === "ATTENDED") return "attended";
-    if (row.outcome === "NO_SHOW") return "missed";
+    // "Didn't come" is a staff mark and stays in the app (DEC-316): a
+    // missed class reads as its date alone, as one not yet marked.
     return "booked";
 }
 

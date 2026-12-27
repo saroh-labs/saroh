@@ -11,7 +11,7 @@ import {
     componentVariable,
     pickComponentStyles,
 } from "./component-styles";
-import { componentDefaults, LOOK_IDS, LOOKS } from "./looks";
+import { componentDefaults, LOOK_IDS, LOOKS, SITE_LOOK_IDS } from "./looks";
 import {
     defaultSiteStyle,
     presetSiteStyle,
@@ -30,7 +30,7 @@ describe("component styles (DEC-237)", () => {
 
     it("gives Classic and every look a listed default for every component (BRIEF Wave 2)", () => {
         expect(componentDefaults(undefined)).toBe(CLASSIC_COMPONENTS);
-        for (const look of [undefined, ...LOOK_IDS]) {
+        for (const look of [undefined, ...SITE_LOOK_IDS]) {
             const d = componentDefaults(look);
             for (const kind of COMPONENT_KINDS) {
                 expect(COMPONENT_STYLE_OPTIONS[kind]).toContain(d[kind]);
@@ -42,7 +42,8 @@ describe("component styles (DEC-237)", () => {
             headings: "caps",
             spacing: "compact",
         });
-        // "Soft" card corners are every look's own.
+        // "Soft" card corners are every frame's own (DEC-172); a gym look
+        // sets its board's (DEC-317).
         for (const look of LOOK_IDS) {
             expect(LOOKS[look].components.cardCorners).toBe("soft");
         }

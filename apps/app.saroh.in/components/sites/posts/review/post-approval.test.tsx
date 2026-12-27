@@ -84,7 +84,10 @@ vi.mock("@/lib/sites/actions", () => ({
 vi.mock("@/components/billing/plan-refusal", () => ({
     showPlanRefusal: vi.fn(),
 }));
-vi.mock("@/components/ask-ai/open", () => ({ openAskAi: vi.fn() }));
+vi.mock("@/components/ask-ai/open", () => ({
+    openAskAi: vi.fn(),
+    SITE_DRAFT_CHANGED: "saroh:site-draft-changed",
+}));
 vi.mock("@saroh/ui/toast", () => ({
     showError: vi.fn(),
     showSuccess: vi.fn(),

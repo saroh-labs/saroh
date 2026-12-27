@@ -335,7 +335,7 @@ describe("the join sheet", () => {
         ).toBeInTheDocument();
         expect(
             within(sheet).getByRole("button", {
-                name: "Start Monthly unlimited · ₹2,360",
+                name: "Pay ₹2,360 and start",
             }),
         ).toBeInTheDocument();
         expect(sheet.textContent).not.toContain("· ₹2,000");
@@ -349,7 +349,7 @@ describe("the join sheet", () => {
         ).toBeInTheDocument();
         expect(
             within(sheet).getByRole("button", {
-                name: "Start Monthly unlimited · ₹2,000",
+                name: "Pay ₹2,000 and start",
             }),
         ).toBeInTheDocument();
     });
@@ -360,7 +360,7 @@ describe("the join sheet", () => {
         expect(sheet.textContent).not.toMatch(/GST/);
         expect(
             within(sheet).getByRole("button", {
-                name: "Start Monthly unlimited · ₹2,000",
+                name: "Pay ₹2,000 and start",
             }),
         ).toBeInTheDocument();
     });
@@ -372,7 +372,7 @@ describe("the join sheet", () => {
         });
         await press(
             within(sheet).getByRole("button", {
-                name: "Start Monthly unlimited · ₹2,000",
+                name: "Pay ₹2,000 and start",
             }),
         );
         expect(join).toHaveBeenCalledTimes(1);

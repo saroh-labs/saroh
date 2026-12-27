@@ -1,7 +1,7 @@
 import type { BookingPresentation, LookId } from "@saroh/block-contract";
 
 import { cn } from "../lib/utils";
-import { LOOK_EASE, LOOK_RING } from "../look-header-parts";
+import { LOOK_EASE, LOOK_RING } from "../look-ring";
 import {
     classicField,
     classicHeading,

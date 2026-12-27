@@ -45,9 +45,14 @@ describe("app.saroh.in page policies", () => {
                 "https://*.r2.cloudflarestorage.com",
             ]),
         );
+        // No ad tags; Facebook's SDK only, for WhatsApp's Embedded Signup.
         expect(sources("script-src").join(" ")).not.toMatch(
-            /googletagmanager|facebook/,
+            /googletagmanager|googleadservices/,
         );
+        expect(
+            sources("script-src").filter((s) => s.includes("facebook")),
+        ).toEqual(["https://connect.facebook.net"]);
+        expect(sources("frame-src")).toContain("https://*.facebook.com");
     });
 
     it("leaves payment to Razorpay's frame and switches the camera off", async () => {

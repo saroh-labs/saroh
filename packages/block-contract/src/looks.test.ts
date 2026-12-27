@@ -4,12 +4,16 @@ import { BLOCK_META } from "./fixtures";
 import type { LookTokens } from "./looks";
 import {
     defaultLookForTemplate,
+    GYM_LOOK_IDS,
+    isGymLook,
     isLookId,
     isLookOffered,
     LOOK_IDS,
+    lookFrame,
     LOOKS,
     lookSuggestion,
     parseLook,
+    SITE_LOOK_IDS,
     TEMPLATE_INDUSTRIES,
     TEMPLATE_LOOKS,
 } from "./looks";
@@ -27,7 +31,7 @@ const TOKEN_KEYS: (keyof LookTokens)[] = [
 ];
 
 describe("every look is complete", () => {
-    it.each(LOOK_IDS)("%s defines every token", (id) => {
+    it.each(SITE_LOOK_IDS)("%s defines every token", (id) => {
         const look = LOOKS[id];
         expect(look.id).toBe(id);
         for (const key of TOKEN_KEYS) {
@@ -46,7 +50,7 @@ describe("every look is complete", () => {
         expect(look.suits.length).toBeGreaterThan(10);
     });
 
-    it.each(LOOK_IDS)("%s's type scale is within the bounds", (id) => {
+    it.each(SITE_LOOK_IDS)("%s's type scale is within the bounds", (id) => {
         expect(parseTypeScale(LOOKS[id].type).ok).toBe(true);
     });
 
@@ -62,7 +66,7 @@ describe("every look is complete", () => {
         },
     );
 
-    it.each(LOOK_IDS)(
+    it.each(SITE_LOOK_IDS)(
         "%s defaults only to variants the blocks have today",
         (id) => {
             for (const [type, variant] of Object.entries(
@@ -83,8 +87,45 @@ describe("every look is complete", () => {
     });
 });
 
+describe("the gym looks (DEC-317)", () => {
+    it.each(GYM_LOOK_IDS)(
+        "%s is drawn on one of the three frames, with hover and display type",
+        (id) => {
+            const look = LOOKS[id];
+            expect(LOOK_IDS).toContain(look.frame);
+            expect(lookFrame(id)).toBe(look.frame);
+            expect(look.hover).toBeDefined();
+            expect(look.display?.heroSize).toBeGreaterThan(72);
+            expect(isGymLook(id)).toBe(true);
+        },
+    );
+
+    it.each(GYM_LOOK_IDS)(
+        "%s moves further than KD5 but stays short and never loops",
+        (id) => {
+            const { motion } = LOOKS[id];
+            for (const d of [motion.fast, motion.base, motion.slow]) {
+                expect(d).toBeLessThanOrEqual(motion.ceiling);
+            }
+            expect(motion.ceiling).toBeLessThanOrEqual(600);
+            expect(motion.rise).toBeLessThanOrEqual(32);
+        },
+    );
+
+    it.each(GYM_LOOK_IDS)("%s is the look of its own template", (id) => {
+        expect(defaultLookForTemplate(id)).toBe(id);
+        expect(lookSuggestion(id)).toEqual({ look: id, industry: "gyms" });
+    });
+
+    it("keeps each frame its own frame, and Classic none", () => {
+        for (const id of LOOK_IDS) expect(lookFrame(id)).toBe(id);
+        expect(lookFrame(undefined)).toBeUndefined();
+        expect(isGymLook("live")).toBe(false);
+    });
+});
+
 describe("parseLook", () => {
-    it.each(LOOK_IDS)("accepts %s", (id) => {
+    it.each(SITE_LOOK_IDS)("accepts %s", (id) => {
         expect(parseLook(id)).toEqual({ ok: true, look: id });
     });
 
@@ -228,10 +269,10 @@ describe("resolveVariant with a look (KD2)", () => {
  * the others and Classic are hidden, never removed (owner, 10 Dec).
  */
 describe("looks offered (DEC-295)", () => {
-    it("offers Quiet only, Classic hidden too", () => {
+    it("offers Quiet and the gym looks (DEC-317), Classic hidden too", () => {
         expect(
-            (["classic", ...LOOK_IDS] as const).filter(isLookOffered),
-        ).toEqual(["quiet"]);
+            (["classic", ...SITE_LOOK_IDS] as const).filter(isLookOffered),
+        ).toEqual(["quiet", ...GYM_LOOK_IDS]);
     });
 
     // A guard against removal: every hidden look is still a look.

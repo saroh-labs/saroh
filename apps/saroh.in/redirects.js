@@ -83,6 +83,8 @@ const REDIRECTS = [
     moved("/modules/automations", "/waitlist"),
     moved("/modules/:slug", "/"),
     moved("/what-it-will-not-do", "/"),
+    // Typed and linked in the singular; the page is /for/gyms.
+    moved("/for/gym", "/for/gyms"),
 ];
 
 /** Pages not published yet: temporary, so nothing caches them. */

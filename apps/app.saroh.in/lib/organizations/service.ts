@@ -316,6 +316,14 @@ export const organizationsOnce = cache(async (): Promise<Organization[]> =>
 export const activeOrganizationOnce = cache(() => resolveActiveOrganization());
 
 /**
+ * Whether this render's list of businesses failed to load (rate limited, the
+ * API down). An unread list is not "no business": never sent to setup for it.
+ */
+export const organizationsUnreadOnce = cache(
+    async (): Promise<boolean> => (await memberOrganizations()) === null,
+);
+
+/**
  * The active business's time zone, for a server component that writes a
  * time into a string (UX-008); client components read `useBusinessZone`.
  * India's when there is no business or it never set one.

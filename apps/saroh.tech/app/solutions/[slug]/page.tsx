@@ -15,6 +15,7 @@ import { notFound } from "next/navigation";
 
 import { Plans } from "@/components/pricing/plans";
 import { JsonLd } from "@/components/shared/json-ld";
+import { GymsLanding } from "@/components/solution/gyms-landing";
 import { StartFree } from "@/components/solution/start-free";
 import { solutionFaq, TRADE_FAQ } from "@/content/faq";
 import { featureHref, featureList, features } from "@/content/features";
@@ -231,6 +232,9 @@ export default async function SolutionPage({ params }: Props) {
     const catalog = pricing?.catalog ?? null;
     const cardOnline = pricing?.cardOnline ?? false;
     const plansOn = await paidPlansOn(pricing);
+    // The redrawn gyms page (design D, 23 Dec 2026): on with the gyms release.
+    if (slug === "gyms" && !featuresOff().includes("gyms-page"))
+        return <GymsLanding page={page} pricing={pricing} plansOn={plansOn} />;
     const shown = new Set<string>(featureList.map((f) => f.slug));
     const off = claimsOff();
     const templatesOn = !featuresOff().includes("templates");

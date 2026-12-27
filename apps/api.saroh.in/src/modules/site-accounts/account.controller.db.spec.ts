@@ -698,6 +698,11 @@ describe("Home", () => {
             since: null,
             invoicesDue: { ok: true, value: [] },
             waitlist: { ok: true, value: [] },
+            // DEC-313, DEC-316: a business that books shows their visits.
+            visits: {
+                ok: true,
+                value: { last30: 0, timezone: "Asia/Kolkata", visits: [] },
+            },
             courses: { ok: true, value: [] },
             linkPending: false,
         });

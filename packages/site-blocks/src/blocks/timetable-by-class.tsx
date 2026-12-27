@@ -3,6 +3,7 @@
 import type { LookId } from "@saroh/block-contract";
 
 import { clockWords } from "../lib/clock";
+import { Emphasised } from "../lib/emphasis";
 import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
 import { dayLabel, placesWord, sessionHref } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
@@ -107,7 +108,7 @@ export function TimetableByClass({
         >
             <div className="grid max-w-[60ch] gap-3">
                 <h2 data-site-title="" className={layoutH2(look)}>
-                    {title}
+                    <Emphasised text={title} />
                 </h2>
                 {lede ? (
                     <p className="text-site-body text-[17px] leading-relaxed">

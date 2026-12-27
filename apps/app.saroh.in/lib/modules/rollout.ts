@@ -15,18 +15,26 @@ import type { ModuleView } from "./schema";
 /** The API's gate code for a module Saroh hasn't rolled out. */
 export const ROLLOUT_DISABLED = "ROLLOUT_DISABLED";
 
+/**
+ * Modules newer than some API or business may know: with no answer about
+ * one, it is hidden, where an older module is shown.
+ */
+const HIDDEN_UNLESS_TOLD: ReadonlySet<string> = new Set(["EMAILS", "MESSAGES"]);
+
+/** May this module be shown when its state couldn't be read? */
+export function shownWhenUnknown(key: string): boolean {
+    return !HIDDEN_UNLESS_TOLD.has(key);
+}
+
 type Node = Pick<ModuleView, "key" | "blockers"> &
     Partial<Pick<ModuleView, "lifecycle" | "dependencies">>;
 
 /**
  * Modules Saroh doesn't offer, hidden the same way: Automations until it has
- * a screen (DEC-068), and class packs on no plan for now (DEC-099). Their
- * data is kept.
+ * a screen (DEC-068). Class packs left this list with DEC-320 (it was here
+ * under DEC-099). Their data is kept.
  */
-export const NOT_OFFERED: ReadonlySet<string> = new Set([
-    "AUTOMATIONS",
-    "CLASS_PACKS",
-]);
+export const NOT_OFFERED: ReadonlySet<string> = new Set(["AUTOMATIONS"]);
 
 /**
  * Saroh has switched this module off (its rollout flag is off), or it has

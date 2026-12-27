@@ -16,6 +16,7 @@ import {
     isLookOffered,
     isSectionType,
     LOOK_IDS,
+    lookFrame,
     LOOKS,
     orderedVariants,
     pickComponentStyles,
@@ -61,7 +62,7 @@ const [FIRST_CHOICE = "quiet", ...MORE_CHOICES] = (
 
 /** A preview's look when its address names none: the toolbar's first. */
 const FIRST_LOOK: LookId | undefined =
-    FIRST_CHOICE === "classic" ? undefined : FIRST_CHOICE;
+    FIRST_CHOICE === "classic" ? undefined : lookFrame(FIRST_CHOICE);
 
 const lookOption = (id: LookChoice): LibraryOption => ({
     value: id,
@@ -215,7 +216,8 @@ export function previewChoice(
     return {
         type,
         variant: (variant ?? variants[0]).id,
-        look: isLookId(look) ? look : FIRST_LOOK,
+        // The library shows the blocks' own layouts: a look's frame.
+        look: isLookId(look) ? lookFrame(look) : FIRST_LOOK,
         palette: colourway.id,
         components: pickComponentStyles(Object.fromEntries(q)),
     };

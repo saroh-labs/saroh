@@ -51,6 +51,11 @@ export interface CheckoutOptions {
      * "This is a demo" where the bag and Pay would be.
      */
     demo?: boolean;
+    /**
+     * The business has WhatsApp connected (DEC-306): checkout offers "Send
+     * me updates on WhatsApp". Absent from an older API: not offered.
+     */
+    whatsappConnected?: boolean;
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -418,6 +423,8 @@ export function startBody(v: unknown): Record<string, unknown> | null {
     if (phone) body.phone = phone;
     const gstin = text(v.gstin, 32);
     if (gstin) body.gstin = gstin;
+    // "Send me updates on WhatsApp", ticked (DEC-306); unticked sends nothing.
+    if (v.whatsappOptIn === true) body.whatsappOptIn = true;
     // The tag of the QR code whose scan opened the page, if it is one.
     const source = qrSourceTag(v.source);
     if (source) body.source = source;

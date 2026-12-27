@@ -21,6 +21,8 @@ export const ALLOWED = [
     "ask-ai/turns/[turnId]/stop/route.ts",
     "ask-ai/turns/route.ts",
     "invoices/[invoiceId]/pdf/route.ts",
+    // A customer's WhatsApp photo or file (DEC-306 WA2), streamed: a file, like the PDFs.
+    "messages/media/[messageId]/route.ts",
     "qr-codes/[siteId]/[qrCodeId]/print/route.ts",
     "saroh-invoices/[invoiceId]/pdf/route.ts",
     "search/route.ts",

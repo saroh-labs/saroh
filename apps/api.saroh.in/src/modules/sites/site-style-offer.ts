@@ -126,6 +126,8 @@ export async function assertSiteLookOffered(
     organizationId: string,
     siteId: string,
     next: SiteStyle,
+    /** The template the site is switching to (DEC-216), in place of its recorded one. */
+    switchingTo?: TemplateLooks,
 ): Promise<void> {
     if (!next.palette && !next.type) return;
     const site = await prisma.site.findFirst({
@@ -134,6 +136,6 @@ export async function assertSiteLookOffered(
     });
     assertTemplateLookOffered(next, {
         stored: site?.style,
-        template: site ? recordedTemplate(site) : undefined,
+        template: switchingTo ?? (site ? recordedTemplate(site) : undefined),
     });
 }

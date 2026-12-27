@@ -16,6 +16,7 @@ import {
 import { CatalogueAccessService } from "../billing/catalogue-access.service";
 import { FeatureFlagService } from "../feature-flags/feature-flags.service";
 import { FlagKey } from "../feature-flags/flags";
+import { messageById } from "../messages/api/api-messages";
 import { noticeOf } from "../notifications/notice-target";
 import { OrganizationContextService } from "../organizations/organization-context.service";
 import { teamHolding } from "../organizations/team-powers";
@@ -58,6 +59,12 @@ const RECORDS: Record<
     "order.status_changed": { read: orderById, path: "/commerce/orders/" },
     "customer.created": { read: customerById, path: "/customers/" },
     "enquiry.received": { read: enquiryById, path: "/leads/" },
+    // The inbox, opened on the message's conversation.
+    "message.received": { read: messageById, path: "/messages?message=" },
+    "message.status_changed": {
+        read: messageById,
+        path: "/messages?message=",
+    },
 };
 
 /** What a delivery's `payload` holds: the record queued, a ping, or the body once built. */

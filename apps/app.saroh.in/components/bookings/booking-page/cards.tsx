@@ -14,6 +14,7 @@ import {
     classCancelReason,
     isClassCancel,
     namesWho,
+    requestEndTitle,
     systemEventTitle,
 } from "@/lib/services/booking-history";
 import type { MoneyRow } from "@/lib/services/booking-page-money";
@@ -299,11 +300,15 @@ export function PageNote({
 export function eventTitle(event: BookingEvent, timeZone: string): string {
     if (event.type === "BOOKED") return "Booked";
     if (event.type === "CANCELLED") {
-        return isClassCancel(event) ? "Class cancelled" : "Cancelled";
+        if (isClassCancel(event)) return "Class cancelled";
+        return requestEndTitle(event) ?? "Cancelled";
     }
     if (event.type === "ATTENDED") return "Marked as came";
     if (event.type === "NO_SHOW") return "Marked as didn't come";
     if (event.type === "PAID_AT_DESK") return "Paid at the desk";
+    if (event.type === "CONFIRMED") return "Request confirmed";
+    if (event.type === "CONFIRM_UNDONE") return "Confirm undone";
+    if (event.type === "OUTCOME_CLEARED") return "Came or didn't come undone";
     if (event.type === "REASSIGNED") return reassignedTitle(event, timeZone);
     const system = systemEventTitle(event);
     if (system) return system;

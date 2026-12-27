@@ -1,10 +1,17 @@
 import { z } from "zod";
 
+import type { ContactTimeline } from "@/lib/customer-workspace/contact-timeline";
+import { TIMELINE_KINDS } from "@/lib/customer-workspace/contact-timeline";
 import type { DataRequestRow } from "@/lib/customer-workspace/data-requests-view";
 import { REQUEST_FILTERS } from "@/lib/customer-workspace/data-requests-view";
 import type { CustomerDetail } from "@/lib/customer-workspace/detail";
 import type { MergedRedirect } from "@/lib/customer-workspace/merge";
 import type { Suggestion } from "@/lib/customer-workspace/service";
+import type {
+    CustomerConsents,
+    TimelinePage,
+} from "@/lib/customer-workspace/timeline";
+import { TIMELINE_CHANNELS } from "@/lib/customer-workspace/timeline";
 import type { ThreadRead } from "@/lib/customer-workspace/view";
 import { defineRead } from "@/lib/query/define-read";
 import type { DomainKey } from "@/lib/query/keys";
@@ -112,3 +119,63 @@ export interface CustomerView {
     /** `customer:remove` only: their open removal request. */
     dataRequest: DataRequestRow | null;
 }
+
+/**
+ * A page of one customer's messages on every channel (WA14), newest first;
+ * `before` the last page's `next`, `channel` one channel only.
+ */
+export const customerMessagesRead = defineRead<TimelinePage>()({
+    key: (orgId, ask) => domainKey("customers", orgId, "messages", ask),
+    route: {
+        path: "/api/customers/[customerId]/messages",
+        params: {
+            customerId: ID,
+            before: z
+                .string()
+                .regex(/^[\w-]{1,200}$/)
+                .optional(),
+            channel: z.enum(TIMELINE_CHANNELS).optional(),
+        },
+    },
+    tier: "records",
+});
+
+export type CustomerMessagesAsk = Parameters<
+    typeof customerMessagesRead.options
+>[1];
+
+/**
+ * One customer page's timeline (DEC-316): a month a page before `before`,
+ * `kinds` one chip's kind; the first page adds Coming up and the chips.
+ */
+export const customerTimelineRead = defineRead<ContactTimeline>()({
+    key: (orgId, ask) => domainKey("customers", orgId, "timeline", ask),
+    route: {
+        path: "/api/customers/[customerId]/timeline",
+        params: {
+            customerId: ID,
+            before: z.string().datetime().optional(),
+            kinds: z.enum(TIMELINE_KINDS).optional(),
+        },
+    },
+    tier: "records",
+});
+
+export type CustomerTimelineAsk = Parameters<
+    typeof customerTimelineRead.options
+>[1];
+
+/** How one customer hears from you (WA14): each channel's yes or no. */
+export const customerConsentsRead = defineRead<CustomerConsents>()({
+    key: (orgId, { customerId }) =>
+        domainKey("customers", orgId, "consents", customerId),
+    route: {
+        path: "/api/customers/[customerId]/consents",
+        params: { customerId: ID },
+    },
+    tier: "records",
+});
+
+export type CustomerConsentsAsk = Parameters<
+    typeof customerConsentsRead.options
+>[1];

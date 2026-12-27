@@ -13,15 +13,16 @@ describe("private-path-views (U15 privacy review)", () => {
     it("matches each private prefix, under it, and with a query after it", () => {
         const sql = privatePathCondition(Prisma.sql`p`);
         for (const prefix of PRIVATE_PATH_PREFIXES) {
+            // A merchant may have a page at `/b`: only `/b/<token>` is one.
             expect(sql.values).toEqual(
-                expect.arrayContaining([
-                    prefix,
-                    `${prefix}/%`,
-                    `${prefix}?%`,
-                    `${prefix}#%`,
-                ]),
+                expect.arrayContaining(
+                    prefix === "/b"
+                        ? [`${prefix}/%`]
+                        : [prefix, `${prefix}/%`, `${prefix}?%`, `${prefix}#%`],
+                ),
             );
         }
+        expect(sql.values).not.toContain("/b");
         // No LIKE wildcard hides in a prefix, so `/q` never matches `/quotes`.
         for (const prefix of PRIVATE_PATH_PREFIXES) {
             expect(prefix).not.toMatch(/[%_\\]/);

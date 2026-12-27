@@ -35,9 +35,21 @@ const BASE_PATH: Record<Surface, string> = {
     storefront: "/v1/storefront",
 };
 
+/**
+ * Routes that work only once Messages is released: left out of the docs
+ * until then. Its release empties this, runs `pnpm openapi` and brings the
+ * guide back (docs/architecture/runbooks/FEATURE_RELEASE.md §3).
+ */
+const NOT_RELEASED = /^\/messages(\/|$)/;
+
 function documentFor(surface: Surface): string {
     const api = urlOf(hostsFor(EDITION, ENVIRONMENT).api);
     const { openapi, info, ...rest } = buildOpenApi(surface);
+    for (const path of Object.keys(rest.paths)) {
+        if (NOT_RELEASED.test(path)) delete rest.paths[path];
+    }
+    const used = JSON.stringify(rest.paths);
+    rest.tags = rest.tags.filter((t) => used.includes(`"tags":["${t.name}"]`));
     const doc = {
         openapi,
         info,

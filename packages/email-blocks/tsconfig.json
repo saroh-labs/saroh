@@ -1,0 +1,9 @@
+{
+    "extends": "@saroh/tsconfig/base.json",
+    "include": ["**/*.ts", "tsup.config.ts"],
+    "exclude": ["node_modules", "dist"],
+    "compilerOptions": {
+        "module": "esnext",
+        "resolveJsonModule": true
+    }
+}

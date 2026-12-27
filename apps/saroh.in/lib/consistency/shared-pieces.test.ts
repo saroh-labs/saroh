@@ -131,6 +131,8 @@ const RULES: Rule[] = [
             `${MK}/nav/marketing-footer.tsx`,
         ],
         allow: {
+            [`${MK}/gyms/gyms-page.tsx`]:
+                "the gyms page's own design D (DEC-323): the build matches it; every answer is in the HTML",
             "components/story/story-page.tsx":
                 "the story boards' own sizes and folds (owner 12 and 13 Dec 2026): the build matches the boards",
             "packages/marketing/src/home/fold.tsx":
@@ -229,7 +231,10 @@ const RULES: Rule[] = [
         // and the lib that builds the views; a page elsewhere takes
         // PricingCards.
         home: [`${MK}/pricing/`, "components/pricing/", "lib/"],
-        allow: {},
+        allow: {
+            [`${MK}/gyms/plans.ts`]:
+                "the gyms page's own plan cards (design D, DEC-323), from the same PlanCardView and catalogue",
+        },
         files: SITE,
     },
     {

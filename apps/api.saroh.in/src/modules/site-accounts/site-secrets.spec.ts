@@ -29,8 +29,17 @@ beforeEach(() => {
 });
 
 describe("devFallbackAllowed", () => {
-    it("is allowed only for a declared development or test", () => {
-        expect(devFallbackAllowed("development")).toBe(true);
+    it("is allowed only under tests, or in development on a local API", () => {
+        const local = "https://api.saroh.localhost";
+        expect(devFallbackAllowed("development", local)).toBe(true);
+        expect(devFallbackAllowed("development", "http://localhost:3333")).toBe(
+            true,
+        );
+        expect(
+            devFallbackAllowed("development", "https://api.example.com"),
+        ).toBe(false);
+        expect(devFallbackAllowed("development", undefined)).toBe(false);
+        expect(devFallbackAllowed("development", "not a url")).toBe(false);
         expect(devFallbackAllowed("test")).toBe(true);
         expect(devFallbackAllowed("production")).toBe(false);
         expect(devFallbackAllowed(undefined)).toBe(false);
@@ -44,10 +53,24 @@ describe("the secrets", () => {
         expect(() => siteCodeSecret()).toThrow(/SITE_ACCOUNTS_CODE_SECRET/);
     });
 
-    it("falls back to the public values in a declared development", () => {
+    it("falls back to the public values in a declared development on a local API", () => {
         mockEnv.declaredNodeEnv = "development";
+        mockEnv.env = {
+            NODE_ENV: "development",
+            BETTER_AUTH_URL: "https://api.saroh.localhost",
+        };
         expect(siteRelaySecret()).toMatch(/not-for-production$/);
         expect(siteCodeSecret()).toMatch(/not-for-production$/);
+    });
+
+    it("refuses the public values on a server in development mode", () => {
+        mockEnv.declaredNodeEnv = "development";
+        mockEnv.env = {
+            NODE_ENV: "development",
+            BETTER_AUTH_URL: "https://api.example.com",
+        };
+        expect(() => siteRelaySecret()).toThrow(/SITE_RELAY_SECRET/);
+        expect(() => siteCodeSecret()).toThrow(/SITE_ACCOUNTS_CODE_SECRET/);
     });
 
     it("uses a set secret everywhere", () => {

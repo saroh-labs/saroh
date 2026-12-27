@@ -2,6 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import type { Job, Prisma } from "@saroh/database";
 import { prisma, runInOrgContext } from "@saroh/database";
 
+import { mailboxKey } from "../../common/mailbox-key";
 import { meetLinkPending } from "../calendar-sync/calendar-target";
 import { noticeOf } from "../notifications/notice-target";
 import { enqueueTeamAlert } from "../notifications/team-alerts";
@@ -20,6 +21,8 @@ export const BOOKING_MOVED_NOTIFICATION_TYPE = "booking.moved";
 export const BOOKING_CANCELLED_NOTIFICATION_TYPE = "booking.cancelled";
 /** A booking the customer made themselves (F14's "New booking"). */
 export const BOOKING_NEW_NOTIFICATION_TYPE = "booking.new";
+/** A customer's booking waiting for the team to confirm it (DEC-307). */
+export const BOOKING_REQUEST_NOTIFICATION_TYPE = "booking.request";
 
 /**
  * What a booking, a move, a cancel or a payment that confirms a hold
@@ -37,7 +40,9 @@ export interface BookingNotifyPayload {
         | "reassigned"
         | "cancelled"
         | "confirmed"
-        | "lapsed";
+        | "lapsed"
+        // A customer's booking waiting for the team (DEC-307).
+        | "requested";
     eventId?: string;
     /**
      * A move made while the booking was a hold awaiting payment (#1137):
@@ -50,6 +55,11 @@ export interface BookingNotifyPayload {
      * the customer hears "‹Business› cancelled this class".
      */
     classCancelled?: boolean;
+    /**
+     * A cancel of a request (DEC-308): the team turned it down, or nobody
+     * confirmed it before its time. Told as that, never as "cancelled".
+     */
+    request?: "declined" | "expired";
     /** How many times a reassign's notice has waited for its new Meet link (DEC-233). */
     meetWaits?: number;
 }
@@ -138,16 +148,26 @@ type BookingNoticeKind = Extract<
     | "BOOKING_MOVED"
     | "BOOKING_CANCELLED"
     | "BOOKING_LAPSED"
+    | "BOOKING_REQUESTED"
+    | "BOOKING_REQUEST_DECLINED"
+    | "BOOKING_REQUEST_EXPIRED"
 >;
 
 /** What a booking event is, as a customer notice. */
 export function noticeKind(
     eventType: string | null,
     reason: BookingNotifyPayload["reason"],
+    request?: BookingNotifyPayload["request"],
 ): BookingNoticeKind {
+    // A request that ended unbooked (DEC-308): turned down, or too late.
+    if (request === "declined") return "BOOKING_REQUEST_DECLINED";
+    if (request === "expired") return "BOOKING_REQUEST_EXPIRED";
     // An unpaid hold whose time ran out (#1137): "has lapsed", not
     // "cancelled".
     if (eventType === BookingEventType.Lapsed) return "BOOKING_LAPSED";
+    // A request's first line is BOOKED too, but it isn't booked yet
+    // (DEC-307): its confirm is a line of its own, told as confirmed.
+    if (reason === "requested") return "BOOKING_REQUESTED";
     if (eventType === BookingEventType.Rescheduled) return "BOOKING_MOVED";
     // Given to someone else (#1157): the customer hears it as a change to
     // their booking, "now with Meera", through the same notice.
@@ -183,6 +203,7 @@ export async function tellAboutBooking(
             timezone: true,
             staffId: true,
             bookerName: true,
+            bookerEmail: true,
             service: { select: { name: true } },
             contact: { select: { firstName: true, lastName: true } },
         },
@@ -204,8 +225,16 @@ export async function tellAboutBooking(
             toStaffId: true,
         },
     });
-    const kind = noticeKind(event?.type ?? null, payload.reason);
+    const kind = noticeKind(
+        event?.type ?? null,
+        payload.reason,
+        payload.request,
+    );
+
     const key = event?.id ?? `job:${input.jobId}`;
+    // Confirmed or turned down before this ran: that is told instead, so
+    // nobody hears of the request (DEC-307).
+    if (kind === "BOOKING_REQUESTED" && booking.status !== "REQUESTED") return;
 
     // The customer's notice first: it takes the plan-meter lock when Saroh
     // emails it (DEC-086), and that lock comes before any row this
@@ -215,7 +244,16 @@ export async function tellAboutBooking(
     // sends gives the time it has then.
     const awaitingPayment =
         payload.held === true || booking.status === "PENDING";
-    if (!(kind === "BOOKING_MOVED" && awaitingPayment)) {
+    if (
+        !(kind === "BOOKING_MOVED" && awaitingPayment) &&
+        !(await requestEndToldToday(
+            tx,
+            organizationId,
+            kind,
+            booking,
+            input.now,
+        ))
+    ) {
         await notices.notify(
             tx,
             organizationId,
@@ -234,8 +272,16 @@ export async function tellAboutBooking(
     }
 
     // The person it is with, in their own alerts (#1138). Not for a lapse
-    // (#1137): a hold that ran out was never booked with them.
-    if (kind !== "BOOKING_LAPSED") {
+    // (#1137): a hold that ran out was never booked with them. Not for a
+    // request (DEC-307): its confirm tells them once it is booked.
+    // Nor for a request that ended unbooked (DEC-308): it was never with
+    // anyone, and its end was the team's doing or nobody's.
+    if (
+        kind !== "BOOKING_LAPSED" &&
+        kind !== "BOOKING_REQUESTED" &&
+        kind !== "BOOKING_REQUEST_DECLINED" &&
+        kind !== "BOOKING_REQUEST_EXPIRED"
+    ) {
         await queueStaffAlertsInTx(tx, organizationId, {
             bookingId: booking.id,
             bookingStaffId: booking.staffId,
@@ -248,7 +294,12 @@ export async function tellAboutBooking(
     // booking they made is the team's "New booking" (F14), as a move or a
     // cancel always was. A lapse (#1137) carries no actor either, but
     // nobody chose it: the team is not told "‹customer› cancelled".
-    if (event?.actorUserId === null && kind !== "BOOKING_LAPSED") {
+    if (
+        event?.actorUserId === null &&
+        kind !== "BOOKING_LAPSED" &&
+        kind !== "BOOKING_REQUEST_DECLINED" &&
+        kind !== "BOOKING_REQUEST_EXPIRED"
+    ) {
         await tellTeam(tx, organizationId, {
             key,
             kind,
@@ -263,6 +314,58 @@ export async function tellAboutBooking(
             timeZone: booking.timezone,
         });
     }
+}
+
+/**
+ * A request turned down or run out (DEC-308) whose booker this business
+ * already told of another ended request in the last day: not told again,
+ * so a stranger's address typed into many requests gets one such email a
+ * day from the business at most (D2).
+ */
+export async function requestEndToldToday(
+    tx: Tx,
+    organizationId: string,
+    kind: string,
+    booking: { id: string; bookerEmail: string | null },
+    now: Date,
+): Promise<boolean> {
+    if (
+        (kind !== "BOOKING_REQUEST_DECLINED" &&
+            kind !== "BOOKING_REQUEST_EXPIRED") ||
+        !booking.bookerEmail
+    ) {
+        return false;
+    }
+    const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    // One mailbox however its address is written (mailboxKey), so the
+    // business's ended bookings of the day are read and matched here.
+    const mailbox = mailboxKey(booking.bookerEmail);
+    const theirs = (
+        await tx.booking.findMany({
+            where: {
+                organizationId,
+                id: { not: booking.id },
+                bookerEmail: { not: null },
+                cancelledAt: { gte: since },
+            },
+            select: { id: true, bookerEmail: true },
+            orderBy: { cancelledAt: "desc" },
+            take: 500,
+        })
+    ).filter((b) => b.bookerEmail && mailboxKey(b.bookerEmail) === mailbox);
+    if (!theirs.length) return false;
+    const told = await tx.customerNotice.findFirst({
+        where: {
+            organizationId,
+            bookingId: { in: theirs.map((b) => b.id) },
+            kind: {
+                in: ["BOOKING_REQUEST_DECLINED", "BOOKING_REQUEST_EXPIRED"],
+            },
+            createdAt: { gte: since },
+        },
+        select: { id: true },
+    });
+    return told !== null;
 }
 
 /** "Asha Rao", the booker's name, or "A customer". */
@@ -285,7 +388,11 @@ async function tellTeam(
     organizationId: string,
     input: {
         key: string;
-        kind: "BOOKING_CONFIRMED" | "BOOKING_MOVED" | "BOOKING_CANCELLED";
+        kind:
+            | "BOOKING_CONFIRMED"
+            | "BOOKING_MOVED"
+            | "BOOKING_CANCELLED"
+            | "BOOKING_REQUESTED";
         bookingId: string;
         who: string;
         service: string;
@@ -311,7 +418,8 @@ async function tellTeam(
     const notification = await tx.notification.create({
         data: {
             organizationId,
-            // It opens the booking.
+            // It opens the booking; a request opens Home, where it is
+            // confirmed or turned down (DEC-307).
             ...noticeOf(TEAM_NOTICE_TYPE[input.kind], {
                 bookingId: input.bookingId,
             }),
@@ -336,6 +444,7 @@ const TEAM_NOTICE_TYPE = {
     BOOKING_CONFIRMED: BOOKING_NEW_NOTIFICATION_TYPE,
     BOOKING_MOVED: BOOKING_MOVED_NOTIFICATION_TYPE,
     BOOKING_CANCELLED: BOOKING_CANCELLED_NOTIFICATION_TYPE,
+    BOOKING_REQUESTED: BOOKING_REQUEST_NOTIFICATION_TYPE,
 } as const;
 
 function payloadOf(value: unknown): BookingNotifyPayload | null {

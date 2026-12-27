@@ -78,6 +78,8 @@ export function LookBooked({
     onAgain: () => void;
 }) {
     const { booking } = phase;
+    // A booking request (DEC-307): sent, and the business confirms it.
+    const requested = booking.state === "REQUESTED";
     const online = booking.online || booking.meetingUrl !== null;
     const entry = {
         title: `${booking.serviceName} · ${business}`,
@@ -230,7 +232,8 @@ export function LookBooked({
                         "min-[700px]:text-[calc(4rem*var(--site-heading-scale,1))]",
                 )}
             >
-                You&apos;re booked{phase.first ? `, ${phase.first}` : ""}.
+                {requested ? "Request sent" : "You're booked"}
+                {phase.first ? `, ${phase.first}` : ""}.
             </h1>
             {quiet ? (
                 <>
@@ -251,7 +254,9 @@ export function LookBooked({
             )}
             {/* What happens next: an email only when one goes. */}
             <p className="text-site-body mt-1 text-[14.5px] [overflow-wrap:anywhere]">
-                {toldText(reachOrNull(booking.reach), email)}
+                {requested
+                    ? `${business} will confirm it. You'll hear from them once they do.`
+                    : toldText(reachOrNull(booking.reach), email)}
             </p>
 
             {quiet ? (

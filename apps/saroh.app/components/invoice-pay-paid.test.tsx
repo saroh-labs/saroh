@@ -192,6 +192,33 @@ describe("the pay page once money has come in", () => {
         expect(html).not.toMatch(payButton);
     });
 
+    it("paid, on a plan: a way back to the business, and autopay is one line that asks for nothing", () => {
+        const paid = {
+            ...VIVEK,
+            status: "PAID" as const,
+            paidSoFar: "8400.00",
+            leftToPay: "0.00",
+            autopay: {
+                plan: "Monthly membership",
+                methods: ["UPI" as const],
+                on: null,
+                checks: {},
+            },
+        };
+        const html = render({ ...paid, siteUrl: "https://rye.example.com" });
+        const t = text(html);
+        expect(html).toMatch(
+            /<a href="https:\/\/rye\.example\.com"[^>]*>Back to Rye &amp; Co\./,
+        );
+        expect(t).toContain("Want renewals paid automatically? Set up autopay");
+        expect(t).not.toContain("UPI Autopay");
+        expect(t).not.toContain("Turn on autopay");
+        // No live site: no link to nowhere.
+        expect(text(render({ ...paid, siteUrl: null }))).not.toContain(
+            "Back to",
+        );
+    });
+
     it("a cheque not in the bank yet: the cheque's own words, never called paid, and no Pay", () => {
         const html = render({
             ...VIVEK,

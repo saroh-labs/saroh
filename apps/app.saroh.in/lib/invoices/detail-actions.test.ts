@@ -833,6 +833,12 @@ describe("actionsFor: the details", () => {
         ).toEqual([]);
     });
 
+    it("a void invoice for a pack that has ended is not written again", () => {
+        expect(
+            actionsFor({ ...STATES.void, packEnded: true }, owner).more,
+        ).toEqual([]);
+    });
+
     it("a list row without the detail read: no email item, a view link", () => {
         const row: ActionsInvoice = {
             standing: "ISSUED",

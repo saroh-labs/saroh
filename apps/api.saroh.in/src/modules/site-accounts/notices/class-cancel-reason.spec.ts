@@ -3,7 +3,7 @@ import { noticeSentence, renderNotice } from "./index";
 
 /**
  * A class cancelled with a reason (DEC-178, #1172): the customer's email
- * reads "‹Business› cancelled this class: ‹reason›.", the waitlist's says
+ * reads "‹Business› has cancelled ‹class›… Their reason: ‹reason›.", the waitlist's says
  * it too, both escaped as the business's typed words; a cancel with no
  * reason (made before #1172) keeps its words.
  */
@@ -46,33 +46,33 @@ function waiting(reason?: string | null): NoticeVars {
 describe("a class cancelled with a reason (#1172)", () => {
     it("the booked place's words lead with the reason", () => {
         expect(noticeSentence(place("The teacher is unwell"))).toMatch(
-            /^Pulse Fitness cancelled this class: The teacher is unwell\. Your place in HIIT on Mon 2 Nov at 7:00 am is cancelled\./,
+            /^Pulse Fitness has cancelled HIIT on Mon 2 Nov at 7:00 am, so your place in it is cancelled\. Their reason: The teacher is unwell\./,
         );
     });
 
     it("keeps the business's own full stop, question or exclamation mark", () => {
         expect(noticeSentence(place("Power cut, sorry!"))).toContain(
-            "cancelled this class: Power cut, sorry! Your place",
+            "Their reason: Power cut, sorry!",
         );
         expect(noticeSentence(place("Flooded."))).toContain(
-            "cancelled this class: Flooded. Your place",
+            "Their reason: Flooded.",
         );
     });
 
     it("a cancel with no reason keeps today's words", () => {
         for (const none of [undefined, null, ""]) {
             expect(noticeSentence(place(none))).toMatch(
-                /^Pulse Fitness cancelled this class: HIIT on Mon 2 Nov at 7:00 am\. Your place in it is cancelled\./,
+                /^Pulse Fitness has cancelled HIIT on Mon 2 Nov at 7:00 am, so your place in it is cancelled\./,
             );
         }
     });
 
     it("the waitlist hears the reason too, and old cancels read as before", () => {
         expect(noticeSentence(waiting("Roof leak"))).toBe(
-            "Pulse Fitness cancelled HIIT on Mon 2 Nov at 7:00 am, the class you were waiting for. Their reason: Roof leak. You're no longer on its waitlist.",
+            "Pulse Fitness has cancelled HIIT on Mon 2 Nov at 7:00 am. Their reason: Roof leak. You were on the waitlist, so there's nothing you need to do.",
         );
         expect(noticeSentence(waiting())).toBe(
-            "Pulse Fitness cancelled HIIT on Mon 2 Nov at 7:00 am, the class you were waiting for. You're no longer on its waitlist.",
+            "Pulse Fitness has cancelled HIIT on Mon 2 Nov at 7:00 am. You were on the waitlist, so there's nothing you need to do.",
         );
     });
 

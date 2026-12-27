@@ -78,14 +78,16 @@ export const HOLD_RELEASED_REASON =
     "Not paid in time, so the place was released.";
 
 /**
- * What takes a place: a confirmed booking, or a hold still inside its time.
- * Every capacity count and clash check reads through this, so a hold is a
- * place taken for exactly as long as it lasts — no job has to run first.
+ * What takes a place: a confirmed booking, a request waiting for the team
+ * (DEC-307), or a hold still inside its time. Every capacity count and
+ * clash check reads through this, so a hold is a place taken for exactly as
+ * long as it lasts — no job has to run first.
  */
 export function holdsPlace(now: Date): Prisma.BookingWhereInput {
     return {
         OR: [
             { status: "CONFIRMED" },
+            { status: "REQUESTED" },
             { status: "PENDING", holdExpiresAt: { gt: now } },
         ],
     };
@@ -98,13 +100,16 @@ interface HoldFields {
 
 /**
  * A booking as the booking page reads it: HELD while its hold lasts,
- * CONFIRMED once paid (or never held), RELEASED once the hold ran out or was
- * let go, and CANCELLED for anything else cancelled.
+ * CONFIRMED once paid (or never held), REQUESTED while it waits for the
+ * team to confirm it (DEC-307), RELEASED once the hold ran out or was let
+ * go, and CANCELLED for anything else cancelled.
  */
-export type HoldState = "HELD" | "CONFIRMED" | "RELEASED" | "CANCELLED";
+export type HoldState =
+    "HELD" | "CONFIRMED" | "REQUESTED" | "RELEASED" | "CANCELLED";
 
 export function holdState(booking: HoldFields, now: Date): HoldState {
     if (booking.status === "CONFIRMED") return "CONFIRMED";
+    if (booking.status === "REQUESTED") return "REQUESTED";
     if (booking.status === "PENDING") {
         return booking.holdExpiresAt && booking.holdExpiresAt > now
             ? "HELD"

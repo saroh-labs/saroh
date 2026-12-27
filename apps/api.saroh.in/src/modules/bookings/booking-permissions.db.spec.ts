@@ -13,6 +13,7 @@
  * | approve or turn down a request to change them (#1038)      | `service:write`               |
  * | the diary, a booking, a class's waitlist                   | `booking:read`                |
  * | book, move, outcome, cancel, a treatment's visit           | `booking:write`               |
+ * | confirm a request, undo until midnight (DEC-307)           | `booking:write`               |
  * | change who a booking is with, and who could take it (#1157) | `booking:write`              |
  * | a booking's pay link                                       | `booking:write`, `invoice:write` |
  * | packs, selling terms, Pack Detail's tabs, purchases        | `pack:read`                   |
@@ -330,6 +331,16 @@ const ENDPOINTS: [
         "POST services/bookings/:id/outcome",
         ["booking:write"],
         (c) => bookings.recordOutcome(c, MISSING, "SHOWED" as never),
+    ],
+    [
+        "POST services/bookings/:id/confirm",
+        ["booking:write"],
+        (c) => bookings.confirmBooking(c, MISSING),
+    ],
+    [
+        "POST services/bookings/:id/undo",
+        ["booking:write"],
+        (c) => bookings.undoBooking(c, MISSING, "OUTCOME"),
     ],
     [
         "DELETE services/bookings/:id",

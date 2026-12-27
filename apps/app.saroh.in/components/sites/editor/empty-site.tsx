@@ -5,7 +5,7 @@ import { EmptyState } from "@saroh/ui/data-state";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 
 import type { LookChoice } from "@/components/sites/looks/look-picker";
 import { lookChoices, lookName } from "@/components/sites/looks/look-picker";
@@ -36,7 +36,7 @@ export function EmptySite({
     address: string | null;
     /** The looks are on for this business (`lookChoices`). */
     looksAvailable: boolean;
-    draftLook: LookId | null;
+    draftLook: SiteLookId | null;
     addableKinds: ModulePageKind[];
 }) {
     // Classic at least, whatever the rollout: a look is always a start.

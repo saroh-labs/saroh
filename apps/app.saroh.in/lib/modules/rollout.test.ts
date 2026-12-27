@@ -89,15 +89,24 @@ describe("Automations until it has a screen (DEC-068)", () => {
     });
 });
 
-describe("class packs on no plan (DEC-099)", () => {
-    it("is never shown, rolled out or not", () => {
+describe("class packs are offered again (DEC-320)", () => {
+    it("is shown where Saroh has rolled it out, and hidden where it hasn't", () => {
         const views = [
             { key: "APPOINTMENTS", blockers: [] },
             { key: "CLASS_PACKS", blockers: [] },
         ];
-        expect(rolledOut(views).map((m) => m.key)).toEqual(["APPOINTMENTS"]);
+        expect(rolledOut(views).map((m) => m.key)).toEqual([
+            "APPOINTMENTS",
+            "CLASS_PACKS",
+        ]);
         expect(isHiddenByRollout({ key: "CLASS_PACKS", blockers: [] })).toBe(
-            true,
+            false,
         );
+        expect(
+            isHiddenByRollout({
+                key: "CLASS_PACKS",
+                blockers: [{ code: "ROLLOUT_DISABLED" }],
+            }),
+        ).toBe(true);
     });
 });

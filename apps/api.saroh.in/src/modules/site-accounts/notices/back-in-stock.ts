@@ -139,10 +139,10 @@ export const backInStockNotice = defineNotice<BackInStockNotice>({
         };
     },
     sentence: ({ stock }) =>
-        `${stock.product} is back at ${stock.business}. You asked us to tell you, and this is the last email you'll get about it.`,
+        `${stock.product} is back at ${stock.business}. You asked us to let you know, so this is the only email you'll get about it.`,
     subject: ({ stock }) => `${stock.product} is back at ${stock.business}`,
     links: ({ stock }) =>
-        stock.link ? [{ lead: "See it here:", url: stock.link }] : [],
+        stock.link ? [{ lead: "See it in the shop:", url: stock.link }] : [],
     names: ({ stock }) => ({ business: stock.business, firstName: null }),
 });
 
@@ -167,7 +167,7 @@ export const backInStockWaitingNotice = defineNotice<BackInStockWaitingNotice>({
         };
     },
     sentence: ({ stock }) =>
-        `You asked ${stock.business} to tell you when ${stock.product} is back. We'll email you once when it is, and that's all.`,
+        `You asked ${stock.business} to tell you when ${stock.product} is back. We'll email you once, when it's back.`,
     subject: ({ stock }) => `We'll email you when ${stock.product} is back`,
     names: ({ stock }) => ({ business: stock.business, firstName: null }),
     secretLink: {

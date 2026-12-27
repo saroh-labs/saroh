@@ -15,8 +15,10 @@ import {
     Layers,
     LayoutGrid,
     Link2,
+    Mail,
     MapPin,
     Megaphone,
+    MessagesSquare,
     Package,
     Plug,
     QrCode,
@@ -32,6 +34,7 @@ import {
 
 import { askAiOn } from "@/lib/ask-ai/ask-ai-switch";
 import { mayAddWebsite } from "@/lib/business-limits";
+import { shownWhenUnknown } from "@/lib/modules/rollout";
 import { kindOf } from "@/lib/organizations/kind";
 import { isLocationScopedRole } from "@/lib/organizations/storefront-team";
 import { freeNoteShown } from "@/lib/saroh-billing/global-free";
@@ -148,7 +151,10 @@ export type NavAction =
     | "billing:read"
     // Grow › Social (Create post, #1378): seeing and sharing posts. Owner and
     // Admin by default, grantable to Members (the Social group in Roles).
-    | "social:read";
+    | "social:read"
+    // Online › Emails (DEC-303): the business's customer emails. Owner and
+    // Admin by default; changing one asks `comms:manage` on the page.
+    | "message:read";
 
 /**
  * Role → what it may reach here.
@@ -198,6 +204,7 @@ const REACHABLE: Record<NavRole, readonly NavAction[]> = {
         "pipeline:read",
         "billing:read",
         "social:read",
+        "message:read",
     ],
     ADMIN: [
         "org:read",
@@ -237,6 +244,7 @@ const REACHABLE: Record<NavRole, readonly NavAction[]> = {
         "pipeline:read",
         "billing:read",
         "social:read",
+        "message:read",
     ],
     MEMBER: [
         "org:read",
@@ -496,6 +504,15 @@ export const NAV_GROUPS: NavGroup[] = [
                 icon: CalendarClock,
                 moduleKey: "APPOINTMENTS",
             },
+            // Messages (DEC-306): the shared inbox for the business's own
+            // WhatsApp and other channels. Owner and Admin by default.
+            {
+                href: "/messages",
+                label: "Messages",
+                icon: MessagesSquare,
+                moduleKey: "MESSAGES",
+                action: "message:read",
+            },
         ],
     },
     {
@@ -633,6 +650,14 @@ export const NAV_GROUPS: NavGroup[] = [
                 icon: Megaphone,
                 moduleKey: "WEBSITE",
                 action: "social:read",
+            },
+            // Emails (DEC-303): the words and look of customer emails.
+            {
+                href: "/emails",
+                label: "Emails",
+                icon: Mail,
+                moduleKey: "EMAILS",
+                action: "message:read",
             },
         ],
     },
@@ -883,11 +908,20 @@ export function filterNavGroups(
     availableModuleKeys: readonly string[] | null,
 ): NavGroup[] {
     if (availableModuleKeys === null) {
-        // Unknown: every module's own rows are shown, so a row standing in
-        // for one of them while it is off is not.
+        // Unknown: every module's own rows are shown (but the newest,
+        // `shownWhenUnknown`), so a row standing in for one of them while
+        // it is off is not.
+        const shown = (row: { moduleKey?: string }) =>
+            !row.moduleKey || shownWhenUnknown(row.moduleKey);
         return groups.map((group) => ({
             ...group,
-            items: group.items.filter((item) => !item.unlessModule),
+            items: group.items
+                .filter((item) => !item.unlessModule && shown(item))
+                .map((item) =>
+                    item.children
+                        ? { ...item, children: item.children.filter(shown) }
+                        : item,
+                ),
         }));
     }
     const available = new Set(availableModuleKeys);

@@ -51,7 +51,7 @@ function isStarted(v: unknown): v is PlanJoinStarted {
     );
 }
 
-const STATES = new Set(["paying", "joined", "closed"]);
+const STATES = new Set(["paying", "joined", "closed", "owed-back"]);
 
 function isAttempt(v: unknown): v is PlanJoinAttempt {
     return (

@@ -49,6 +49,12 @@ export interface EditionProfile {
     /** Whether people can sign in to Saroh with a phone (each code costs money). */
     phoneSignIn: boolean;
     /**
+     * Whether Saroh names WhatsApp to the business as a way to reach a
+     * customer (a reminder to share on it). Global is email only (owner,
+     * 7 Nov 2026), so its words never say WhatsApp.
+     */
+    whatsappWords: boolean;
+    /**
      * Whether the sign-in pages offer Google. Off for Global from 2 Dec
      * 2026, back on 4 Dec once saroh.tech was added to the Google client
      * (DEC-286); the keys are one pair for both editions, so the edition
@@ -97,6 +103,8 @@ export interface EditionProfile {
      * edition spans many. A business's stored zone always wins.
      */
     defaultZone: string;
+    /** The Privacy page on the edition's own site (saroh.tech keeps its legal pages under /legal). */
+    privacyPath: "/privacy" | "/legal/privacy";
     /** Whether a share caption offers Hinglish (Hindi in Latin letters) beside English, for customers who write that way. */
     hinglishCaptions: boolean;
     /**
@@ -118,6 +126,7 @@ export const EDITION_PROFILES: Record<Edition, EditionProfile> = {
         sarohBilling: true,
         sarohPlanMoney: { currency: "INR", tax: "gst" },
         phoneSignIn: true,
+        whatsappWords: true,
         googleSignIn: true,
         ownMediaBucket: false,
         struckPrice: "mrp",
@@ -134,6 +143,7 @@ export const EDITION_PROFILES: Record<Edition, EditionProfile> = {
             codes: "codes@saroh.in",
         },
         defaultZone: "Asia/Kolkata",
+        privacyPath: "/privacy",
         hinglishCaptions: true,
         siteDeploy: { app: "web", productionOnly: false },
     },
@@ -147,6 +157,7 @@ export const EDITION_PROFILES: Record<Edition, EditionProfile> = {
         sarohBilling: false,
         sarohPlanMoney: { currency: "USD", tax: "none" },
         phoneSignIn: false,
+        whatsappWords: false,
         googleSignIn: true,
         ownMediaBucket: true,
         struckPrice: "original-price",
@@ -163,6 +174,7 @@ export const EDITION_PROFILES: Record<Edition, EditionProfile> = {
             codes: "codes@saroh.tech",
         },
         defaultZone: "UTC",
+        privacyPath: "/legal/privacy",
         hinglishCaptions: false,
         siteDeploy: { app: "tech", productionOnly: true },
     },

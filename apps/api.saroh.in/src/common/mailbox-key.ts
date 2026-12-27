@@ -10,7 +10,8 @@ export function mailboxKey(email: string): string {
     const at = lower.lastIndexOf("@");
     if (at < 1) return lower;
     let local = lower.slice(0, at).split("+")[0] || lower.slice(0, at);
-    let domain = lower.slice(at + 1);
+    // `a@b.com.` is the same host as `a@b.com`.
+    let domain = lower.slice(at + 1).replace(/\.+$/, "");
     if (domain === "gmail.com" || domain === "googlemail.com") {
         local = local.replaceAll(".", "");
         domain = "gmail.com";

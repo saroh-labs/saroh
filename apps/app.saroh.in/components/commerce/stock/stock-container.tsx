@@ -148,6 +148,12 @@ export function StockContainer({
                     products={log.data?.products ?? []}
                     canWrite={levels.data?.canWrite ?? canWrite}
                     pages={address.pages}
+                    // Home's Reorder (DEC-307): record stock coming in for it.
+                    receive={
+                        search.get("record") === "received"
+                            ? (search.get("product") ?? "")
+                            : null
+                    }
                     reload={{
                         log: () => void log.refetch(),
                         checks: () => void checks.refetch(),

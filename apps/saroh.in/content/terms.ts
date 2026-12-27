@@ -103,7 +103,7 @@ You can connect analytics and advertising tools to your website from the list Sa
 
 ## AI apps you connect
 
-You can connect an AI app, such as Claude or ChatGPT, to your business. What it does there counts as done by the person who connected it, and you're responsible for what you ask it to do. Website changes it makes stay a draft until someone on your team publishes them in Saroh; other changes, like a new booking, happen at once. What the app receives is handled by its provider under its own terms. You can disconnect it at any time in Settings › API and AI apps.
+You can connect an AI app, such as Claude or ChatGPT, to your business. What it does there counts as done by the person who connected it, and you're responsible for what you ask it to do. Website changes it makes stay a draft until someone on your team publishes them in Saroh; other changes, like a new booking, happen only after you confirm them. What the app receives is handled by its provider under its own terms. You can disconnect it at any time in Settings › API and AI apps.
 
 ## API keys and webhooks
 

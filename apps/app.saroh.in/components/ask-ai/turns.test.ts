@@ -9,6 +9,7 @@ import {
     infoCardsOf,
     matching,
     readsSaved,
+    turnsOf,
 } from "./turns";
 
 /** Ask AI's conversation as data (DEC-183): no render needed. */
@@ -103,4 +104,70 @@ it("matching finds conversations by title, ignoring case and spaces", () => {
     ] as never;
     expect(matching(list, "  BOOKINGS ").map((c) => c.id)).toEqual(["a"]);
     expect(matching(list, "")).toHaveLength(2);
+});
+
+describe("plans and the new cards (DEC-308)", () => {
+    const draft = (id: string) => ({
+        draftId: id,
+        tool: "update_service",
+        kind: "service",
+        action: "edit",
+        status: "drafted",
+        targetId: "s",
+        targetName: "Haircut",
+        fields: [],
+        missing: [],
+        refusal: null,
+        note: null,
+        expiresAt: "2999-01-01T00:00:00.000Z",
+    });
+
+    it("a saved draft turn reads every draft: the card, then those in cards", () => {
+        const [t] = turnsOf({
+            id: "c",
+            agent: "ask-ai",
+            title: null,
+            lastMessageAt: "",
+            createdAt: "",
+            messages: [
+                {
+                    id: "u",
+                    role: "USER",
+                    outcome: null,
+                    text: "q",
+                    createdAt: "",
+                },
+                {
+                    id: "a",
+                    role: "ASSISTANT",
+                    outcome: "DRAFT",
+                    text: "Check these.",
+                    card: { kind: "draft", data: draft("d1") },
+                    cards: [{ kind: "draft", data: draft("d2") }],
+                    createdAt: "",
+                },
+            ],
+        });
+        expect(t.cards.map((c) => c.draftId)).toEqual(["d1", "d2"]);
+        expect(t.infoCards).toEqual([]);
+    });
+
+    it("streams a record and a stat as answer cards, a second draft as a draft", () => {
+        const t = fold([
+            {
+                type: "card",
+                kind: "record",
+                data: { title: "Asha", fields: [] },
+            },
+            {
+                type: "card",
+                kind: "stat",
+                data: { title: "Bookings", period: "This week", figure: "4" },
+            },
+            { type: "card", kind: "draft", data: draft("d1") },
+            { type: "card", kind: "draft", data: draft("d2") },
+        ] as AskAiEvent[]);
+        expect(t.infoCards?.map((c) => c.kind)).toEqual(["record", "stat"]);
+        expect(t.cards).toHaveLength(2);
+    });
 });

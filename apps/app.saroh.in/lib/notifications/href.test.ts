@@ -23,6 +23,12 @@ const WRITTEN: {
         href: "/contacts/c1?tab=msg",
     },
     {
+        type: "booking.request",
+        kind: "home",
+        id: null,
+        href: "/",
+    },
+    {
         type: "order.new",
         kind: "order",
         id: "o1",

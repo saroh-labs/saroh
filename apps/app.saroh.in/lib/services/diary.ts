@@ -246,7 +246,14 @@ export function personDay(
 
 /** Where a booking stands, in the words the diary shows. */
 export type DiaryState =
-    "booked" | "pending" | "in" | "noshow" | "cancelled" | "open" | "full";
+    | "booked"
+    | "pending"
+    | "requested"
+    | "in"
+    | "noshow"
+    | "cancelled"
+    | "open"
+    | "full";
 
 export function bookingState(
     b: Pick<DiaryBooking, "status" | "outcome">,
@@ -254,12 +261,14 @@ export function bookingState(
     if (b.status === "CANCELLED") return "cancelled";
     if (b.outcome === "ATTENDED") return "in";
     if (b.outcome === "NO_SHOW") return "noshow";
+    if (b.status === "REQUESTED") return "requested";
     return b.status === "PENDING" ? "pending" : "booked";
 }
 
 export const STATE_LABEL: Record<DiaryState, string> = {
     booked: "Booked",
     pending: BOOKING_WORDS.awaitingPayment,
+    requested: BOOKING_WORDS.request,
     in: BOOKING_WORDS.came,
     noshow: BOOKING_WORDS.didntCome,
     cancelled: "Cancelled",

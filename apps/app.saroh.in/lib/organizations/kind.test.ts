@@ -7,6 +7,7 @@ import {
     kindWords,
     ORGANIZATION_KINDS,
     preselect,
+    startTemplateFor,
 } from "./kind";
 
 describe("kindOf", () => {
@@ -94,5 +95,20 @@ describe("kind defaults (KTD-6)", () => {
         expect(kindDefaults("BUSINESS").starterTemplate).toBe("complete");
         expect(kindDefaults("SOLO").starterTemplate).toBe("complete");
         expect(kindDefaults("WORK").starterTemplate).toBe("complete");
+    });
+});
+
+describe("startTemplateFor (DEC-317)", () => {
+    it("starts a gym on Ironworks, whatever its kind", () => {
+        expect(startTemplateFor("BUSINESS", "gym")).toBe("ironworks");
+    });
+
+    it("starts any other trade on the kind's template", () => {
+        expect(startTemplateFor("BUSINESS", "salon")).toBe(
+            kindDefaults("BUSINESS").starterTemplate,
+        );
+        expect(startTemplateFor("WORK", null)).toBe(
+            kindDefaults("WORK").starterTemplate,
+        );
     });
 });

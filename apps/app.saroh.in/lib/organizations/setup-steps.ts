@@ -167,17 +167,19 @@ export function tradeOtherStored(values: {
 }
 
 /**
- * The trade sent to Bookings' setup when Bookings is what they do first:
- * the stored one, read rather than asked again. Salon or Gym writes its
- * samples; anything else sends none, and Bookings turns on as it always has.
+ * The trade sent to setup's Create: the stored one, read rather than asked
+ * again. Salon, when Bookings is what they do first, writes its samples.
+ * Gym is sent whatever the goal: it turns on what a gym needs (DEC-311),
+ * Bookings with its samples. Anything else sends none, as it always has.
  */
 export function tradeSent(values: {
     kind: string;
     goal: string;
     trade?: Trade;
 }): "SALON" | "GYM" | undefined {
-    if (values.goal !== "APPOINTMENTS") return undefined;
-    return bookingsPreset(tradeStored(values));
+    const preset = bookingsPreset(tradeStored(values));
+    if (preset === "GYM") return preset;
+    return values.goal === "APPOINTMENTS" ? preset : undefined;
 }
 
 export type SetupValues = z.infer<ReturnType<typeof setupSchema>>;

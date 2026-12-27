@@ -28,7 +28,8 @@ export class PhoneSeenLate extends Error {
 export async function phoneContactInTx(
     tx: Prisma.TransactionClient,
     organizationId: string,
-    input: { name?: string; phone?: string; key: string },
+    /** `trusted`: the team typed the phone, or it is the chat's own number. */
+    input: { name?: string; phone?: string; key: string; trusted: boolean },
     source: string,
 ): Promise<{ id: string; email: string }> {
     await lockWalkInPhone(tx, organizationId, input.key);
@@ -55,6 +56,7 @@ export async function phoneContactInTx(
             firstName: words[0] ?? null,
             lastName: words.length > 1 ? words.slice(1).join(" ") : null,
             phone: input.phone ?? null,
+            phoneTrusted: input.trusted && Boolean(input.phone?.trim()),
             source,
         },
         select: { id: true, email: true },

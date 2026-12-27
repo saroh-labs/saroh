@@ -45,6 +45,17 @@ describe("accountBookingBody", () => {
         expect(body).toEqual(REQUEST);
     });
 
+    it("forwards a WhatsApp tick only as true (DEC-306)", () => {
+        expect(accountBookingBody({ ...REQUEST, whatsappOptIn: true })).toEqual(
+            { ...REQUEST, whatsappOptIn: true },
+        );
+        for (const not of [false, "true", 1, null]) {
+            expect(
+                accountBookingBody({ ...REQUEST, whatsappOptIn: not }),
+            ).toEqual(REQUEST);
+        }
+    });
+
     it("forwards a phone they gave (UX-049)", () => {
         expect(
             accountBookingBody({

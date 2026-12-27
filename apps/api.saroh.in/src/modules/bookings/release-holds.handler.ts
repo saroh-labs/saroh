@@ -1,11 +1,12 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import type { Job } from "@saroh/database";
-import { Prisma, prisma } from "@saroh/database";
+import { Prisma, prisma, runInOrgContext } from "@saroh/database";
 
 import { discardStalePackDrafts } from "../class-packs/pack-checkout";
 import { PaymentsService } from "../payments/payments.service";
 import { discardStalePlanJoins } from "../subscriptions/plan-join";
 import { PaymentLookupService } from "../webhooks/payment-lookup.service";
+import { cancelFoundBooking, sendCancelRefund } from "./booking-cancel";
 import { RELEASE_HOLDS_TYPE, releaseHoldInTx } from "./booking-hold";
 import { deleteOldEntries, expireLapsedOffers } from "./waitlist-offer";
 
@@ -27,6 +28,22 @@ export const RELEASE_BATCH = 200;
 export const UNANSWERED_HOLD_GRACE_MS = 60 * 60 * 1000;
 
 /**
+ * A request whose ending failed waits this long before it is tried again,
+ * doubled each time it fails, up to {@link END_RETRY_MAX_MS}: a row that
+ * keeps failing never fills the batch ahead of fresh ones.
+ */
+export const END_RETRY_MS = RELEASE_EVERY_MS;
+export const END_RETRY_MAX_MS = 6 * 60 * 60 * 1000;
+
+/** When a failed request may be tried again, after `count` failures. */
+export function endRetryAt(failedAt: number, count: number): number {
+    return (
+        failedAt +
+        Math.min(END_RETRY_MS * 2 ** Math.max(0, count - 1), END_RETRY_MAX_MS)
+    );
+}
+
+/**
  * Releases pay-now holds nobody paid for (U19): each PENDING booking whose
  * hold ran out lapses — recorded as LAPSED, its booker told (#1137) — and
  * its draft invoice is voided (`releaseHoldInTx`).
@@ -34,7 +51,9 @@ export const UNANSWERED_HOLD_GRACE_MS = 60 * 60 * 1000;
  * (A11, `class-packs/pack-checkout.ts`) and the online plan joins nobody
  * paid (G20, `subscriptions/plan-join.ts`), ends waitlist offers nobody
  * answered in time — offering each place to the next in line — and deletes
- * places in line closed 30 days ago (A12, `waitlist-offer.ts`).
+ * places in line closed 30 days ago (A12, `waitlist-offer.ts`), and turns
+ * down the booking requests nobody confirmed before their time (DEC-308,
+ * {@link expireRequests}).
  *
  * Reads never wait for this — a hold past its time already holds nothing
  * (`holdsPlace`) — so the sweep only writes down what is already true, and a
@@ -46,6 +65,13 @@ export const UNANSWERED_HOLD_GRACE_MS = 60 * 60 * 1000;
 @Injectable()
 export class ReleaseHoldsHandler {
     private readonly logger = new Logger(ReleaseHoldsHandler.name);
+
+    /**
+     * Requests whose ending failed, by id: how often and when last. Kept in
+     * this process (shortcut: another replica starts afresh, which only
+     * means one more try there).
+     */
+    private endFailures = new Map<string, { count: number; at: number }>();
 
     /**
      * @param payments asks the provider about a hold's payment before the
@@ -69,6 +95,7 @@ export class ReleaseHoldsHandler {
                 `Hold release run failed before it finished: ${String(error)}`,
             );
         }
+        await this.expireRequests(new Date());
         await this.discardPackDrafts(new Date());
         await this.discardPlanJoins(new Date());
         await this.tidyWaitlist(new Date());
@@ -79,6 +106,85 @@ export class ReleaseHoldsHandler {
             );
         }
     };
+
+    /**
+     * Booking requests (DEC-307) nobody confirmed by their start (DEC-308):
+     * each is turned down as the team's Turn down does, nobody's hand on
+     * it, in its own business and transaction (`cancelFoundBooking` with
+     * `expired`, which re-reads it under its locks and leaves alone one
+     * confirmed or moved since). Any credit goes back, a first visit's
+     * order is cancelled, and the customer is told it wasn't confirmed in
+     * time. Never throws; a failing one is logged and left out until its
+     * retry time ({@link endRetryAt}), so it never holds up the rest.
+     */
+    async expireRequests(now: Date): Promise<number> {
+        let ended = 0;
+        const at = now.getTime();
+        // A day on, forgotten: tried with the fresh ones again.
+        this.endFailures = new Map(
+            [...this.endFailures].filter(
+                ([, f]) => at - f.at <= 24 * 60 * 60 * 1000,
+            ),
+        );
+        const waiting = [...this.endFailures]
+            .filter(([, f]) => at < endRetryAt(f.at, f.count))
+            .map(([id]) => id);
+        try {
+            const due = await prisma.booking.findMany({
+                where: {
+                    status: "REQUESTED",
+                    startAt: { lte: now },
+                    ...(waiting.length ? { id: { notIn: waiting } } : {}),
+                },
+                orderBy: [{ startAt: "asc" }, { id: "asc" }],
+                take: RELEASE_BATCH,
+            });
+            for (const found of due) {
+                try {
+                    // In its own business, as the team's cancel runs.
+                    const out = await runInOrgContext(
+                        found.organizationId,
+                        () =>
+                            cancelFoundBooking(
+                                found,
+                                {
+                                    organizationId: found.organizationId,
+                                    userId: null,
+                                    mayRefundByHand: false,
+                                },
+                                now,
+                                { expired: true },
+                                (refundId) =>
+                                    sendCancelRefund(
+                                        this.intents,
+                                        this.logger,
+                                        found.organizationId,
+                                        refundId,
+                                    ),
+                            ),
+                    );
+                    if (out.status === "CANCELLED") ended += 1;
+                } catch (error) {
+                    const before = this.endFailures.get(found.id);
+                    this.endFailures.set(found.id, {
+                        count: (before?.count ?? 0) + 1,
+                        at,
+                    });
+                    this.logger.error(
+                        `Could not end request ${found.id}: ${String(error)}`,
+                    );
+                }
+            }
+        } catch (error) {
+            this.logger.error(
+                `Could not read the requests past their time: ${String(error)}`,
+            );
+        }
+        if (ended > 0) {
+            this.logger.log(`Ended ${ended} requests nobody confirmed in time`);
+        }
+        return ended;
+    }
 
     /**
      * The same tidy-up for packs bought online (A11): drafts nobody paid

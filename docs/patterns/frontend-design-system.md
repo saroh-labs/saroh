@@ -333,7 +333,7 @@ Keep them apart; each lives in one place and one stored key.
   FailedRead) live in `@saroh/ui` so both apps draw the same ones; its scan
   is `apps/accounts.saroh.in/lib/consistency/shared-pieces.test.ts`, and
   `check:dupes` reads its `app`, `components` and `lib`. **Merchant sites and the website editor joined on 10 Dec (DEC-295):** `packages/site-blocks/src`, `packages/block-contract/src`, saroh.app's `app`, `components` and `lib`, and `apps/app.saroh.in/components/sites`. A layout, helper or hook used twice lives once and is imported (`blocks/layout-kit.tsx` for block pieces, `@saroh/ui` for editor pieces). Every phone field
-  in accounts is `PhoneInput lockCountry="IN"`.
+  in accounts is `PhoneInput lockCountry="IN"`. **The AI cards joined on 20 Dec (DEC-308):** Ask AI and the AI apps' MCP Apps bundle draw the same style A cards from `@saroh/ui/ai-cards` (answer, record, stat, confirm, receipt, plan, states); they take data, a link component and callbacks, never fetch or route, so nothing app-only goes in.
 
     | Piece                                     | The one                                                                               | Don't hand-draw                                                               |
     | ----------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |

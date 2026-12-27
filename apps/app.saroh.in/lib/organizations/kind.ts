@@ -10,7 +10,7 @@
  * Pure and client-safe: the setup form, Home and Settings all read it.
  */
 
-import { COMPLETE_TEMPLATE_ID } from "@saroh/templates";
+import { COMPLETE_TEMPLATE_ID, tradeOf } from "@saroh/templates";
 
 /** BUSINESS: today's flow. SOLO: "Just me". WORK: "A site for my work". */
 export const ORGANIZATION_KINDS = ["BUSINESS", "SOLO", "WORK"] as const;
@@ -159,6 +159,17 @@ const DEFAULTS: Record<OrganizationKind, KindDefaults> = {
 /** The defaults for a kind; anything unknown gets a business's. */
 export function kindDefaults(kind: unknown): KindDefaults {
     return DEFAULTS[kindOf(kind)];
+}
+
+/**
+ * The template `/sites/new` picks to start with: a gym's Ironworks, as
+ * setup starts it (DEC-311, DEC-317), else the kind's. Any other can be
+ * picked.
+ */
+export function startTemplateFor(kind: unknown, trade: unknown): string {
+    return tradeOf(trade) === "gym"
+        ? "ironworks"
+        : kindDefaults(kind).starterTemplate;
 }
 
 /** Home's first-run jobs for a kind, in order (K3 reads it). */

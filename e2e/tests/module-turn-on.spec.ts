@@ -184,9 +184,8 @@ test.describe(
             ).toBeVisible();
         });
 
-        // Courses, since class packs aren't offered on any plan (DEC-099):
-        // Also sell never shows them.
-        test("Also sell: ticking Courses opens the sheet, Cancel turns nothing on, and Class packs isn't offered", async ({
+        // Courses; Class packs is offered beside it again (DEC-320).
+        test("Also sell: ticking Courses opens the sheet, Cancel turns nothing on, and Class packs is offered too", async ({
             page,
         }) => {
             test.setTimeout(90_000);
@@ -210,7 +209,7 @@ test.describe(
                 ).toBeVisible();
                 await expect(
                     alsoSell.getByRole("checkbox", { name: /Class packs/ }),
-                ).toHaveCount(0);
+                ).toBeVisible();
                 await alsoSell
                     .getByRole("checkbox", { name: /Courses/ })
                     .click();

@@ -15,7 +15,12 @@ import { isRlsTestMode } from "../../../test/rls-mode";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { AuditService } from "../audit/audit.service";
 import type { ModuleAvailabilityService } from "../capabilities/module-availability.service";
-import { NOTICE_KINDS, NOTICE_SENDS, noticeOn } from "./notice-settings";
+import {
+    NOTICE_KINDS,
+    NOTICE_OPT_IN,
+    NOTICE_SENDS,
+    noticeOn,
+} from "./notice-settings";
 import { NoticeSettingsService } from "./notice-settings.service";
 
 let n = 0;
@@ -95,7 +100,7 @@ const rows = (b: Business) =>
     });
 
 describe("customer notice switches (real database)", () => {
-    it("a fresh business reads every kind at its default: on, except overdue reminders", async () => {
+    it("a fresh business reads every kind at its default: on, except overdue and booking reminders", async () => {
         const b = await business();
         await connectEmail(b);
 
@@ -107,13 +112,13 @@ describe("customer notice switches (real database)", () => {
             Object.fromEntries(view.notices.map((x) => [x.kind, x.on])),
         ).toEqual(
             Object.fromEntries(
-                NOTICE_KINDS.map((k) => [k, k !== "OVERDUE_REMINDERS"]),
+                NOTICE_KINDS.map((k) => [k, !NOTICE_OPT_IN.includes(k)]),
             ),
         );
         expect(view.notices.every((x) => x.offered)).toBe(true);
         for (const kind of NOTICE_KINDS) {
             expect(await noticeOn(prisma, b.organizationId, kind)).toBe(
-                kind !== "OVERDUE_REMINDERS",
+                !NOTICE_OPT_IN.includes(kind),
             );
         }
         expect(await rows(b)).toEqual([]);

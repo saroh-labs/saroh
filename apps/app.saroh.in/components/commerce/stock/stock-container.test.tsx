@@ -167,3 +167,25 @@ describe("Stock before its first read", () => {
         unmount();
     });
 });
+
+describe("Home's Reorder (DEC-307)", () => {
+    it("opens Record stock at once, on Received, for that product", async () => {
+        window.history.replaceState(
+            null,
+            "",
+            "/commerce/stock?product=p1&record=received",
+        );
+        const { unmount } = open();
+        release();
+        await tick(50);
+        const sheet = document.querySelector<HTMLElement>('[role="dialog"]');
+        expect(sheet?.textContent).toContain("Record stock");
+        expect(sheet?.textContent).toContain("House blend beans 1kg");
+        expect(
+            sheet?.querySelector(
+                '[aria-checked="true"], [aria-pressed="true"], [data-state="on"], [data-state="checked"]',
+            )?.textContent,
+        ).toContain("Received");
+        unmount();
+    });
+});

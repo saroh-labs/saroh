@@ -1222,8 +1222,21 @@ export const BLOCK_META = {
                 description:
                     "Services in rows, each with its next open time read when the page opens, its duration, price and Book.",
             },
+            {
+                id: "photoCards",
+                label: "Photo cards",
+                description:
+                    "Each service as a tall photo card, its name set large over the photo, a line about it and a link to book. Choose a photo for each.",
+            },
         ] as const,
         fixtures: {
+            photoCards: {
+                variant: "photoCards",
+                heading: "Four ways to get strong",
+                intro: "Pick one or mix them.",
+                serviceIds: ["fixture-cut", "fixture-colour"],
+                imageBrief: "Someone mid-lift in the class, in good light",
+            },
             nextOpen: {
                 variant: "nextOpen",
                 heading: "Book a time",
@@ -1765,6 +1778,18 @@ export const BLOCK_META = {
                 description:
                     "Each class once, with its next three dates under it to book or join the waitlist. For a few classes a week.",
             },
+            {
+                id: "batches",
+                label: "Batches",
+                description:
+                    "Each weekly batch once, with its days, time and places left. Members join a batch once and keep their place every week; single classes stay bookable.",
+            },
+            {
+                id: "days",
+                label: "Date strip",
+                description:
+                    "The week's days as a strip to pick from and the classes as chips to narrow it, then the day's classes in rows: the time set large, the class and how long, who takes it, the places left and Book.",
+            },
         ] as const,
         fixtures: {
             // The catalog and the snapshot hand the component a sample week.
@@ -1782,6 +1807,12 @@ export const BLOCK_META = {
                 variant: "byClass",
                 title: "Classes",
                 intro: "Pick a class, then a date.",
+            },
+            days: { variant: "days", title: "This week" },
+            batches: {
+                variant: "batches",
+                title: "Classes",
+                intro: "Join a batch once and your place is kept every week. Or book a single class.",
             },
         },
     },
@@ -1844,8 +1875,28 @@ export const BLOCK_META = {
                 description:
                     "One sentence about the team set large, and beside it everyone in a row each: a round photo or initials, the name, what they do and a line.",
             },
+            {
+                id: "roster",
+                label: "Names and one photo",
+                description:
+                    "Everyone's name set large in a list, and beside it one big photo with the chosen person's words. Pointing at or choosing a name shows theirs.",
+            },
         ] as const,
         fixtures: {
+            roster: {
+                variant: "roster",
+                title: "The coaches",
+                name: "Devika Rane",
+                role: "Strength",
+                bio: "Coaches the barbell sessions.",
+                people: [
+                    {
+                        name: "Arjun Patel",
+                        role: "Conditioning",
+                        bio: "Runs the lunchtime thirties.",
+                    },
+                ],
+            },
             statement: {
                 variant: "statement",
                 intro: "Three people run the studio, and all three will teach you.",

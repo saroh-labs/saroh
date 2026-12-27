@@ -3,8 +3,6 @@
 import { writeAsOrg, writeAsOrgIfSent } from "@/lib/api/assert-active-org";
 import { revalidatePath } from "next/cache";
 
-import { setConsent } from "@/lib/messages/service";
-
 import type { AttentionInput, SuggestionInput } from "./attention";
 import type { MergeBody, MergeColumn, MergePreviews } from "./merge";
 import { keptColumn } from "./merge";
@@ -25,12 +23,14 @@ import {
     linkCustomer,
     markThreadRead,
     mergeContacts,
+    putCustomerConsent,
     removeAttention,
     replyToThread,
     unlinkAccount,
     updateAttention,
     updateDetails,
 } from "./service";
+import type { ConsentChannel } from "./timeline";
 
 /**
  * Server actions for Customer Detail (#120, U18). Each forwards the session
@@ -126,12 +126,12 @@ export async function removeAttentionAction(
 }
 
 /**
- * "They asked to stop": offers by email are revoked — the one consent
- * change a merchant records for a customer. Only the customer says yes.
+ * "They asked to stop": offers by email are revoked, and nothing else:
+ * receipts, invoices and reminders still go. Only the customer says yes.
  */
 export async function stopOffersAction(contactId: string, orgId: string) {
     return writeAsOrg(orgId, () =>
-        setConsent({ contactId, channel: "EMAIL", status: "REVOKED" }),
+        putCustomerConsent(contactId, "EMAIL_MARKETING", "REVOKED"),
     );
 }
 
@@ -141,7 +141,7 @@ export async function stopOffersAction(contactId: string, orgId: string) {
  */
 export async function restoreOffersAction(contactId: string, orgId: string) {
     return writeAsOrg(orgId, () =>
-        setConsent({ contactId, channel: "EMAIL", status: "GRANTED" }),
+        putCustomerConsent(contactId, "EMAIL_MARKETING", "GRANTED"),
     );
 }
 
@@ -220,4 +220,19 @@ export async function replyAction(
     // Every caller is a React Query screen, which reads itself again.
     if (!orgId) return replyToThread(contactId, text);
     return writeAsOrg(orgId, () => replyToThread(contactId, text));
+}
+
+/**
+ * "How <name> hears from you" (WA14): the team records a yes or a no. The
+ * API keeps a stop the customer made themselves (DEC-305).
+ */
+export async function setCustomerConsentAction(
+    contactId: string,
+    channel: ConsentChannel,
+    status: "GRANTED" | "REVOKED",
+    orgId: string,
+) {
+    return writeAsOrg(orgId, () =>
+        putCustomerConsent(contactId, channel, status),
+    );
 }

@@ -9,14 +9,20 @@ import {
     UseGuards,
 } from "@nestjs/common";
 import type {
+    AskAiAppInvite,
     AskAiBookBody,
     AskAiConfirmBody,
     AskAiDraftCard,
     AskAiDraftContent,
     AskAiDraftResult,
     AskAiHandOff,
+    AskAiInviteSentBody,
 } from "@saroh/api-contract";
-import { askAiBookBody, askAiConfirmBody } from "@saroh/api-contract";
+import {
+    askAiBookBody,
+    askAiConfirmBody,
+    askAiInviteSentBody,
+} from "@saroh/api-contract";
 
 import { LifecycleWrite } from "../../../common/decorators/lifecycle-write.decorator";
 import { OrgContext } from "../../../common/decorators/org-context.decorator";
@@ -104,6 +110,37 @@ export class AskAiDraftsController {
     ): Promise<AskAiHandOff> {
         refuseStaff(session);
         return this.drafts.handOff(ctx, draftId);
+    }
+
+    /**
+     * An AI app's team invite, for Team's invite sheet to start from
+     * (owner, 22 Dec). Reads only: nothing is sent or marked.
+     */
+    @Get(":draftId/invite")
+    invite(
+        @Headers(ACCESS_SESSION_HEADER) session: string | undefined,
+        @OrgContext() ctx: OrganizationContext,
+        @Param("draftId") draftId: string,
+    ): Promise<AskAiAppInvite> {
+        refuseStaff(session);
+        return this.drafts.appInvite(ctx, draftId);
+    }
+
+    /**
+     * Send invite made it (through the normal members invite): closes the
+     * AI app's draft as confirmed, once.
+     */
+    @Post(":draftId/invite-sent")
+    @HttpCode(200)
+    inviteSent(
+        @Headers(ACCESS_SESSION_HEADER) session: string | undefined,
+        @OrgContext() ctx: OrganizationContext,
+        @Param("draftId") draftId: string,
+        @Body(new ZodContractPipe(askAiInviteSentBody))
+        body: AskAiInviteSentBody,
+    ): Promise<{ closed: true }> {
+        refuseStaff(session);
+        return this.drafts.appInviteSent(ctx, draftId, body);
     }
 
     /** A blog draft as the post editor starts from it. */

@@ -1,6 +1,13 @@
 /**
  * C2 — a contact for every paying customer (DEC-041).
  *
+ * DEC-316 (21 Dec 2026) widened the rule: a store customer is linked to the
+ * contact holding their email, else the one contact with their phone, else
+ * a new contact (`api.saroh.in` `customer-workspace/link-store-customer.ts`,
+ * which calls `linkPayingCustomer` below for the new-contact step), and its
+ * backfill is `api.saroh.in` `cli/customer-links.ts`. The "suggested, never
+ * linked" below is now only this older backfill's and the seed's.
+ *
  * A storefront's customer (`Customer`) who has paid gets a Contact of their
  * own, linked to them, so the business-wide Customers list (keyed on the
  * Contact) can show them. `linkPayingCustomer` is the one rule; the backfill
@@ -116,7 +123,12 @@ export async function linkPayingCustomer(
         tx.contact.findFirst({
             where: {
                 organizationId,
-                email: { equals: email, mode: "insensitive" },
+                // `_` and `%` escaped: an insensitive equals is an ILIKE
+                // (DEV_LEARNINGS 2026-12-15).
+                email: {
+                    equals: email.replace(/[\\%_]/g, (c) => `\\${c}`),
+                    mode: "insensitive",
+                },
             },
             select: { id: true },
         }),

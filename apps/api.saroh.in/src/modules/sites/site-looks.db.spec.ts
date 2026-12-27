@@ -385,4 +385,13 @@ describe("a new site's look (R10)", () => {
         });
         expect(await storedStyle(siteId)).not.toHaveProperty("look");
     });
+
+    it("starts a gym look's site in its look, flag or not (DEC-317)", async () => {
+        const ctx = await business();
+        const { siteId } = await sites.createFromTemplate(ctx, {
+            name: "Prana Yoga",
+            templateId: "ironworks",
+        });
+        expect((await storedStyle(siteId))?.look).toBe("ironworks");
+    });
 });

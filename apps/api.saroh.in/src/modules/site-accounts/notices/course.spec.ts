@@ -38,7 +38,7 @@ function course(over: Partial<CourseNoticeVars> = {}): CourseNoticeVars {
 describe("course enrolment notice", () => {
     it("names the course and its span, in the business's zone", () => {
         expect(courseSentence("COURSE_ENROLLED", course())).toBe(
-            "You're enrolled in Beginners' wheel: 8 sessions, from Sun 1 Nov at 12:30 am to Sun 20 Dec at 12:30 am.",
+            "You're enrolled in Beginners' wheel, with 8 sessions from Sun 1 Nov at 12:30 am to Sun 20 Dec at 12:30 am.",
         );
     });
 
@@ -61,7 +61,7 @@ describe("course enrolment notice", () => {
                 course({ sessions: [LATE], online: true }),
             ),
         ).toBe(
-            "You're enrolled in Beginners' wheel: 1 session, on Sun 1 Nov at 12:30 am. Every session is online.",
+            "You're enrolled in Beginners' wheel, with 1 session on Sun 1 Nov at 12:30 am. Every session is online.",
         );
     });
 
@@ -83,7 +83,7 @@ describe("course cancel notice", () => {
             money: { state: "PAID", amountMinor: 800050, currency: "INR" },
         });
         expect(courseSentence("COURSE_CANCELLED", paid)).toBe(
-            "Your place in Beginners' wheel is cancelled. Its 2 sessions still to come are cancelled. The ₹8,000.50 you paid hasn't been refunded. Ask Rye Studio if you have a question about it.",
+            "Your place in Beginners' wheel is cancelled. The 2 sessions still to come won't go ahead. The ₹8,000.50 you paid hasn't been refunded. Ask Rye Studio if you have a question about it.",
         );
         const vars: NoticeVars = { kind: "COURSE_CANCELLED", course: paid };
         expect(renderNotice(vars).subject).toBe(
@@ -114,7 +114,7 @@ describe("course cancel notice", () => {
         expect(
             courseSentence("COURSE_CANCELLED", course({ sessions: [LATE] })),
         ).toBe(
-            "Your place in Beginners' wheel is cancelled. Its 1 session still to come is cancelled.",
+            "Your place in Beginners' wheel is cancelled. The session still to come won't go ahead.",
         );
     });
 
@@ -155,7 +155,7 @@ describe("a class the business cancelled", () => {
     it("says the business cancelled it, and the money", () => {
         const vars: NoticeVars = { kind: "BOOKING_CANCELLED", booking };
         expect(noticeSentence(vars)).toBe(
-            "Pulse Fitness cancelled this class: HIIT on Sun 1 Nov at 12:30 am. Your place in it is cancelled.",
+            "Pulse Fitness has cancelled HIIT on Sun 1 Nov at 12:30 am, so your place in it is cancelled.",
         );
         expect(renderNotice(vars).subject).toBe(
             "Pulse Fitness cancelled your class",
@@ -173,7 +173,7 @@ describe("a class the business cancelled", () => {
                 },
             }),
         ).toBe(
-            "Pulse Fitness cancelled this class: HIIT on Sun 1 Nov at 12:30 am. Your place in it is cancelled. ₹500 is being refunded to how you paid.",
+            "Pulse Fitness has cancelled HIIT on Sun 1 Nov at 12:30 am, so your place in it is cancelled. ₹500 is being refunded to how you paid.",
         );
     });
 
@@ -200,7 +200,7 @@ describe("a class the business cancelled", () => {
             "The ₹500 you paid hasn't been refunded. Ask Pulse Fitness about it.",
         );
         expect(words({ state: "PACK_BACK", left: 1 })).toBe(
-            "The class is back in your pack: 1 class left.",
+            "The class is back in your pack, so you have 1 class left.",
         );
         expect(words({ state: "MEMBERSHIP_BACK" })).toBe(
             "It doesn't count against your membership.",
@@ -221,7 +221,7 @@ describe("a class the business cancelled", () => {
             },
         };
         expect(noticeSentence(vars)).toBe(
-            "Pulse Fitness cancelled HIIT on Sun 1 Nov at 12:30 am, the class you were waiting for. You're no longer on its waitlist.",
+            "Pulse Fitness has cancelled HIIT on Sun 1 Nov at 12:30 am. You were on the waitlist, so there's nothing you need to do.",
         );
         expect(renderNotice(vars).subject).toBe("Pulse Fitness cancelled HIIT");
     });

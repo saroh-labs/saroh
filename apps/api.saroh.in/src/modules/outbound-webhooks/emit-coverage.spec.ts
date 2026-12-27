@@ -68,9 +68,10 @@ const INVENTORY: Record<WebhookEvent, string[]> = {
         "bookings/reservation.ts",
         "contacts/contacts.service.ts",
         "customer-workspace/customer-add.service.ts",
-        "customer-workspace/ensure-contact.ts",
+        "customer-workspace/link-store-customer.ts",
         "enquiry/enquiry.service.ts",
         "leads/leads.service.ts",
+        "messages/inbox/conversation-link.service.ts",
         "orders/walk-in-customer.ts",
         "public-api/storefront.service.ts",
         "site-accounts/account-linking.service.ts",
@@ -79,6 +80,18 @@ const INVENTORY: Record<WebhookEvent, string[]> = {
     "enquiry.received": [
         "enquiry/enquiry.service.ts",
         "leads/leads.service.ts",
+    ],
+    // A customer's WhatsApp message, stored once from Meta's webhook.
+    "message.received": [
+        "messages/webhook/messages-field.ts",
+        // A visitor's website chat message (U12).
+        "messages/webchat/webchat.service.ts",
+    ],
+    // A status Meta reports that moves a sent message forward.
+    "message.status_changed": [
+        "messages/webhook/messages-field.ts",
+        // Sent or refused at send (U5).
+        "messages/send/send.job.ts",
     ],
 };
 
@@ -99,6 +112,9 @@ const MAKES: Record<WebhookEvent, RegExp> = {
     "customer.created":
         /[cC]ontact\.(create|createMany|upsert)\(|linkPayingCustomer\(/,
     "enquiry.received": /\blead\.(create|createMany)\(/,
+    "message.received":
+        /conversationMessage\.(create|createMany|createManyAndReturn)\(\{[^;]*direction: "IN"/s,
+    "message.status_changed": /status: \{ in: fromStatuses\(/,
 };
 
 const emits = (text: string, event: WebhookEvent) =>
@@ -107,7 +123,7 @@ const emits = (text: string, event: WebhookEvent) =>
     ).test(text);
 
 describe("outbound webhooks: the emit inventory", () => {
-    it("lists all 7 v1 events", () => {
+    it("lists all 9 v1 events", () => {
         expect(Object.keys(INVENTORY).sort()).toEqual(
             [...WEBHOOK_EVENTS].sort(),
         );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { namesWho, systemEventTitle } from "./booking-history";
+import { namesWho, requestEndTitle, systemEventTitle } from "./booking-history";
 
 describe("booking history: lines nobody's hand made (#1137)", () => {
     it("a lapsed hold reads as a lapse, not a cancel", () => {
@@ -52,5 +52,21 @@ describe("booking history: lines nobody's hand made (#1137)", () => {
         expect(namesWho({ type: "LAPSED" })).toBe(false);
         expect(namesWho({ type: "REFUNDED" })).toBe(false);
         expect(namesWho({ type: "REFUND_FAILED" })).toBe(false);
+    });
+
+    it("a request's end reads as turned down, or not confirmed in time by nobody (DEC-308)", () => {
+        const declined = {
+            type: "CANCELLED" as const,
+            data: { request: "declined" as const },
+        };
+        const expired = {
+            type: "CANCELLED" as const,
+            data: { request: "expired" as const },
+        };
+        expect(requestEndTitle(declined)).toBe("Request turned down");
+        expect(requestEndTitle(expired)).toBe("Not confirmed in time");
+        expect(requestEndTitle({ type: "CANCELLED", data: null })).toBeNull();
+        expect(namesWho(declined)).toBe(true);
+        expect(namesWho(expired)).toBe(false);
     });
 });

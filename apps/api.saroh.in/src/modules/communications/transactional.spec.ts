@@ -232,7 +232,7 @@ describe("the autopay-cancelled note (D14)", () => {
             "Pulse &amp; Co. has turned off autopay for Monthly unlimited. Nothing more will be taken automatically.",
         );
         expect(body).toContain(
-            "From your next renewal, Pulse &amp; Co. emails you an invoice with a link to pay.",
+            "From your next renewal, Pulse &amp; Co. will email you an invoice with a link to pay.",
         );
         // Nothing secret: no link slot at all.
         expect(body).not.toContain(SECRET_LINK_SLOT);
@@ -277,7 +277,7 @@ describe("renderReviewInvitation (D11)", () => {
         expect(subject).toBe("How was your order from High Street?");
         expect(body).toContain("<p>How was your order?</p>");
         expect(body).toContain(
-            "High Street would like to hear what you thought of what you bought. It takes a minute, and you can review each item. The link works for 30 days.",
+            "High Street would love to know what you thought of your order. It only takes a minute, and you can review each item. The link works for 30 days.",
         );
         expect(body).toContain(`href="${SECRET_LINK_SLOT}"`);
         expect(body).not.toContain("/review/");

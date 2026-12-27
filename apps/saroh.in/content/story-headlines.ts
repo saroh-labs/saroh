@@ -1,4 +1,7 @@
+import { featuresOff } from "@/lib/feature-switches";
+
 import { gymStory } from "./gym-story";
+import { gymsPage } from "./gyms-page";
 import { homeStory } from "./home-story";
 import { tradeStory } from "./trade-story";
 
@@ -16,7 +19,10 @@ const join = (h: { before: string; word: string; after: string }) =>
     `${h.before}${h.word}${h.after}`.trim();
 
 const BY_SLUG: Partial<Record<string, () => string>> = {
-    gyms: () => `${gymStory.hero.before}${gymStory.hero.mark}`.trim(),
+    gyms: () =>
+        featuresOff().includes("gyms-page")
+            ? `${gymStory.hero.before}${gymStory.hero.mark}`.trim()
+            : gymsPage.hero.title,
     salons: () => join(tradeStory.salon.hero),
     clinics: () => join(tradeStory.clinic.hero),
     shops: () => join(tradeStory.shop.hero),

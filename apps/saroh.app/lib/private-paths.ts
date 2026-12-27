@@ -12,6 +12,7 @@
  * client components can share it.
  */
 import {
+    BOOKING_LINK_PATH_PREFIX,
     isPrivateSitePath,
     PRIVATE_PATH_PREFIXES,
     QR_PATH_PREFIX,
@@ -22,11 +23,17 @@ export { isPrivateSitePath, PRIVATE_PATH_PREFIXES, QR_PATH_PREFIX };
 /**
  * What `robots.txt` disallows for each. A robots rule matches any address
  * that starts with it, so "Disallow: /q" would also keep crawlers out of a
- * merchant's `/quotes` or `/qr-menu` page; the short link is written with
- * its slash, which matches only `/q/<code>`.
+ * merchant's `/quotes` or `/qr-menu` page; the short prefixes are written
+ * with their slash. That leaves the bare `/in` to its noindex header.
  */
+const SHORT_PREFIXES: readonly string[] = [
+    QR_PATH_PREFIX,
+    BOOKING_LINK_PATH_PREFIX,
+    "/in",
+];
+
 export const ROBOTS_DISALLOW: readonly string[] = PRIVATE_PATH_PREFIXES.map(
-    (prefix) => (prefix === QR_PATH_PREFIX ? `${QR_PATH_PREFIX}/` : prefix),
+    (prefix) => (SHORT_PREFIXES.includes(prefix) ? `${prefix}/` : prefix),
 );
 
 /**

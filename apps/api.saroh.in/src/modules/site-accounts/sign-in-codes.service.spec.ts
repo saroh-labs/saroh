@@ -53,7 +53,9 @@ describe("SiteCodeDelivery", () => {
         return {
             alerts,
             send,
-            deliver: new SiteCodeDelivery(alerts, send, [0, 0]),
+            deliver: new SiteCodeDelivery(alerts, send, [0, 0], () =>
+                Promise.resolve("no-provider" as const),
+            ),
         };
     }
 

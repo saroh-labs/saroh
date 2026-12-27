@@ -1,10 +1,28 @@
-import { Controller, Get, Header, Query, UseGuards } from "@nestjs/common";
+import {
+    BadRequestException,
+    Body,
+    Controller,
+    Delete,
+    Get,
+    Header,
+    HttpCode,
+    Param,
+    Post,
+    Query,
+    UseGuards,
+} from "@nestjs/common";
 
 import { OrgContext } from "../../common/decorators/org-context.decorator";
 import { BetterAuthGuard } from "../../common/guards/better-auth.guard";
 import { OrganizationGuard } from "../../common/guards/organization.guard";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { NotificationsService } from "../notifications/notifications.service";
+import { RecordDoneDto, SnoozeNeedDto } from "./dto";
+import type { HomeDoneItem } from "./home-done";
+import { recordDone, removeDone } from "./home-done";
+import type { PriceReply } from "./home-send-prices";
+import { draftPriceReply } from "./home-send-prices";
+import { homeClock, snoozeNeed, unsnoozeNeed } from "./home-snooze";
 import { HomeService } from "./home.service";
 
 /**
@@ -55,6 +73,67 @@ export class HomeController {
         return parts === "rail"
             ? this.home.rail(input)
             : this.home.build(input);
+    }
+
+    /**
+     * Snooze a Needs-you row till tomorrow morning, for this person only
+     * (DEC-307). 400 for late money; the same press twice is one snooze.
+     */
+    @Post("snooze")
+    @HttpCode(200)
+    async snooze(
+        @OrgContext() ctx: OrganizationContext,
+        @Body() dto: SnoozeNeedDto,
+    ): Promise<{ needId: string; until: string }> {
+        return snoozeNeed(ctx, dto.needId, await homeClock(ctx));
+    }
+
+    /** Bring a snoozed row back now. */
+    @Delete("snooze/:needId")
+    @HttpCode(204)
+    async unsnooze(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("needId") needId: string,
+    ): Promise<void> {
+        await unsnoozeNeed(ctx, needId);
+    }
+
+    /**
+     * A Home action finished, for "done today" (DEC-307): recorded after
+     * the record's own write succeeded, and only for someone who may do
+     * that action. Twice the same day is one.
+     */
+    @Post("done")
+    @HttpCode(200)
+    async done(
+        @OrgContext() ctx: OrganizationContext,
+        @Body() dto: RecordDoneDto,
+    ): Promise<HomeDoneItem> {
+        return recordDone(ctx, dto, await homeClock(ctx));
+    }
+
+    /** Take one of your own off done today again, once it was undone. */
+    @Delete("done/:id")
+    @HttpCode(204)
+    async undone(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("id") id: string,
+    ): Promise<void> {
+        await removeDone(ctx, id);
+    }
+
+    /**
+     * Send prices (DEC-307): a draft reply to the customer's enquiry from
+     * the business's priced services. Never sent from here.
+     */
+    @Get("price-reply")
+    @Header("Cache-Control", "no-store")
+    priceReply(
+        @OrgContext() ctx: OrganizationContext,
+        @Query("contactId") contactId?: string,
+    ): Promise<PriceReply> {
+        if (!contactId) throw new BadRequestException("Say whose enquiry.");
+        return draftPriceReply(ctx, contactId);
     }
 
     private input(ctx: OrganizationContext) {

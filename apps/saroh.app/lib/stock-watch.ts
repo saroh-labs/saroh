@@ -1,11 +1,7 @@
-import { headers } from "next/headers";
-
 import type { WatchView } from "@saroh/site-blocks";
 import { isWatchView } from "@saroh/site-blocks";
 
-import { serverApiUrl, serverReadSignal } from "./api-url";
-import { servedHost } from "./origin";
-import { relayFor, SITE_RELAY_HEADER } from "./site-relay";
+import { readSiteToken } from "./token-read";
 
 export type StockWatchLookup =
     | { ok: true; view: WatchView }
@@ -28,28 +24,6 @@ export async function getStockWatch(
     siteId: string,
     token: string,
 ): Promise<StockWatchLookup> {
-    try {
-        const requestHeaders = await headers();
-        const sent: Record<string, string> = { accept: "application/json" };
-        const host = servedHost(requestHeaders);
-        try {
-            const relay = host ? relayFor(requestHeaders, host) : null;
-            if (relay) sent[SITE_RELAY_HEADER] = relay;
-        } catch {
-            // No SITE_RELAY_SECRET here: read unsigned rather than not at all.
-        }
-        const res = await fetch(
-            `${serverApiUrl()}/public/sites/${encodeURIComponent(siteId)}/stock-watch/${encodeURIComponent(token)}`,
-            { cache: "no-store", headers: sent, signal: serverReadSignal() },
-        );
-        if (res.status === 404) return { ok: false, reason: "missing" };
-        if (!res.ok) return { ok: false, reason: "unavailable" };
-        const body: unknown = await res.json().catch(() => null);
-        // Narrowed, not cast (#264).
-        return isWatchView(body)
-            ? { ok: true, view: body }
-            : { ok: false, reason: "unavailable" };
-    } catch {
-        return { ok: false, reason: "unavailable" };
-    }
+    const read = await readSiteToken(siteId, "stock-watch", token, isWatchView);
+    return read.ok ? { ok: true, view: read.value } : read;
 }

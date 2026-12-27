@@ -1,4 +1,4 @@
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 import { dismissToasts, showInfo, showUndo } from "@saroh/ui/toast";
 
 import { runAction } from "@/lib/api/run-action";
@@ -43,7 +43,10 @@ export interface StarterContentActions {
      * Copy the look's showcase template into the draft, the business's
      * details in place of the samples when `fill`.
      */
-    copy: (look: LookId | null, fill: boolean) => Promise<StarterCopyOutcome>;
+    copy: (
+        look: SiteLookId | null,
+        fill: boolean,
+    ) => Promise<StarterCopyOutcome>;
     /**
      * Copy a template's pages into the draft (DEC-216, the Template row),
      * the draft's `look` kept, its colourway's colours too when `styleId`.
@@ -51,7 +54,7 @@ export interface StarterContentActions {
     copyTemplate: (
         templateId: string,
         styleId: string | null,
-        look: LookId | null,
+        look: SiteLookId | null,
         fill: boolean,
     ) => Promise<StarterCopyOutcome>;
     /** "Bring in my details": said in a toast, with Undo when it changed. */
@@ -145,13 +148,13 @@ export function starterContentActions({
         return { ok: true };
     };
 
-    const copy = (look: LookId | null, fill: boolean) =>
+    const copy = (look: SiteLookId | null, fill: boolean) =>
         copyInto(() => copyStarterContent(siteId, look ?? "classic", fill));
 
     const copyTemplate = (
         templateId: string,
         styleId: string | null,
-        look: LookId | null,
+        look: SiteLookId | null,
         fill: boolean,
     ) =>
         copyInto(() =>

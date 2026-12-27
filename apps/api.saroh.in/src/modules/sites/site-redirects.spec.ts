@@ -156,14 +156,14 @@ describe("snapshotRedirects", () => {
             snapshotRedirects(
                 [
                     { fromPath: "/z", toPath: "/a" },
-                    { fromPath: "/b", toPath: "/a" },
+                    { fromPath: "/m", toPath: "/a" },
                     { fromPath: "/a", toPath: "/c" }, // shadows a page
                     { fromPath: "/gone", toPath: "/hidden" }, // lands nowhere
                 ],
                 new Set(["/", "/a", "/c"]),
             ),
         ).toEqual([
-            { from: "/b", to: "/a" },
+            { from: "/m", to: "/a" },
             { from: "/z", to: "/a" },
         ]);
     });

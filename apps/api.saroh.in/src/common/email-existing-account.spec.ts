@@ -57,7 +57,9 @@ describe("existingAccountEmail", () => {
         expect(EXISTING_ACCOUNT_SUBJECT).toBe(
             "You already have a Saroh account",
         );
-        expect(html).toContain("<h2>You already have a Saroh account</h2>");
+        expect(html).toMatch(
+            /<h1 [^>]*>You already have a Saroh account<\/h1>/,
+        );
     });
 
     it("offers Sign in with the address filled in, and Reset password", () => {
@@ -73,7 +75,7 @@ describe("existingAccountEmail", () => {
 
     it("tells someone who didn't ask that nothing happened", () => {
         expect(html).toContain(
-            "If this wasn't you, you can ignore this email. Nobody got into your account.",
+            "If this wasn&#39;t you, you can ignore this email. Nobody got into your account.",
         );
     });
 

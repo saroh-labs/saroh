@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 
 import { startPayment } from "@/app/pay/o/[token]/actions";
+import { BackToSite } from "@/components/back-to-site";
 import {
     payLineEachWords,
     payLineGstWords,
@@ -175,12 +176,20 @@ export function OrderPay({
                     />
                 </div>
             ) : (
-                <div className="mt-6 rounded-xl border border-site-border bg-site-surface p-5 text-center">
-                    <p className="text-site-fg">
-                        {order.status === "PAID"
-                            ? "Already paid. Thank you, there's nothing more to do."
-                            : `This order can't be paid any more. If you think that's a mistake, ask ${order.businessName}.`}
-                    </p>
+                <div className="mt-6 space-y-4">
+                    <div className="rounded-xl border border-site-border bg-site-surface p-5 text-center">
+                        <p className="text-site-fg">
+                            {order.status === "PAID"
+                                ? "Already paid. Thank you, there's nothing more to do."
+                                : `This order can't be paid any more. If you think that's a mistake, ask ${order.businessName}.`}
+                        </p>
+                    </div>
+                    {order.status === "PAID" ? (
+                        <BackToSite
+                            href={order.siteUrl}
+                            businessName={order.businessName}
+                        />
+                    ) : null}
                 </div>
             )}
             {/* With Pay offered these are the other ways; on the view-only

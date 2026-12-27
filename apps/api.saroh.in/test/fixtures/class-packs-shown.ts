@@ -5,10 +5,10 @@ type FlagReader = Parameters<typeof Registry.moduleRolledOut>[0];
 /**
  * The module registry, with Class packs rolled out by its flag alone.
  *
- * Class packs are hidden from every business for now (DEC-099), so
- * `moduleRolledOut` says no whatever the flag. The site's pack sale is kept
- * for when packs return, and its specs still test it, mocking the registry
- * with this:
+ * Class packs were hidden from every business under DEC-099, when
+ * `moduleRolledOut` said no whatever the flag, and the site's pack sale
+ * specs mocked the registry with this. They are offered again (DEC-320), so
+ * this now says what the registry itself says; the specs keep it:
  *
  *     jest.mock("../capabilities/module-registry", () =>
  *         jest

@@ -1,6 +1,6 @@
 import { DEFAULT_FONT_PAIR } from "./fonts";
-import type { LookId } from "./looks";
-import { LOOK_IDS } from "./looks";
+import type { SiteLookId } from "./looks";
+import { SITE_LOOK_IDS } from "./looks";
 import type { SitePalette } from "./palette";
 import { samePalette } from "./palette";
 
@@ -35,7 +35,7 @@ export interface FreeStyleLists {
 
 /** What a site may choose for nothing, by kind: ids as the editor holds them. */
 export interface SiteFreeStyles {
-    looks: LookId[];
+    looks: SiteLookId[];
     fontPairs: string[];
     /** The site's template's colourways, by their own id (`kesar`). */
     colourways: string[];
@@ -56,7 +56,7 @@ export interface StyleColourwayRef {
 
 /** The parts of a style the rule reads. */
 export interface StyleChoiceHeld {
-    look?: LookId | null;
+    look?: SiteLookId | null;
     fontPair?: string | null;
     palette?: SitePalette;
 }
@@ -81,7 +81,7 @@ export function siteFreeStyles(
     template: StyleTemplateRef | null | undefined,
     startColourway: string | null | undefined,
 ): SiteFreeStyles {
-    const looks = LOOK_IDS.filter((l) => lists.looks.includes(l));
+    const looks = SITE_LOOK_IDS.filter((l) => lists.looks.includes(l));
     const presets = template?.styles ?? [];
     const ownPairs = presets.flatMap((p) =>
         typeof p.style.fontPair === "string" ? [p.style.fontPair] : [],
@@ -163,7 +163,7 @@ export function needsPaidPlan(
     }: {
         free: SiteFreeStyles;
         held: Record<StyleKind, string | null>;
-        liveLook?: LookId | null;
+        liveLook?: SiteLookId | null;
         colourways: readonly StyleColourwayRef[];
     },
     kind: StyleKind,
@@ -199,7 +199,7 @@ export function paidStyleParts(
         /** The draft's style before this save. */
         stored: StyleChoiceHeld | undefined;
         /** The live site's look, when it has one. */
-        liveLook?: LookId | null;
+        liveLook?: SiteLookId | null;
         /** The site's template; none, and no colourway is told apart. */
         templateId: string | null;
         colourways: readonly StyleColourwayRef[];
@@ -268,7 +268,7 @@ export const STYLE_ACCESS_CASES: readonly {
     kind: StyleKind;
     id: string;
     /** The live site's look. */
-    liveLook?: LookId;
+    liveLook?: SiteLookId;
     paid: boolean;
     refused: boolean;
 }[] = [

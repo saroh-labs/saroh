@@ -420,7 +420,7 @@ describe("course notices (real database)", () => {
         if (subject?.vars.kind !== "COURSE_ENROLLED") throw new Error("kind");
         expect(subject.vars.course.sessions).toHaveLength(8);
         expect(noticeSentence(subject.vars)).toMatch(
-            /^You're enrolled in Beginners' wheel: 8 sessions, from /,
+            /^You're enrolled in Beginners' wheel, with 8 sessions from /,
         );
         const email = renderNotice(subject.vars);
         expect(email.subject).toBe(
@@ -449,7 +449,7 @@ describe("course notices (real database)", () => {
         expect(open.vars.course.sessions).toHaveLength(3);
         expect(open.vars.course.money).toMatchObject({ state: "OPEN" });
         expect(noticeSentence(open.vars)).toContain(
-            "Its 3 sessions still to come are cancelled.",
+            "The 3 sessions still to come won't go ahead.",
         );
         expect(noticeSentence(open.vars)).toContain("invoice is still open");
 

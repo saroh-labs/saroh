@@ -274,7 +274,7 @@ describe("the Paid plans mark", () => {
         render();
         // Looks: one mark for the group, in the gallery's foot.
         expect(gallery().textContent).toContain(
-            "Paid plans Quiet, Folio and Live",
+            "Paid plans Quiet, Folio, Live, Ironworks, Ring, Flow, Pulse and Club",
         );
         expect(look("Classic").textContent).not.toContain("Paid plans");
         // Typefaces: the group's heading, once.

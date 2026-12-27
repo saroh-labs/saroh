@@ -5,7 +5,7 @@ import { showPlanRefusal } from "@/components/billing/plan-refusal";
 import { updateSiteStyle } from "@/lib/sites/actions";
 import type { SiteStyle, SiteStyleOptions } from "@/lib/sites/style";
 import { inLook } from "@/lib/sites/style";
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 import { useLookChanges } from "./look-changes";
 import { lookName } from "./look-picker";
 
@@ -40,7 +40,7 @@ export function useEditorStyle({
     );
     // The look the server holds for the draft, and why the last choice of
     // another didn't save (U16): said in the Look row, not a toast.
-    const [savedLook, setSavedLook] = useState<LookId | null>(
+    const [savedLook, setSavedLook] = useState<SiteLookId | null>(
         initialStyle.look ?? null,
     );
     const [lookError, setLookError] = useState<string | null>(null);
@@ -138,7 +138,7 @@ export function useEditorStyle({
      * component choices go with it unless the owner asked for the new
      * look's own ("Use <look>'s styles", DEC-237 KD3).
      */
-    function chooseLook(look: LookId | null, keepComponents = true) {
+    function chooseLook(look: SiteLookId | null, keepComponents = true) {
         setLookError(null);
         setStyle((now) => {
             const next = inLook(now, look);

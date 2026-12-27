@@ -15,6 +15,7 @@ import {
     connectPaymentProvider as connectPaymentApi,
     disconnectCommsProvider as disconnectCommsApi,
     disconnectPaymentProvider as disconnectPaymentApi,
+    setEmailWebhookSecret as setEmailWebhookSecretApi,
     setStripeCheckoutStyle as setStripeCheckoutStyleApi,
     setWebhookSecret as setWebhookSecretApi,
 } from "./service";
@@ -82,4 +83,11 @@ export async function disconnectCommsProvider(
     orgId?: string,
 ) {
     return asOrg(orgId, () => disconnectCommsApi(channel));
+}
+
+export async function setEmailWebhookSecret(
+    webhookSecret: string,
+    orgId?: string,
+) {
+    return asOrg(orgId, () => setEmailWebhookSecretApi(webhookSecret));
 }

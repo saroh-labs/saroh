@@ -20,6 +20,8 @@ const ALLOW: Record<string, string> = {
         "editor.view only inside the effect that waits for isInitialized",
     "components/sites/editor/phone/text-sheet.tsx":
         "its `editor` is the sheet's own RichEditor, not Tiptap's",
+    "components/emails/editor/email-editor.tsx":
+        "its `editor` is the email editor's own state; `view` is its look and blocks, not Tiptap's",
 };
 
 function sources(dir: string, out: string[] = []): string[] {

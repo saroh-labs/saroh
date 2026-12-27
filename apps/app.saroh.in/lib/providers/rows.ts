@@ -260,6 +260,11 @@ export interface ProviderRowsInput {
     now?: Date;
     /** What the plan won't let the business connect (`connectLocksOf`). */
     locks?: ConnectLocks;
+    /**
+     * Messages is on (DEC-306): WhatsApp connects there, so it isn't
+     * offered here; one already connected here still shows, to disconnect.
+     */
+    messagesOn?: boolean;
 }
 
 /**
@@ -443,6 +448,7 @@ export function buildProvidersView(input: ProviderRowsInput): ProvidersView {
                 // is connected, another would replace it, which is its row's
                 // Change keys — not a second Connect beside it.
                 if (own.some((c) => c.status === "CONNECTED")) continue;
+                if (channel === "WHATSAPP" && input.messagesOn) continue;
                 for (const provider of CONNECTABLE_COMMS[channel]) {
                     if (own.some((c) => c.provider === provider)) continue;
                     view.available.push({

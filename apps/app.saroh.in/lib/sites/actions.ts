@@ -5,7 +5,7 @@ import { writeAsOrgIfSent } from "@/lib/api/assert-active-org";
 import type { VisitPlacesRead } from "@/lib/stores/storefronts";
 import { listVisitPlaces } from "@/lib/stores/storefronts";
 import { listPlans } from "@/lib/subscriptions/service";
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 
 import type { GridCatalogueRead } from "./grid-catalogue";
 import { readGridCatalogue } from "./grid-catalogue";
@@ -220,7 +220,7 @@ export async function restorePublication(
  */
 export async function copyStarterContent(
     siteId: string,
-    look: LookId | "classic",
+    look: SiteLookId | "classic",
     fill: boolean,
     /** A template's pages instead (DEC-216), its colours when `styleId`. */
     chosen?: { templateId: string; styleId?: string },

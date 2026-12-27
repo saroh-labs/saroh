@@ -2,7 +2,7 @@
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { needsYou } from "../fixtures/home";
+import { needsYou, phoneNeeds } from "../fixtures/home";
 import { makeContact, northwind, stamp } from "../fixtures/own-data";
 import { useSession } from "../fixtures/sessions";
 import { NORTHWIND_ORG, urls } from "../playwright.config";
@@ -55,7 +55,9 @@ async function paidByCheque(
     const made = await nw.post<{ id: string }>("/invoices", {
         contactId,
         currency: "INR",
-        lines: [{ description: what, quantity: 1, unitPrice }],
+        // A rate chosen (Exempt, 0%): a GST-registered Northwind refuses
+        // to issue a line with none (GST_RATE_MISSING); 0 adds no tax.
+        lines: [{ description: what, quantity: 1, unitPrice, gstRate: "0" }],
         dueAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
     });
     await nw.post(`/invoices/${made.id}/issue`);
@@ -67,9 +69,13 @@ async function paidByCheque(
     return { id: made.id, paymentId: paid.recorded.paymentId };
 }
 
-/** The line on whichever layout is on screen. */
+/**
+ * The line on whichever layout is on screen: in Needs you, or on a phone
+ * under the ranked list, with the group lines "By kind" (DEC-310).
+ */
 const chequesLine = (page: Page): Locator =>
     needsYou(page)
+        .or(phoneNeeds(page))
         .filter({ visible: true })
         .locator("[data-cheques-line]")
         .filter({ visible: true });

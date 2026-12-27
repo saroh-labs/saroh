@@ -72,6 +72,8 @@ export function pageBadge(f: {
         return { label: BOOKING_WORDS.didntCome, tone: "error" };
     if (f.status === "PENDING")
         return { label: BOOKING_WORDS.awaitingPayment, tone: "active" };
+    if (f.status === "REQUESTED")
+        return { label: BOOKING_WORDS.request, tone: "warning" };
     if (f.ended) return { label: BOOKING_WORDS.notMarked, tone: "warning" };
     return { label: "Booked", tone: "active" };
 }

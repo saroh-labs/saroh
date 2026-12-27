@@ -20,7 +20,6 @@ import type {
     IdentitySuggestion,
 } from "@/lib/customer-workspace/service";
 import type { Tab } from "@/lib/customer-workspace/view";
-import { tabFromQuery, tabsFor } from "@/lib/customer-workspace/view";
 import type { CustomerAsk } from "@/lib/customers/queries";
 import { useCustomer, useCustomerSave } from "@/lib/customers/use-customers";
 import { InvoiceSaveFor } from "@/lib/invoices/use-invoices";
@@ -56,7 +55,7 @@ export function CustomerDetailContainer({
     | "duplicates"
     | "thread"
     | "dataRequest"
-    | "initialTab"
+    | "tabQuery"
     | "deleteWords"
 > & {
     ask: CustomerAsk;
@@ -132,17 +131,6 @@ export function CustomerDetailContainer({
           ]
         : [];
     const tabs = [...own, ...extra];
-    // The tab in the address, if this person has it (their messages are
-    // the read's, for `message:read`); else the Overview.
-    const initialTab = tabFromQuery(tab, [
-        ...tabsFor(view.detail, view.thread, screen.reviews),
-        ...tabs.map(({ key, label, count }) => ({
-            key,
-            label,
-            count,
-        })),
-    ]);
-
     return (
         <PageContainer width="full" className="space-y-0 p-0 sm:p-0">
             <InvoiceSaveFor saved={saved}>
@@ -152,7 +140,8 @@ export function CustomerDetailContainer({
                     // The delete confirm names what deleting them ends; a
                     // kind not read (yet) keeps the sentence general.
                     deleteWords={deleteQuestion(leads?.length, deleteHeld)}
-                    initialTab={initialTab}
+                    // The chip or list in the address (`fromTabQuery`).
+                    tabQuery={tab}
                     d={view.detail}
                     suggestions={view.suggestions.filter(
                         (s): s is IdentitySuggestion => s.kind === "customer",

@@ -215,12 +215,24 @@ export function courseView(
  */
 export interface AccountNotices {
     email: boolean;
+    /**
+     * Whether they get the email after a check-in (DEC-321): their own
+     * choice, beside the gym's. Present only where it means something: the
+     * business sends these emails, or they stopped them earlier. A stop
+     * holds whatever the business's Check-in settings say.
+     */
+    checkIn?: boolean;
 }
 
 export function noticesView(
     consent: { status: string } | null,
+    /** Null: the switch isn't shown. */
+    checkIn: { stopped: boolean } | null = null,
 ): AccountNotices {
-    return { email: consent?.status !== "REVOKED" };
+    return {
+        email: consent?.status !== "REVOKED",
+        ...(checkIn ? { checkIn: !checkIn.stopped } : {}),
+    };
 }
 
 // ---- What changed since they were last here ----------------------------------

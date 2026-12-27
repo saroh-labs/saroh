@@ -96,6 +96,8 @@ describe("draftOf", () => {
             name: "Personal training",
             description: "One-to-one, built around your goals.",
             kind: "one",
+            level: "",
+            category: "",
             minutes: "60",
             gap: "15",
             visits: "3",
@@ -111,6 +113,7 @@ describe("draftOf", () => {
             staffIds: ["st_a", "st_b"],
             showOnBookingPage: true,
             bookableByTeam: true,
+            approveEachBooking: false,
             timezone: "Asia/Kolkata",
             bufferBefore: "5",
             gstRate: "18",
@@ -350,6 +353,9 @@ describe("serviceInput", () => {
         expect(input).toEqual({
             name: "Personal training",
             description: "One-to-one, built around your goals.",
+            // A one-to-one says no level or discipline (DEC-318).
+            level: null,
+            category: null,
             durationMinutes: 60,
             bufferBeforeMinutes: 5,
             bufferAfterMinutes: 15,
@@ -365,6 +371,7 @@ describe("serviceInput", () => {
             meetingLink: "MANUAL",
             showOnBookingPage: true,
             bookableByTeam: true,
+            approveEachBooking: false,
             depositMode: "PERCENT_50",
             visits: 3,
         });
@@ -399,6 +406,7 @@ describe("serviceInput", () => {
         expect(update).not.toHaveProperty("status");
         expect(update).not.toHaveProperty("showOnBookingPage");
         expect(update).not.toHaveProperty("bookableByTeam");
+        expect(update).not.toHaveProperty("approveEachBooking");
         expect(update.name).toBe("Personal training");
     });
 

@@ -320,13 +320,22 @@ describe("booking signed in on the business's site", () => {
     it("books a separate contact on its own record, with the verified email on the booking", async () => {
         const biz = await business();
         const who = `farah-${next()}@example.in`;
-        // Staff typed this email: unverified, so sign-in makes a separate
-        // contact with a placeholder email (DEC-049).
+        // Staff typed this email for a customer who already signs in with
+        // another, so this sign-in makes a separate contact with a
+        // placeholder email (DEC-049 as DEC-319 amends it).
         const farah = await prisma.contact.create({
             data: {
                 organizationId: biz.organizationId,
                 email: who,
                 firstName: "Farah",
+            },
+        });
+        await prisma.customerAccount.create({
+            data: {
+                organizationId: biz.organizationId,
+                contactId: farah.id,
+                email: `farah-own-${next()}@example.in`,
+                emailVerifiedAt: new Date(),
             },
         });
         const { token, account } = await signIn(biz.host, who);

@@ -7,6 +7,7 @@ import {
     Param,
     Patch,
     Post,
+    Put,
     Query,
     UseGuards,
 } from "@nestjs/common";
@@ -20,9 +21,11 @@ import { RequireModule } from "../capabilities/require-module.decorator";
 import { CommunicationsService } from "./communications.service";
 import {
     ConnectCommsProviderDto,
+    EmailWebhookSecretDto,
     SendMessageDto,
     SetAccountUpdatesDto,
     SetConsentDto,
+    SetEmailSenderDto,
     SetNoticeSettingDto,
     SetOverdueTimingDto,
 } from "./dto";
@@ -76,6 +79,16 @@ export class CommunicationsController {
     @Get("comms-providers/email-setup")
     emailSetup(@OrgContext() ctx: OrganizationContext) {
         return this.comms.emailSetup(ctx);
+    }
+
+    /** The Resend webhook's signing secret, alone; null removes it (`email-events.ts`). */
+    @Put("comms-providers/EMAIL/webhook-secret")
+    @RequireModule("COMMUNICATIONS")
+    setEmailWebhookSecret(
+        @OrgContext() ctx: OrganizationContext,
+        @Body() dto: EmailWebhookSecretDto,
+    ) {
+        return this.comms.setEmailWebhookSecret(ctx, dto.webhookSecret);
     }
 
     @Delete("comms-providers/:channel")
@@ -194,6 +207,28 @@ export class CommunicationsController {
         @Body() dto: SetNoticeSettingDto,
     ) {
         return this.noticeSettings.update(ctx, { kind: dto.kind, on: dto.on });
+    }
+
+    /**
+     * Who customer emails say they are from, and where replies go
+     * (ADR-012, DEC-303): the values sent and whether each is the default.
+     * Reading needs `message:read`, changing `comms:manage`. Not
+     * module-gated: it can be set before an email service is connected.
+     */
+    @Get("customer-emails/sender")
+    emailSender(@OrgContext() ctx: OrganizationContext) {
+        return this.comms.emailSender(ctx);
+    }
+
+    @Patch("customer-emails/sender")
+    setEmailSender(
+        @OrgContext() ctx: OrganizationContext,
+        @Body() dto: SetEmailSenderDto,
+    ) {
+        return this.comms.setEmailSender(ctx, {
+            fromName: dto.fromName,
+            replyTo: dto.replyTo,
+        });
     }
 
     /**

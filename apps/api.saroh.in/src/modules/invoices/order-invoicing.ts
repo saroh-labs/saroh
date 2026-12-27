@@ -4,6 +4,7 @@ import { ensureContactForPaidOrder } from "../customer-workspace/ensure-contact"
 import { resolveContact } from "../customer-workspace/resolve-contact";
 import { zoneOf } from "../organizations/business-zone";
 import { SUPERSEDED_INTENT } from "../payments/intent-state";
+import { retractPaidAheadInTx } from "../subscriptions/renew-paid";
 import { contactBillToGst } from "./contact-gstin";
 import { bpsToRate, rateToBps } from "./gst";
 import { businessPriceMode } from "./gst-price";
@@ -796,6 +797,7 @@ export async function issueCreditNote(
                 payLinkCreatedAt: null,
             },
         });
+        await retractPaidAheadInTx(tx, original.id);
     }
     return note;
 }
@@ -916,6 +918,78 @@ async function creditBookingInvoice(
         amountCents: refund.amountCents,
         paymentRefundId: refund.id,
         note: refund.reason ?? "Refund",
+    });
+}
+
+/**
+ * A membership's next period, paid online and handed back in full before it
+ * began, refunded here or in the provider's own dashboard: its invoice is
+ * credited in full, so the period isn't given for nothing (owner, 27 Dec
+ * 2026). Several refunds count together, and make one note.
+ *
+ * Only money the invoice counts as its own: a second payment refunded was
+ * never on its ledger, and one intent that also took money owed back can't
+ * tell which was returned, so both are left to the desk. So is a period
+ * already begun.
+ */
+export async function creditRefundedPeriodInTx(
+    tx: Tx,
+    refundId: string,
+    invoiceId: string,
+    now: Date = new Date(),
+): Promise<void> {
+    await tx.$queryRaw`SELECT id FROM "Invoice" WHERE id = ${invoiceId} FOR UPDATE`;
+    const invoice = await tx.invoice.findFirst({
+        where: {
+            id: invoiceId,
+            kind: "INVOICE",
+            source: "SUBSCRIPTION",
+            status: "PAID",
+            periodStart: { gt: now },
+        },
+        select: { total: true },
+    });
+    if (!invoice) return;
+    const totalCents = toCents(invoice.total.toString());
+    const payments = await tx.invoicePayment.findMany({
+        where: {
+            invoiceId,
+            removedAt: null,
+            paymentIntent: {
+                attempts: { none: { status: "CAPTURED_NEEDS_REFUND" } },
+            },
+        },
+        select: {
+            amountCents: true,
+            paymentIntent: {
+                select: {
+                    refunds: {
+                        where: { status: "SUCCEEDED" },
+                        select: { amountCents: true },
+                    },
+                },
+            },
+        },
+    });
+    const back = payments.reduce(
+        (sum, p) =>
+            sum +
+            Math.min(
+                p.amountCents,
+                (p.paymentIntent?.refunds ?? []).reduce(
+                    (s, r) => s + r.amountCents,
+                    0,
+                ),
+            ),
+        0,
+    );
+    if (totalCents <= 0 || back < totalCents) return;
+    await issueCreditNote(tx, {
+        invoiceId,
+        amountCents: totalCents,
+        paymentRefundId: refundId,
+        note: "Refund",
+        at: now,
     });
 }
 

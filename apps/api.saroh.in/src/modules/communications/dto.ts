@@ -1,6 +1,7 @@
 import { Transform } from "class-transformer";
 import {
     IsBoolean,
+    IsEmail,
     IsIn,
     IsInt,
     IsObject,
@@ -10,8 +11,11 @@ import {
     MaxLength,
     Min,
     MinLength,
+    ValidateIf,
 } from "class-validator";
 
+import { MAX_SENDER_NAME } from "../site-accounts/sender-name";
+import { MAX_REPLY_TO } from "./email-sender";
 import { NOTICE_KINDS } from "./notice-settings";
 import {
     OVERDUE_FIRST_DAY_MAX,
@@ -62,6 +66,15 @@ export class ConnectCommsProviderDto {
      */
     @IsObject()
     credentials!: Record<string, string>;
+}
+
+/** The Resend webhook's signing secret (`email-events.ts`); null removes it. */
+export class EmailWebhookSecretDto {
+    @ValidateIf((_o, v) => v !== null)
+    @Transform(trim)
+    @IsString()
+    @MaxLength(200)
+    webhookSecret!: string | null;
 }
 
 /**
@@ -194,4 +207,27 @@ export class SetOverdueTimingDto {
     @Min(1, { message: "Choose when reminders stop" })
     @Max(24, { message: "Choose when reminders stop" })
     untilHour!: number;
+}
+
+/**
+ * Who customer emails say they are from (ADR-012, DEC-303). Each field is
+ * optional: absent leaves it, null or "" puts it back to the default (the
+ * business's name; its contact email). The name is cleaned for a header by
+ * the service; the reply-to must be an email.
+ */
+export class SetEmailSenderDto {
+    @IsOptional()
+    @Transform(trim)
+    @IsString()
+    @MaxLength(MAX_SENDER_NAME, {
+        message: `The name is at most ${MAX_SENDER_NAME} characters`,
+    })
+    fromName?: string | null;
+
+    @IsOptional()
+    @Transform(trim)
+    @ValidateIf((_, v) => v !== "")
+    @IsEmail({}, { message: "Enter an email address for replies" })
+    @MaxLength(MAX_REPLY_TO)
+    replyTo?: string | null;
 }

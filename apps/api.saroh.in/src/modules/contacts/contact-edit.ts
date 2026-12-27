@@ -1,6 +1,8 @@
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import type { Contact, Prisma } from "@saroh/database";
 
+import { samePhone } from "../customer-workspace/duplicates";
+
 import type { AddressPatch, ContactAddress } from "./contact-address";
 import {
     ADDRESS_FIELDS,
@@ -16,7 +18,8 @@ import type { UpdateContactDto } from "./dto";
  * anything is written. Pure: the service looks up an email's other holder
  * and writes.
  *
- * - Name, phone and company are applied as sent.
+ * - Name, phone and company are applied as sent. A changed phone is
+ *   trusted (`Contact.phoneTrusted`, DEC-319): the team typed it.
  * - A changed email clears the verified stamp (DEC-049: staff typing an
  *   address proves nothing). It changes the contact only; a site account
  *   keeps the email it signs in with (ADR-011).
@@ -50,7 +53,14 @@ export function planContactEdit(
         const value = dto[field];
         if (value === undefined) continue;
         data[field] = value;
-        if ((current[field] ?? "") !== value) changed.push(field);
+        if ((current[field] ?? "") !== value) {
+            changed.push(field);
+            // A phone the team changes is trusted to link a sign-in that
+            // proves it (DEC-319); one left as it was keeps what it had.
+            if (field === "phone" && !samePhone(current.phone, value)) {
+                data.phoneTrusted = Boolean(value);
+            }
+        }
     }
 
     let email: string | null = null;

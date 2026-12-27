@@ -19,6 +19,7 @@ import { ownStarts } from "../bookings/own-bookings";
 import type { PublicBookingResult } from "../bookings/public-bookings.controller";
 import { publicBookingResult } from "../bookings/public-bookings.controller";
 import { PublicBookingsService } from "../bookings/public-bookings.service";
+import { recordWhatsappOptIn } from "../messages/opt-in-consent";
 import { siteTakingBookings } from "../orders/checkout-paused";
 import type { PayInstructionsView } from "../organizations/business-pay-instructions";
 import { businessPayInstructionsOf } from "../organizations/business-pay-instructions";
@@ -132,6 +133,9 @@ export class AccountBookingsController {
                 siteId: customer.siteId,
             },
         );
+        if (dto.whatsappOptIn) {
+            await recordWhatsappOptIn(customer, "site:booking");
+        }
         const result = {
             ...publicBookingResult(booking, payToken),
             // Never a reason to lose the answer: the booking is made. A

@@ -5,7 +5,7 @@ import type {
     SignInLayout,
     SiteAccountStyle,
 } from "@saroh/block-contract";
-import { ACCOUNT_LAYOUTS } from "@saroh/block-contract";
+import { ACCOUNT_LAYOUTS, lookFrame } from "@saroh/block-contract";
 import { AccountFixturePreview } from "@saroh/site-blocks";
 
 import type { SiteStyle } from "@/lib/sites/style";
@@ -65,7 +65,9 @@ export function AccountLookPicker({
             id,
             label: ACCOUNT_LAYOUT_NAMES[id],
             recommended: id === "overview",
-            picture: <AccountFixturePreview layout={id} look={look} />,
+            picture: (
+                <AccountFixturePreview layout={id} look={lookFrame(look)} />
+            ),
         })),
     ];
     const signIns: BrandChoice<SignInLayout>[] = [
@@ -76,7 +78,7 @@ export function AccountLookPicker({
                 <AccountFixturePreview
                     layout={shell}
                     signIn="plain"
-                    look={look}
+                    look={lookFrame(look)}
                 />
             ),
         },
@@ -87,7 +89,7 @@ export function AccountLookPicker({
                 <AccountFixturePreview
                     layout={shell}
                     signIn="beside"
-                    look={look}
+                    look={lookFrame(look)}
                 />
             ),
         },

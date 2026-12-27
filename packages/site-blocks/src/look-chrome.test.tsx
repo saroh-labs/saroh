@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetLiveReads } from "./live/use-live-read";
 import { dockTabs, withVisitUs } from "./look-chrome";
+import { LookNavRow } from "./look-header-parts";
 import { todayLine } from "./look-menu";
 import { SiteFooter, SiteHeader } from "./site-chrome";
 import type { SiteContact } from "./site-footer-contact";
@@ -868,5 +869,17 @@ describe("Quiet's phone header with a long name", () => {
         );
         expect(name?.className).toContain("min-w-0");
         expect(name?.querySelector("span")?.className).toContain("truncate");
+    });
+});
+
+describe("the menu row under a chosen header layout", () => {
+    it("Live's page you are on keeps its own text colour beside the bigger type", () => {
+        go("/");
+        render(<LookNavRow items={MENU} look="live" big />);
+        const home = screen.getByRole("link", { name: "Home" });
+        expect(home).toHaveAttribute("aria-current", "page");
+        const classes = home.className.split(/\s+/);
+        expect(classes).toContain("aria-[current=page]:text-site-bg");
+        expect(classes).toContain("!text-[16px]");
     });
 });

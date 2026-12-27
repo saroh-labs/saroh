@@ -35,7 +35,11 @@ export type HomeInlineKind =
     | "REFUND"
     // Needs you's groups only (DEC-171): a booking awaiting payment.
     | "SEND_PAY_LINK"
-    | "TURN_DOWN";
+    | "TURN_DOWN"
+    // DEC-307: a booking request's Confirm, and an enquiry's Send prices
+    // (a draft reply from `GET home/price-reply`, never sent by the API).
+    | "CONFIRM"
+    | "SEND_PRICES";
 
 /**
  * How a Retry is made (F4, D13): `PAY_LINK`, a fresh pay link; `MANDATE`,

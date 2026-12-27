@@ -1026,49 +1026,6 @@ describe("every link a card can carry", () => {
             [["Orders to pack or hand over", "2", "1"]],
         ],
         [
-            "get_booking",
-            { booking },
-            undefined,
-            "/bookings/b",
-            [["Tue 17 Nov, 10:00 am", "Haircut", "Asha", "Confirmed"]],
-        ],
-        [
-            "get_order",
-            {
-                order: {
-                    order_id: "o",
-                    number: "ORD-1",
-                    status: "open",
-                    stage: "ready_for_pickup",
-                    payment_status: "paid",
-                    total: "₹180",
-                    customer_id: null,
-                    created_at: "2026-11-13T10:00:00Z",
-                    items: [],
-                    notes: null,
-                },
-            },
-            undefined,
-            "/commerce/orders/o",
-            [["ORD-1", "13 Nov", "Ready for pickup", "Paid", "₹180"]],
-        ],
-        [
-            "get_customer",
-            {
-                customer: {
-                    customer_id: "c",
-                    name: who("Asha"),
-                    email: null,
-                    phone: null,
-                    company: null,
-                    address: null,
-                },
-            },
-            undefined,
-            "/contacts/c",
-            [["Asha"]],
-        ],
-        [
             "get_hours",
             {
                 service_id: "s",
@@ -1192,6 +1149,76 @@ describe("every link a card can carry", () => {
                 expect([h, ok(h)]).toEqual([h, true]);
         },
     );
+
+    it.each([
+        [
+            "get_booking",
+            { booking },
+            undefined,
+            "/bookings/b",
+            [["Tue 17 Nov, 10:00 am", "Haircut", "Asha", "Confirmed"]],
+        ],
+        [
+            "get_order",
+            {
+                order: {
+                    order_id: "o",
+                    number: "ORD-1",
+                    status: "open",
+                    stage: "ready_for_pickup",
+                    payment_status: "paid",
+                    total: "₹180",
+                    customer_id: null,
+                    created_at: "2026-11-13T10:00:00Z",
+                    items: [],
+                    notes: null,
+                },
+            },
+            undefined,
+            "/commerce/orders/o",
+            [["ORD-1", "13 Nov", "Ready for pickup", "Paid", "₹180"]],
+        ],
+        [
+            "get_customer",
+            {
+                customer: {
+                    customer_id: "c",
+                    name: who("Asha"),
+                    email: null,
+                    phone: null,
+                    company: null,
+                    address: null,
+                },
+            },
+            undefined,
+            "/contacts/c",
+            [["Asha"]],
+        ],
+    ] as const)(
+        "%s draws one record: its name, state and facts, and its screen (DEC-308)",
+        (tool, data, input, href) => {
+            const card = answerCard(tool, data, new Map(), MEDIA, input);
+            expect(askAiInfoCard.safeParse(card).success).toBe(true);
+            if (card?.kind !== "record") throw new Error("a record card");
+            expect(card.data.link?.href).toBe(href);
+            expect(ok(card.data.link?.href)).toBe(true);
+        },
+    );
+
+    it("a booking's record says who, the service, the state in words and when", () => {
+        const card = answerCard("get_booking", { booking }, new Map(), MEDIA);
+        expect(card).toEqual({
+            kind: "record",
+            data: {
+                title: "Asha",
+                subtitle: "Haircut",
+                person: "Asha",
+                status: { label: "Confirmed", tone: "success" },
+                fields: [{ label: "When", value: "Tue 17 Nov, 10:00 am" }],
+                link: { label: "Open booking", href: "/bookings/b" },
+            },
+        });
+    });
 
     it("list tools with dates, and the presets for today and this month", () => {
         expect(

@@ -76,6 +76,13 @@ describe("the page to come back to", () => {
         expect(
             startBody({ ...base, returnPath: "//evil.example" }),
         ).not.toHaveProperty("returnPath");
+        // "Send me updates on WhatsApp" (DEC-306): a tick only, never a string.
+        expect(startBody({ ...base, whatsappOptIn: true })?.whatsappOptIn).toBe(
+            true,
+        );
+        expect(
+            startBody({ ...base, whatsappOptIn: "true" }),
+        ).not.toHaveProperty("whatsappOptIn");
     });
 });
 

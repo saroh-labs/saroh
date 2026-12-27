@@ -39,6 +39,7 @@ import {
     nameLead,
     NameStep,
     needsName,
+    tellFound,
 } from "./name-step";
 import {
     clearSignInDraft,
@@ -337,6 +338,8 @@ export function SignInSheet({
             if (keeps && needsName(result.customer, api)) {
                 askNameOf(result.customer);
             }
+            // The business already had them (DEC-319): the frame says so.
+            if (result.found) tellFound(result.found);
             onSignedIn(result.customer);
             onClose();
             return;

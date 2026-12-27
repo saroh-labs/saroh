@@ -277,6 +277,82 @@ export const FONT_PAIRS = [
             },
         ),
     },
+    /*
+     * The five gym looks' pairs (DEC-317), one per look and keyed by its
+     * id, each set over Inter Tight as its board is (Club over Inter: its
+     * board's Geist is Saroh's own face).
+     * They reuse loaded faces where a board's family is already here:
+     * Ring and Pulse set Live's Bricolage (its width axis, 75 to 100%),
+     * Three are their own: Ironworks' Archivo with its width axis (its
+     * board narrows it to 62%), Club's Instrument Serif, upright, and
+     * Flow's Fraunces with its optical size and italic.
+     */
+    {
+        key: "ironworks",
+        name: "Archivo Condensed and Inter Tight",
+        look: true,
+        heading: lookFace(
+            "ironworks:heading",
+            "Archivo",
+            SYSTEM_FONT_STACK,
+            [],
+            { axes: ["wdth"] },
+        ),
+        body: face("Inter Tight", SYSTEM_FONT_STACK),
+    },
+    {
+        key: "ring",
+        name: "Bricolage Grotesque Condensed and Inter Tight",
+        look: true,
+        heading: lookFace(
+            "live:heading",
+            "Bricolage Grotesque",
+            SYSTEM_FONT_STACK,
+            [],
+            { subsets: WITH_RUPEE, axes: ["wdth"] },
+        ),
+        body: face("Inter Tight", SYSTEM_FONT_STACK),
+    },
+    {
+        key: "flow",
+        name: "Fraunces Light and Inter Tight",
+        look: true,
+        // Its own copy, with the optical size and a true italic its board
+        // sets its headings in (the Classic pairs' file has neither).
+        heading: lookFace("flow:heading", "Fraunces", SERIF_FALLBACK, [], {
+            styles: WITH_ITALIC,
+            axes: ["opsz"],
+        }),
+        body: face("Inter Tight", SYSTEM_FONT_STACK),
+    },
+    {
+        key: "pulse",
+        name: "Bricolage Grotesque Bold and Inter Tight",
+        look: true,
+        // Its own copy, with the optical size its board sets every size
+        // of the display face in (Live's file has width and weight only).
+        heading: lookFace(
+            "pulse:heading",
+            "Bricolage Grotesque",
+            SYSTEM_FONT_STACK,
+            [],
+            { subsets: WITH_RUPEE, axes: ["opsz", "wdth"] },
+        ),
+        body: face("Inter Tight", SYSTEM_FONT_STACK),
+    },
+    {
+        key: "club",
+        name: "Instrument Serif and Inter",
+        look: true,
+        heading: lookFace(
+            "club:heading",
+            "Instrument Serif",
+            SERIF_FALLBACK,
+            [400],
+        ),
+        // The board sets Geist, Saroh's own face; never on a merchant's site.
+        body: face("Inter", SYSTEM_FONT_STACK),
+    },
 ] as const satisfies readonly SiteFontPair[];
 
 export type FontPairKey = (typeof FONT_PAIRS)[number]["key"];

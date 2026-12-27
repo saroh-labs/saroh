@@ -14,6 +14,7 @@ import {
     IMAGES_ONLY_QUESTION,
     imagesTail,
     inLanguage,
+    leftOutWords,
     sharedInstructions,
     statusWordsFor,
     withLanguageTail,
@@ -113,10 +114,18 @@ interface TurnCard {
 /** The most read cards one answer shows; a tool called again replaces its own. */
 const ANSWER_CARDS = 3;
 
+/** Drafts one round adds after its first, for one plan card. */
+const MORE_DRAFTS = 7;
+
 interface TurnState {
     text: string;
     /** A draft's card: the turn ended on it. */
     card?: TurnCard;
+    /**
+     * The round's other drafts (DEC-308 plan card): several changes asked
+     * in one message are drafted in the same round, each confirmed on its own.
+     */
+    drafts: TurnCard[];
     /** Reads' cards by tool, shown under the answer once it is done. */
     cards: Map<string, TurnCard>;
     /** The tools called, in order: what the next steps follow (AF 3). */
@@ -256,6 +265,7 @@ export class TurnRunner {
         const state: TurnState = {
             text: "",
             cards: new Map(),
+            drafts: [],
             tools: [],
             tokens: NO_TOKENS,
             rounds: 0,
@@ -549,8 +559,17 @@ export class TurnRunner {
             }
 
             const results: AiToolResult[] = [];
+            // Changes this round asked for that have no card of their own.
+            let leftOut = 0;
             for (const call of calls) {
                 if (aborted()) return stopped(state);
+                const drafting = p.agent.draftTools.includes(call.name);
+                // After a draft the turn ends: a read would only be thrown away.
+                if (state.card && !drafting) continue;
+                if (state.card && state.drafts.length >= MORE_DRAFTS) {
+                    leftOut++;
+                    continue;
+                }
                 state.tools.push(call.name);
                 yield {
                     type: "status",
@@ -566,7 +585,12 @@ export class TurnRunner {
                     conversationId: p.conversation.id,
                     turnId: input.turnId,
                 });
-                if (run.card && p.agent.draftTools.includes(call.name)) {
+                if (run.card && drafting) {
+                    if (state.card) {
+                        state.drafts.push(run.card);
+                        yield { type: "card", ...run.card };
+                        continue;
+                    }
                     state.card = run.card;
                     // Every draft says one line, saved with the message: fixed words when the model wrote none.
                     if (!state.text.trim()) {
@@ -580,8 +604,9 @@ export class TurnRunner {
                     }
                     yield { type: "card", ...run.card };
                     end(state, "DRAFT");
-                    return;
+                    continue;
                 }
+                if (drafting) leftOut++;
                 if (run.card) {
                     state.cards.delete(call.name);
                     state.cards.set(call.name, run.card);
@@ -595,6 +620,16 @@ export class TurnRunner {
                     ),
                     ...(run.isError ? { isError: true } : {}),
                 });
+            }
+            // The round drafted something: the turn ends on its card(s).
+            if (state.card) {
+                // Said, so the person never confirms it as all they asked for.
+                if (leftOut) {
+                    const line = `\n\n${inLanguage(leftOutWords(leftOut), p.language, input.question)}`;
+                    state.text += line;
+                    yield { type: "text-delta", text: line };
+                }
+                return;
             }
             messages = [
                 ...messages,
@@ -627,9 +662,12 @@ export class TurnRunner {
             await this.store.finish(input.ctx, p.conversation, input.turnId, {
                 text: state.text,
                 ...(state.card ? { card: state.card } : {}),
-                ...(answerCards(state).length
-                    ? { cards: answerCards(state) }
-                    : {}),
+                // A draft's turn shows no reads' cards: its further drafts go there.
+                ...(state.drafts.length
+                    ? { cards: state.drafts }
+                    : answerCards(state).length
+                      ? { cards: answerCards(state) }
+                      : {}),
                 ...(state.next?.length ? { next: state.next } : {}),
                 outcome,
                 counted,

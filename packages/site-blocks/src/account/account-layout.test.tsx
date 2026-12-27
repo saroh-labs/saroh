@@ -161,9 +161,9 @@ describe("each account layout", () => {
                 row?.querySelector("[aria-current=page]")?.textContent,
             ).toContain("Home");
             // The one heading greets her.
-            expect(
-                screen.getByRole("heading", { level: 1 }).textContent,
-            ).toBe("Good morning, Asha.");
+            expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+                "Good morning, Asha.",
+            );
         });
     }
 
@@ -341,7 +341,9 @@ describe("the sign-in layouts", () => {
         expect(html).toMatchSnapshot();
         render(beside("https://img.example.com/front.jpg"));
         expect(
-            screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent),
+            screen
+                .getAllByRole("heading", { level: 1 })
+                .map((h) => h.textContent),
         ).toEqual(["Sign in to Northwind Studio"]);
         expect(document.querySelector("[data-sign-in-photo]")).toHaveAttribute(
             "alt",
@@ -364,7 +366,11 @@ describe("the sign-in layouts", () => {
     it("audit 5: signing in goes back to where it started, through the one return path", async () => {
         window.sessionStorage.setItem(
             "saroh.sign-in-opener",
-            JSON.stringify({ from: "/shop?bag=1", title: "Shop", to: "/account" }),
+            JSON.stringify({
+                from: "/shop?bag=1",
+                title: "Shop",
+                to: "/account",
+            }),
         );
         render(beside(null));
         expect(

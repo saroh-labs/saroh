@@ -202,7 +202,7 @@ describe("membership emails (real database)", () => {
         const email = (await emails(b))[1];
         expect(email.template).toBe("MEMBERSHIP_PAUSED");
         expect(email.body).toContain(
-            `No charges until ${until}; your classes are on hold.`,
+            `Your membership is paused until ${until}. You won&#39;t be charged, and your classes are on hold until then.`,
         );
     });
 
@@ -318,7 +318,7 @@ describe("membership emails (real database)", () => {
         await tell([kept]);
         const email = (await emails(b))[2];
         expect(email.template).toBe("MEMBERSHIP_KEPT");
-        expect(email.body).toContain("carries on");
+        expect(email.body).toContain("won&#39;t end after all");
     });
 
     it("a cancel taken back with Keep before it went sends nothing", async () => {
@@ -336,7 +336,7 @@ describe("membership emails (real database)", () => {
         await service.cancel(b.owner, sub.id, { when: "now" });
         await tell(await waiting(b));
         expect((await emails(b))[1].body).toContain(
-            "Your Monthly membership is cancelled and has ended today. Nothing more will be charged.",
+            "Your membership was cancelled today, and nothing more will be charged.",
         );
     });
 

@@ -748,6 +748,8 @@ export function planSubscriptions(
             currency: CURRENCY,
             interval: p.interval,
             classesPerMonth: p.classesPerMonth ?? null,
+            // A plan with classes a month is a class membership (DEC-315).
+            classAccess: p.classesPerMonth != null ? "ALL" : null,
             status: "ACTIVE",
             createdAt: since,
             updatedAt: p.earlier

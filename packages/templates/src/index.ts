@@ -115,17 +115,26 @@ export type {
 // the API validates a saved look and picks a new site's from its template
 // with the mapping the editor's "Suggested for" reads.
 export {
+    GYM_LOOK_IDS,
     LOOKS,
     LOOK_IDS,
     LOOK_NOT_OFFERED,
+    SITE_LOOK_IDS,
     defaultLookForTemplate,
     deriveSafeColours,
+    isGymLook,
     isLookId,
     isLookOffered,
+    lookFrame,
     parseLook,
     siteStyleSafeColours,
 } from "@saroh/block-contract";
-export type { LookId, SafeColours, SiteLook } from "@saroh/block-contract";
+export type {
+    LookId,
+    SafeColours,
+    SiteLook,
+    SiteLookId,
+} from "@saroh/block-contract";
 
 // Registry
 export {
@@ -237,6 +246,18 @@ export {
     gymTemplate,
     gymTemplateV1,
 } from "./templates/gym";
+// The five gym looks' templates (DEC-317).
+export { GYM_LOOK_PHOTOS } from "./templates/gym-look-photos";
+export type { GymLookPhoto, GymLookPhotos } from "./templates/gym-look-photos";
+export {
+    GYM_LOOK_GALLERY_SAMPLES,
+    GYM_LOOK_TEMPLATES,
+    clubTemplate,
+    flowTemplate,
+    ironworksTemplate,
+    pulseTemplate,
+    ringTemplate,
+} from "./templates/gym-looks";
 // The Bakery industry template (industry templates plan, U4).
 export {
     BAKERY_GALLERY_SAMPLE,

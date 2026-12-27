@@ -183,11 +183,9 @@ export const MODULES: readonly ModuleDescriptor[] = [
         requiredAction: "pack:read",
         dependencies: ["APPOINTMENTS"],
         projectSelectable: true,
+        // Offered again (DEC-320, which ends DEC-099's hiding): shown where
+        // its rollout flag is on and the business's plan includes it.
         rolloutFlag: FlagKey.MODULE_CLASS_PACKS,
-        // Not offered on any plan for now (DEC-099): hidden as Automations
-        // is (DEC-068). A business that had it on keeps its setting and its
-        // packs.
-        hidden: true,
         readinessAdapter: "CLASS_PACKS",
         deactivationPolicy: "CLASS_PACKS",
     },
@@ -257,6 +255,38 @@ export const MODULES: readonly ModuleDescriptor[] = [
         rolloutFlag: FlagKey.MODULE_INSIGHTS,
         readinessAdapter: "INSIGHTS",
         deactivationPolicy: "INSIGHTS",
+    },
+    {
+        // DEC-303: the words and look of the emails a business's customers
+        // get. Reading needs `message:read`; each write asks `comms:manage`.
+        key: "EMAILS",
+        label: "Emails",
+        description:
+            "Change the words and look of the emails your customers get. Adds Emails to the menu.",
+        rootRoutes: ["/emails"],
+        requiredAction: "message:read",
+        dependencies: [],
+        projectSelectable: true,
+        rolloutFlag: FlagKey.MODULE_EMAILS,
+        readinessAdapter: "EMAILS",
+        deactivationPolicy: "EMAILS",
+    },
+    {
+        // DEC-306: the business's own WhatsApp (and later its other
+        // channels) in one shared inbox. Reading needs `message:read`;
+        // replying `message:write`; connecting, templates, broadcasts and
+        // settings `comms:manage`.
+        key: "MESSAGES",
+        label: "Messages",
+        description:
+            "Talk to your customers on WhatsApp from one shared inbox. Adds Messages to the menu.",
+        rootRoutes: ["/messages"],
+        requiredAction: "message:read",
+        dependencies: [],
+        projectSelectable: true,
+        rolloutFlag: FlagKey.MODULE_MESSAGES,
+        readinessAdapter: "MESSAGES",
+        deactivationPolicy: "MESSAGES",
     },
 ];
 

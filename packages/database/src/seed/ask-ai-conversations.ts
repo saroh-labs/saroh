@@ -304,6 +304,18 @@ export async function writeAskConversations(
                         restore: { starts_at: b.startAt.toISOString() },
                     },
                     card,
+                    // What a confirm stores: Undo shows only when it says so.
+                    ...(m.status === "confirmed"
+                        ? {
+                              result: {
+                                  outcome: "done",
+                                  card,
+                                  words: "Done.",
+                                  canUndo: true,
+                                  open: null,
+                              },
+                          }
+                        : {}),
                 }),
             );
             await prisma.askAiDraft.create({

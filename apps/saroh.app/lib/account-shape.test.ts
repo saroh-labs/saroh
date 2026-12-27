@@ -408,3 +408,32 @@ describe("the message thread (A13)", () => {
         );
     });
 });
+
+describe("homeResult: visits (DEC-316)", () => {
+    const base = {
+        nextBooking: null,
+        classes: { ok: true, value: null },
+        orders: null,
+        plan: { ok: true, value: null },
+    };
+
+    it("reads visits, keeps a hidden block null, and a bad shape failed", () => {
+        const visits = {
+            last30: 2,
+            visits: ["2026-12-20T01:00:00.000Z"],
+            timezone: "Asia/Kolkata",
+        };
+        expect(
+            homeResult({ ...base, visits: { ok: true, value: visits } })
+                ?.visits,
+        ).toEqual({ ok: true, value: visits });
+        expect(homeResult({ ...base, visits: null })?.visits).toBeNull();
+        expect(homeResult(base)).not.toHaveProperty("visits");
+        expect(
+            homeResult({
+                ...base,
+                visits: { ok: true, value: { ...visits, visits: ["no"] } },
+            })?.visits,
+        ).toEqual({ ok: false });
+    });
+});

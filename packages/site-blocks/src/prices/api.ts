@@ -39,7 +39,8 @@ export interface PlanJoinStarted {
 
 /** How a started join stands. */
 export interface PlanJoinAttempt {
-    state: "paying" | "joined" | "closed";
+    /** `owed-back`: paid, but not joined; the business owes it back. */
+    state: "paying" | "joined" | "closed" | "owed-back";
     plan: { name: string };
     /** Once joined: the new plan's ref, to authorise autopay on (D12). */
     subscriptionRef?: string | null;

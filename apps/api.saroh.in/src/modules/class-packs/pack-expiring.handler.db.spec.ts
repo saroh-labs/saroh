@@ -98,10 +98,10 @@ describe("a pack expiring in 7 days", () => {
         expect(emails).toHaveLength(1);
         const on = dayWords(expiresAt, "Asia/Kolkata", { year: true });
         expect(emails[0]!.body).toContain(
-            `Your 7 classes in your ${pack.name} expire on ${on}.`,
+            `Your ${pack.name} expires on ${on}. You have 7 classes left, so book before then.`,
         );
         expect(emails[0]!.subject).toBe(
-            `Your classes at Rye Studio expire on ${on}`,
+            `Your ${pack.name} at Rye Studio expires on ${on}`,
         );
     });
 

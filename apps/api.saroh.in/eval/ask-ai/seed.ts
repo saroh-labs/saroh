@@ -742,6 +742,8 @@ export async function seedBusiness(
                 price: m.price,
                 currency: "INR",
                 interval: "MONTH",
+                // A studio's monthly unlimited: every class (DEC-315).
+                classAccess: "ALL",
                 status: "ACTIVE",
                 createdAt: since,
             },

@@ -8,6 +8,42 @@
 
 import type { GstOnPrice } from "./gst-price";
 
+/** A class's level as the reads serve it (DEC-318); null: not said. */
+export type ClassLevel =
+    "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "ALL_LEVELS";
+
+const LEVEL_WORDS: Record<ClassLevel, string> = {
+    BEGINNER: "Beginner",
+    INTERMEDIATE: "Intermediate",
+    ADVANCED: "Advanced",
+    ALL_LEVELS: "All levels",
+};
+
+/** "Beginner", "All levels"; null for none or a level this build doesn't know. */
+export function levelWords(level: unknown): string | null {
+    return typeof level === "string" && level in LEVEL_WORDS
+        ? LEVEL_WORDS[level as ClassLevel]
+        : null;
+}
+
+/**
+ * The disciplines a list of classes names, in first-seen order, for the
+ * timetable's filter chips (DEC-318). Compared without case; shown as first
+ * typed.
+ */
+export function disciplinesOf(
+    rows: readonly { category?: string | null }[],
+): string[] {
+    const seen = new Map<string, string>();
+    for (const row of rows) {
+        const name = row.category?.trim();
+        if (name && !seen.has(name.toLowerCase())) {
+            seen.set(name.toLowerCase(), name);
+        }
+    }
+    return Array.from(seen.values());
+}
+
 /** One class session, as the public read returns it. */
 export interface TimetableSession {
     serviceId: string;
@@ -21,6 +57,15 @@ export interface TimetableSession {
     /** `HH:MM` in the business's zone. */
     time: string;
     staffName: string | null;
+    /**
+     * The coach's profile photo (DEC-318): a public address, null for none.
+     * Absent from an older API.
+     */
+    staffPhotoUrl?: string | null;
+    /** The class's level; words through `levelWords`. Absent from an older API. */
+    level?: ClassLevel | null;
+    /** The class's discipline, e.g. "Strength". Absent from an older API. */
+    category?: string | null;
     placesLeft: number;
     capacity: number;
     /**
@@ -127,7 +172,7 @@ export function placesWord(
 }
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-const LONG_DAYS = [
+export const LONG_DAYS = [
     "Sunday",
     "Monday",
     "Tuesday",
@@ -136,7 +181,7 @@ const LONG_DAYS = [
     "Friday",
     "Saturday",
 ] as const;
-const MONTHS = [
+export const MONTHS = [
     "Jan",
     "Feb",
     "Mar",
@@ -167,7 +212,10 @@ export function dayLabel(date: string, long = false): string {
  * the details step (U9): the class is chosen, so what is left is who is
  * booking and how they'll pay.
  */
-export function sessionHref(bookHref: string, s: TimetableSession): string {
+export function sessionHref(
+    bookHref: string,
+    s: Pick<TimetableSession, "serviceId" | "date" | "time">,
+): string {
     const q = new URLSearchParams({
         service: s.serviceId,
         date: s.date,
@@ -217,4 +265,9 @@ export function weekCounts(
         line,
         filling: sessions.filter((s) => fills(s, placesFrom)).length,
     };
+}
+
+/** What pays for a class, as the house says it on its row. */
+export function paidWithWords(kind: "MEMBERSHIP" | "PACK"): string {
+    return kind === "PACK" ? "1 pack class" : "In your membership";
 }

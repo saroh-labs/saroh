@@ -7,6 +7,14 @@ import { ArrowUpFromLine, Brush, Layers, Plus } from "lucide-react";
 
 import { count } from "@/lib/format/plural";
 
+/** The bar and its cells, shared with the email editor's (U12). */
+export const PHONE_BAR =
+    "relative z-10 grid h-16 shrink-0 grid-cols-4 border-t bg-background pb-[env(safe-area-inset-bottom)]";
+export const PHONE_BAR_CELL =
+    "relative flex min-w-0 flex-col items-center justify-center gap-[3px] text-xs font-medium text-muted-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:text-disabled-foreground";
+/** The current cell's words. */
+export const PHONE_BAR_CURRENT = "font-semibold text-foreground";
+
 /** The four cells of the phone editor's bar (`fix/WXNHome`). */
 export type PhoneBarKey = "sections" | "add" | "brand" | "publish";
 
@@ -45,11 +53,7 @@ export function PhoneBar({
     onSelect: (key: PhoneBarKey) => void;
 }) {
     return (
-        <nav
-            aria-label="Editor"
-            data-phone-bar=""
-            className="relative z-10 grid h-16 shrink-0 grid-cols-4 border-t bg-background pb-[env(safe-area-inset-bottom)]"
-        >
+        <nav aria-label="Editor" data-phone-bar="" className={PHONE_BAR}>
             {CELLS.map(({ key, label, icon: Icon }) => {
                 const publish = key === "publish";
                 return (
@@ -72,8 +76,8 @@ export function PhoneBar({
                         disabled={publish && (publishing || saving)}
                         onClick={() => onSelect(key)}
                         className={cn(
-                            "relative flex min-w-0 flex-col items-center justify-center gap-[3px] text-xs font-medium text-muted-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:text-disabled-foreground",
-                            open === key && "font-semibold text-foreground",
+                            PHONE_BAR_CELL,
+                            open === key && PHONE_BAR_CURRENT,
                         )}
                     >
                         <Icon aria-hidden className="size-[22px]" />

@@ -25,7 +25,7 @@ export const CAPTURED: Record<
     },
     "r-money": {
         src: "/shots/v2/r-money.webp",
-        alt: "Money to chase on the Home of Rye & Co. (demo bakery): overdue bills with Remind all, cheques waiting to clear and a failed renewal",
+        alt: "Money to chase on the Home of Rye & Co. (demo bakery): the overdue bills, each with how late it is, and cheques waiting to clear",
         width: 2560,
         height: 1600,
     },
@@ -247,7 +247,7 @@ export const CAPTURED: Record<
     },
     "k-money": {
         src: "/shots/v2/k-money.webp",
-        alt: "Unpaid bills on the Home of Kavi Dental (demo clinic): the overdue ones with Remind all",
+        alt: "Unpaid bills on the Home of Kavi Dental (demo clinic): the overdue ones, each with how late it is and a Call button",
         width: 2560,
         height: 1600,
     },
@@ -672,7 +672,7 @@ export const CAPTURED: Record<
         alt: "Order #ORD-004 at Northwind Supply (demo shop): a pick-up order at Ready, with the Mark collected button",
         width: 2048,
         height: 1120,
-        mark: { x: 0.834, y: 0.1777, w: 0.1465, h: 0.0893 },
+        mark: { x: 0.6404, y: 0.2598, w: 0.1465, h: 0.0893 },
     },
     "help-take-order-5": {
         src: "/shots/help/help-take-order-5.webp",
@@ -970,14 +970,14 @@ export const CAPTURED: Record<
         alt: "Ask AI at Gulmohar Salon & Bridal (demo salon): a booking moved to Saturday 11:00 am as a card, the old time struck through, with Move booking and Cancel",
         width: 1388,
         height: 1278,
-        mark: { x: 0.0476, y: 0.4825, w: 0.2046, h: 0.0782 },
+        mark: { x: 0.0533, y: 0.4971, w: 0.2046, h: 0.0782 },
     },
     "help-ask-ai-4": {
         src: "/shots/help/help-ask-ai-4.webp",
         alt: "Ask AI at Gulmohar Salon & Bridal (demo salon): a booking moved, Done with Open booking and Undo, and the ⋯ menu open on Reply language: Match my question, English, Hinglish, Hindi",
         width: 1388,
         height: 1478,
-        mark: { x: 0.2248, y: 0.3069, w: 0.1369, h: 0.0595 },
+        mark: { x: 0.2305, y: 0.3182, w: 0.1369, h: 0.0595 },
     },
     "ask-hero": {
         src: "/shots/v2/ask-hero.webp",

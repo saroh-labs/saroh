@@ -29,7 +29,13 @@ export type InlineRun = "held" | "undo" | "once";
 
 export function runOf(inline: HomeInline): InlineRun {
     if (inline.kind === "MARK_SENT") return "undo";
-    if (inline.kind === "TURN_DOWN" || inline.kind === "SEND_PAY_LINK")
+    // A request's Confirm tells the customer it's booked: held, as a
+    // message is (owner, 20 Dec), with Undo only in its ten seconds.
+    if (
+        inline.kind === "TURN_DOWN" ||
+        inline.kind === "SEND_PAY_LINK" ||
+        inline.kind === "CONFIRM"
+    )
         return "held";
     if (inline.kind === "RETRY" || !inline.sends) return "once";
     return "held";
@@ -87,6 +93,9 @@ export function undoneText(inline: HomeInline, told: boolean): string {
             return "Not turned down. The booking stands.";
         case "SEND_PAY_LINK":
             return "No new link was made. The one sent before still works.";
+        case "CONFIRM":
+            return "Not confirmed. The request still waits.";
+        case "SEND_PRICES":
         case "RETRY":
         case "REFUND":
             return "Undone.";
@@ -104,6 +113,8 @@ export function heldText(inline: HomeInline): string {
             return "Turning down in 10 seconds";
         case "SEND_PAY_LINK":
             return "Making the link in 10 seconds";
+        case "CONFIRM":
+            return "Confirming in 10 seconds";
         default:
             return inline.done;
     }
@@ -130,6 +141,10 @@ export function failedText(inline: HomeInline): string {
             return "The booking wasn't turned down.";
         case "SEND_PAY_LINK":
             return "No payment link was made.";
+        case "CONFIRM":
+            return "The booking wasn't confirmed.";
+        case "SEND_PRICES":
+            return "The prices couldn't be read.";
     }
 }
 
@@ -139,4 +154,30 @@ export function failedText(inline: HomeInline): string {
  */
 export function openTotal(total: number, doneHere: number): number {
     return Math.max(0, total - doneHere);
+}
+
+/**
+ * Done today's line for a row once its action has run (DEC-307):
+ * "Confirmed · Haircut". Kept short; the API stores it as said.
+ */
+export function doneLabel(text: string, title: string): string {
+    return `${text} · ${title}`.slice(0, 200);
+}
+
+/** The actions done today that can be taken back until midnight. */
+const UNDO_UNTIL_MIDNIGHT: ReadonlySet<string> = new Set(["OUTCOME", "MOVE"]);
+
+/**
+ * Whether a done-today item offers Undo (DEC-307, owner 20 Dec): Came /
+ * Didn't come and Move only. A sent message, and a Confirm the customer
+ * was told of, stay as they are.
+ */
+export function undoesUntilMidnight(item: { action: string }): boolean {
+    return UNDO_UNTIL_MIDNIGHT.has(item.action);
+}
+
+/** Send prices' draft into the reply box, after what was written already. */
+export function withPrices(draft: string, prices: string): string {
+    const before = draft.trim();
+    return before ? `${before}\n\n${prices}` : prices;
 }

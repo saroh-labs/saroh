@@ -1,5 +1,6 @@
 import {
     defaultLookForTemplate,
+    lookFrame,
     siteStyleVariables,
     toRendered,
 } from "@saroh/block-contract";
@@ -59,8 +60,10 @@ function draw(
 
 describe("complete@1 draws every page for every profile", () => {
     for (const profile of COMPLETE_PROFILES) {
-        const look = defaultLookForTemplate(
-            templateProfileKey(completeTemplate.id, profile.id),
+        const look = lookFrame(
+            defaultLookForTemplate(
+                templateProfileKey(completeTemplate.id, profile.id),
+            ),
         );
         const ctx = completeProfileContext(profile);
         const built = instantiateTemplate(completeTemplate, ctx);

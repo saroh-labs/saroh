@@ -7,8 +7,10 @@ import { isReservedContactEmail } from "../contacts/contact-email";
  * order's customer helper (B13) all import it, and none keeps its own
  * normaliser.
  *
- * Saroh only suggests; it never merges or links on its own. A pair is made on
- * an exact normalised email or phone, never on a name.
+ * Saroh never merges on its own, and pairs on an exact normalised email or
+ * phone, never on a name. Linking a store customer to a contact on these
+ * same rules is DEC-316's (`link-store-customer.ts`); what is left after it
+ * is suggested here.
  *
  * - **Email.** Lower-cased and trimmed. A reserved placeholder
  *   (`contacts/contact-email.ts`: a site account's separate contact, a
@@ -87,14 +89,25 @@ export function normaliseEmail(
  * foreign number never matches an Indian one of the same ten digits
  * (review 28 Oct). Null for no phone or fewer than seven digits.
  * `walk-in-customer.ts` `phoneOf` is the same in SQL.
+ *
+ * `bareIsIndian` false is for linking in a business outside India
+ * (`bareIsIndianIn`; security review, 23 Dec): no number is read as Indian
+ * there, so a code is always kept ("+919845012345") and a bare number stays
+ * bare, and the two never meet.
  */
 export function normalisePhone(
     phone: string | null | undefined,
+    bareIsIndian = true,
 ): string | null {
     if (!phone) return null;
     const plus = phone.trim().startsWith("+");
     let digits = phone.replace(/\D/g, "");
     const zeros = !plus && /^00[1-9]/.test(digits);
+    if (!bareIsIndian) {
+        const out =
+            plus || zeros ? `+${zeros ? digits.slice(2) : digits}` : digits;
+        return out.replace("+", "").length >= MIN_PHONE_DIGITS ? out : null;
+    }
     if (plus || zeros) {
         const coded = zeros ? digits.slice(2) : digits;
         if (!coded.startsWith("91")) {
@@ -107,6 +120,19 @@ export function normalisePhone(
         digits = digits.slice(1);
     }
     return digits.length >= MIN_PHONE_DIGITS ? digits : null;
+}
+
+/**
+ * Whether two phones are one number written two ways: a re-save that only
+ * adds a space or "+91" changes nothing, so it earns no trust (DEC-319).
+ */
+export function samePhone(
+    a: string | null | undefined,
+    b: string | null | undefined,
+): boolean {
+    if ((a ?? "") === (b ?? "")) return true;
+    const key = normalisePhone(a);
+    return key !== null && key === normalisePhone(b);
 }
 
 /** Every email a contact can be matched on: its own and its account's. */

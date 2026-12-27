@@ -3,8 +3,8 @@
 import Link from "next/link";
 
 import type { DockTab } from "./look-chrome";
-import { LOOK_EASE } from "./look-header-parts";
 import { LookIcon } from "./look-icons";
+import { LOOK_EASE } from "./look-ring";
 import { isCurrent } from "./site-header-menu";
 
 /**

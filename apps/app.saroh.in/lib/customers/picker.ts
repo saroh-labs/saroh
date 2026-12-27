@@ -240,5 +240,6 @@ export function pickOf(r: CustomerSearchResult): CustomerPick {
 /** What the picked person is called. */
 export function pickName(pick: CustomerPick): string {
     if (pick.kind === "contact") return resultLabel(pick);
+    if (pick.kind === "walk-in" && !pick.name.trim()) return "Walk-in";
     return pick.name.trim() || ("email" in pick ? pick.email : "") || "them";
 }

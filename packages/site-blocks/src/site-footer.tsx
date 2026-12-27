@@ -1,10 +1,12 @@
-import type { LookId, SiteChrome } from "@saroh/block-contract";
+import type { SiteChrome, SiteLookId } from "@saroh/block-contract";
+import { isGymLook } from "@saroh/block-contract";
 import type { ReactNode } from "react";
 
 import { CookieChoicesButton } from "./consent-banner";
 import type { SiteSession } from "./look-chrome";
 import { chromeAction, footerLookOf } from "./look-chrome";
 import { BoardFooter, LookFooter } from "./look-footer";
+import { LOOK_CHROME } from "./looks/chrome";
 import type { SiteContact } from "./site-footer-contact";
 import {
     FOOTER_LINK,
@@ -192,7 +194,7 @@ export function SiteFooter({
      * footer (`look-footer.tsx`) with every fact this one has. Absent is
      * Classic, unchanged.
      */
-    look?: LookId | null;
+    look?: SiteLookId | null;
     /**
      * The site's main action, as the header has it (`sitePrimaryAction`):
      * Book, Order or Contact us. Today's footer draws it (owner, 10 Dec)
@@ -291,10 +293,36 @@ export function SiteFooter({
               )
             : null;
     const drawn = footerLookOf(look, chrome);
+    // A gym look's own footer, as its board draws it (DEC-317).
+    const OwnFooter = isGymLook(look) ? LOOK_CHROME[look]?.Footer : undefined;
+    if (OwnFooter) {
+        return (
+            <OwnFooter
+                name={name}
+                line={oneLine}
+                block={ownBlock}
+                contact={contact}
+                session={session}
+                basePath={basePath}
+                navigation={(navigation ?? []).map((item) => ({
+                    label: item.label,
+                    href: underBasePath(basePath, item.href),
+                }))}
+                policies={shownPolicies}
+                action={shownAction}
+                words={chrome?.words}
+                now={now}
+                closing={credits}
+                cookieChoices={cookieChoices}
+                owner={owner}
+            />
+        );
+    }
     if (drawn) {
         return (
             <LookFooter
                 look={drawn}
+                dress={isGymLook(look) ? look : undefined}
                 layout={chrome?.footer}
                 navigation={navigation?.map((item) => ({
                     label: item.label,

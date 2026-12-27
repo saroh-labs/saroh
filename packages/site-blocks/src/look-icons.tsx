@@ -1,5 +1,7 @@
 import type { LookId } from "@saroh/block-contract";
 
+import { StrokeSvg } from "./lib/stroke-svg";
+
 /**
  * The chrome's line icons under a look (DEC-172, U5), as the fixed boards
  * draw them: Folio's square ends at 1.5, Quiet's round ends at 1.25, Live's
@@ -70,19 +72,14 @@ export function LookIcon({
     const stroke = look ? STROKE[look] : CLASSIC_STROKE;
     const d = name === "menu" && look === "quiet" ? QUIET_MENU : PATHS[name];
     return (
-        <svg
-            width={size}
-            height={size}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={stroke.width}
-            strokeLinecap={stroke.cap}
-            strokeLinejoin={stroke.cap === "square" ? "miter" : "round"}
-            aria-hidden="true"
+        <StrokeSvg
+            size={size}
+            width={stroke.width}
+            cap={stroke.cap}
+            join={stroke.cap === "square" ? "miter" : "round"}
             className="block shrink-0"
         >
             <path d={d} />
-        </svg>
+        </StrokeSvg>
     );
 }

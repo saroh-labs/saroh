@@ -28,6 +28,8 @@ export const HOLD_PAY = ["now", "deposit"] as const;
 export const BOOKING_STATES = [
     "held",
     "confirmed",
+    // Waiting for the business to confirm it (DEC-307).
+    "requested",
     "released",
     "cancelled",
 ] as const;

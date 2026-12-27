@@ -62,6 +62,7 @@ import { useServiceSave } from "@/lib/services/use-services";
 import type { ConfirmResult } from "@saroh/ui/confirm-dialog";
 import { ConfirmDialog } from "@saroh/ui/confirm-dialog";
 
+import { ApproveSwitch } from "./approve-switch";
 import { AtAGlance } from "./at-a-glance";
 import { DetailPanel } from "./detail-panel";
 import type { EditorProps } from "./editor-props";
@@ -329,6 +330,13 @@ export function EditService(props: EditorProps & { service: Service }) {
                         }
                         disabled={!canEdit || taking.busy === service.id}
                         pair
+                    />
+                    <ApproveSwitch
+                        serviceId={service.id}
+                        approves={service.approveEachBooking ?? false}
+                        disabled={!canEdit}
+                        orgId={write.orgId}
+                        onSaved={() => write.saved()}
                     />
                     <EditCards
                         cards={cards}

@@ -107,8 +107,19 @@ export type CodeRequestResult =
     | { ok: false; reason: "test-release" }
     | { ok: false; reason: "error" };
 
+/**
+ * This sign-in linked them to a customer the business already had
+ * (DEC-319): one on a membership, or one it only has details of.
+ */
+export type FoundAs = "membership" | "details";
+
+/** Narrowed, never cast: anything else is nothing found. */
+export function foundAsOf(value: unknown): FoundAs | undefined {
+    return value === "membership" || value === "details" ? value : undefined;
+}
+
 export type VerifyResult =
-    | { ok: true; customer: SignedInCustomer }
+    | { ok: true; customer: SignedInCustomer; found?: FoundAs }
     | { ok: false; reason: "invalid" | "expired" }
     /**
      * A WhatsApp code proved a phone no account holds: the customer adds an

@@ -521,7 +521,11 @@ export class EnquiryService {
         const update: Prisma.ContactUpdateInput = {};
         if (first !== undefined && !known?.firstName) update.firstName = first;
         if (last !== undefined && !known?.lastName) update.lastName = last;
-        if (c.phone !== undefined && !known?.phone) update.phone = c.phone;
+        if (c.phone !== undefined && !known?.phone) {
+            update.phone = c.phone;
+            // Typed into a public form: never linked on (DEC-319).
+            update.phoneTrusted = false;
+        }
         if (c.company !== undefined && !known?.company)
             update.company = c.company;
 

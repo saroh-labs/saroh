@@ -336,15 +336,24 @@ export class ModuleSetupService {
                 }
                 // The address chosen at setup, or a free one like it: the
                 // same start `/sites/new` has (`GET …/sites/new-defaults`).
-                const [address, kind] = await Promise.all([
+                const [address, kind, org] = await Promise.all([
                     siteDefaults(prisma, organizationId),
                     organizationKind(prisma, organizationId),
+                    prisma.organization.findUnique({
+                        where: { id: organizationId },
+                        select: { trade: true, startTemplate: true },
+                    }),
                 ]);
                 return {
                     ...base,
                     setup: { ...address },
                     existing: null,
-                    template: kindTemplate(kind),
+                    // A gym's starts from Ironworks (DEC-311).
+                    template: kindTemplate(
+                        kind,
+                        org?.trade,
+                        org?.startTemplate,
+                    ),
                     // The whole catalogue entry: the sheet draws the same
                     // picture cards and colourways as /sites/new (DEC-216).
                     // Complete only (DEC-295).

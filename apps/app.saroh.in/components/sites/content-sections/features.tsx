@@ -18,6 +18,8 @@ import { OptionSwitch } from "@/components/sites/section-fields/option-switch";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { RepeatedItems } from "@/components/sites/section-fields/repeated-items";
 
+import { TextPhotoFields } from "./text-photo";
+
 /**
  * The `features` section's editor fields (#255).
  *
@@ -150,6 +152,16 @@ export function FeaturesFields({
                     onChange={(action) =>
                         patch({ button: withCtaAction(c.button, action) })
                     }
+                />
+            ) : null}
+            {/* The Steps layout's photo; only the Flow look draws it (DEC-317). */}
+            {look === "steps" ? (
+                <TextPhotoFields
+                    sides={false}
+                    note="Beside the steps, under the Flow look."
+                    value={{ image: c.image }}
+                    brief={c.imageBrief}
+                    onChange={({ image }) => patch({ image })}
                 />
             ) : null}
             <Field optional label="Note under the points">

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { Emphasised } from "../lib/emphasis";
+
 /**
  * The Big button's `quiet` layout (U4, board FTT-Cta E, the distilled
  * take): no band, the words and the button between a rule in the text
@@ -23,7 +25,7 @@ export function CtaQuiet({
             <div className="border-site-border border-t-site-fg flex flex-col gap-5 border-y py-6 md:flex-row md:items-center md:justify-between md:gap-8 md:py-8">
                 <div className="min-w-0">
                     <h2 className="font-site-heading text-balance text-[calc(clamp(1.5rem,1.2vw_+_1.1rem,2rem)*var(--site-heading-scale))] font-semibold leading-[1.15] [overflow-wrap:anywhere]">
-                        {heading}
+                        <Emphasised text={heading} />
                     </h2>
                     {text ? (
                         <p className="text-site-muted mt-1.5 text-pretty text-[17px] leading-relaxed">

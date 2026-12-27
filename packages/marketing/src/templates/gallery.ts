@@ -9,6 +9,8 @@ import {
     completeProfileContext,
     findFontPair,
     instantiateTemplate,
+    isGymLook,
+    LOOKS,
     templatesForNewSites,
     withCompleteProfileSample,
 } from "@saroh/templates";
@@ -427,7 +429,11 @@ function toGallery(t: TemplateManifest, site: GallerySite): GalleryTemplate {
     const slug = t.slug ?? t.id;
     const kinds = galleryKinds(t);
     const firstKind = kinds.at(0);
-    const pair = findFontPair(t.styles?.[0]?.style.fontPair);
+    // A gym look's template is set in its look's pair (DEC-317).
+    const pair = findFontPair(
+        t.styles?.[0]?.style.fontPair ??
+            (isGymLook(t.id) ? LOOKS[t.id].fontPair : undefined),
+    );
     const profiles = galleryProfiles(t, slug);
     const pages = profiles?.[0]?.pages ?? previewPages(t);
     return {

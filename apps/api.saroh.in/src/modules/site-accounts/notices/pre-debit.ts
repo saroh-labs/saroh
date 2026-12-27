@@ -269,7 +269,7 @@ export const preDebitNotice = defineNotice<PreDebitNotice>({
         };
     },
     sentence: ({ debit: d }) =>
-        `${d.amount} will be taken from your bank account on ${d.day} for ${d.plan}: your membership's renewal, by the autopay you set up. If anything about it looks wrong, ask ${d.business} before then.`,
+        `On ${d.day}, your autopay will take ${d.amount} from your bank account to renew ${d.plan}. If anything looks wrong, ask ${d.business} before then.`,
     subject: ({ debit: d }) =>
         `${d.amount} will be taken from your bank account on ${d.day}`,
     names: ({ debit }) => ({

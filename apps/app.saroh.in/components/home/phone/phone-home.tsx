@@ -2,6 +2,7 @@ import { chequesWaiting } from "@/lib/home/cheques";
 import { sinceLinks } from "@/lib/home/last-day";
 import { nextLine } from "@/lib/home/needs";
 import { phoneFigures, phoneNext } from "@/lib/home/phone-home";
+import { rankedCounts } from "@/lib/home/ranked";
 import type { HomeModel } from "@/lib/home/service";
 import { nextBookingSentence } from "@/lib/home/tiles";
 import { showsGoing } from "@/lib/home/week";
@@ -9,9 +10,16 @@ import { showsGoing } from "@/lib/home/week";
 import type { MomentView } from "@/lib/moments/keys";
 
 import type { HomeSetup } from "@/components/home/dashboard/home-setup";
+import {
+    MoneyWeekCard,
+    OwedCard,
+    PaidCard,
+} from "@/components/home/dashboard/money-cards";
 import { NewsLine } from "@/components/home/dashboard/news-line";
 import { TodayToMark } from "@/components/home/dashboard/today";
 import { NeedsYou } from "@/components/home/needs-you/needs-you";
+import { RankedNeeds } from "@/components/home/needs-you/ranked-needs";
+import { useInlineActions } from "@/components/home/needs-you/use-inline-actions";
 import { DaySheet, SinceYesterday } from "./day-sheet";
 import { PhoneFigures } from "./phone-figures";
 import { PhoneGoingLine } from "./phone-going-line";
@@ -36,6 +44,12 @@ import { PhoneSetup } from "./setup-sheet";
  *
  * A booking waiting for its outcome is asked about under the figures
  * (HPHomePhone), with Came and Didn't come.
+ *
+ * DEC-310 adds, keeping all of the above: Money in this week, then Owed
+ * to you beside Paid this week, under setup; and Needs you as one ranked
+ * list (Today, This week, the advice folded) above the group lines, which
+ * stay as "By kind" with their sheets and group actions. Both share one
+ * set of inline actions, so a row done in one is done in the other.
  *
  * The + is New's (`new-sheet.tsx`, U5), drawn with the header. Nothing the
  * old phone Home offered is gone: the plan's "Capabilities today that must
@@ -67,6 +81,12 @@ export function PhoneHome({
         : phoneNext({ tiles: home.tiles, today: home.today, now });
     const since = sinceLinks(home.lastDay);
     const groups = home.needGroups;
+    const actions = useInlineActions();
+    const ranked = home.needsRanked ?? null;
+    const cheques = chequesWaiting(home.week);
+    const owed = home.going?.owed ?? null;
+    const paid =
+        home.money && home.money.currencies.length > 0 ? home.money : null;
 
     return (
         // `min-w-0`: a grid item refuses to shrink below its content
@@ -78,6 +98,19 @@ export function PhoneHome({
             className="grid min-w-0 content-start gap-[18px] pb-20"
         >
             {setup ? <PhoneSetup {...setup} slot="first" /> : null}
+
+            {home.money !== undefined ? (
+                <MoneyWeekCard money={home.money} layout="phone" />
+            ) : null}
+            {owed || paid ? (
+                <div
+                    data-home-row="owed-paid"
+                    className={owed && paid ? "grid grid-cols-2 gap-3" : "grid"}
+                >
+                    {owed ? <OwedCard owed={owed} layout="phone" /> : null}
+                    {paid ? <PaidCard money={paid} layout="phone" /> : null}
+                </div>
+            ) : null}
 
             <PhoneFigures figures={figures} />
 
@@ -102,8 +135,26 @@ export function PhoneHome({
                 <SinceYesterday links={since} />
             )}
 
+            {ranked ? (
+                <RankedNeeds
+                    rows={ranked}
+                    doneToday={home.doneToday}
+                    groups={groups}
+                    actions={actions}
+                    unavailable={home.unavailable}
+                    next={nextLine(home.upcoming, now)}
+                    fresh={fresh}
+                    cheques={cheques}
+                    // The line stays with the group lines below.
+                    chequesBelow={groups !== null}
+                    layout="phone"
+                />
+            ) : null}
+
             {groups ? (
                 <PhoneNeeds
+                    actions={actions}
+                    heading={ranked ? "By kind" : "Needs you"}
                     groups={groups}
                     total={home.needGroupsTotal}
                     inProgress={
@@ -112,9 +163,16 @@ export function PhoneHome({
                     unavailable={home.unavailable}
                     fresh={fresh}
                     dueToday={home.tiles?.toPack?.dueToday ?? 0}
-                    cheques={chequesWaiting(home.week)}
+                    cheques={cheques}
+                    // The list above and these lines say one count.
+                    open={
+                        ranked
+                            ? rankedCounts(ranked, { cheques, ...actions })
+                                  .total
+                            : undefined
+                    }
                 />
-            ) : (
+            ) : ranked ? null : (
                 // An API from before Home A (U1): the flat list.
                 <NeedsYou
                     needs={home.needs}

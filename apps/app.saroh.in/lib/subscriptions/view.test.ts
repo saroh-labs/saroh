@@ -534,6 +534,24 @@ describe("a pause with an end date (D8)", () => {
         expect(pausedText({ ...open, pausedAt: null }, NOW)).toBe("Paused");
     });
 
+    it("set to end: says so, and never that it restarts with a new invoice", () => {
+        const ending = { ...paused, endsAt: "2026-10-28T18:30:00.000Z" };
+        expect(headline(ending, null, NOW).line).toBe(
+            "Paused until 16 Oct · resumes on its own. Set to end on 29 Oct. Nothing is charged while paused.",
+        );
+        expect(rowWhen(ending, NOW).text).toBe(
+            "Paused until 16 Oct · ends 29 Oct",
+        );
+        expect(headline({ ...ending, pausedUntil: null }, null, NOW).line).toBe(
+            "Paused since 18 Sep. Set to end on 29 Oct. Nothing is charged while paused.",
+        );
+        expect(
+            headline(ending, null, new Date("2026-10-16T09:00:00Z")).line,
+        ).toBe(
+            "Pause ended 16 Oct · resumes at the next hourly check. Set to end on 29 Oct. Nothing is charged while paused.",
+        );
+    });
+
     describe("once its end date has come and it is still paused (review S-2)", () => {
         const later = new Date("2026-10-16T09:00:00Z");
 
@@ -555,6 +573,20 @@ describe("a pause with an end date (D8)", () => {
                 "Pause ended 16 Oct · resumes at the next hourly check. Nothing is charged while paused.",
             );
         });
+    });
+});
+
+describe("its last day has passed and it still runs", () => {
+    it("says a payment may still be clearing, not that it ends on a day gone by", () => {
+        const s = sub({
+            nextRenewalAt: null,
+            endsAt: "2026-09-14T18:30:00.000Z",
+        });
+        expect(headline(s, null, NOW)).toMatchObject({
+            pill: { tone: "accent", label: "Was to end 15 Sep" },
+            line: "Was to end 15 Sep. If a payment for the next period is still clearing, it carries on once that is paid. If not, it ends.",
+        });
+        expect(rowWhen(s, NOW).text).toBe("Was to end 15 Sep");
     });
 });
 
@@ -602,6 +634,19 @@ describe("headline", () => {
         expect(h.line).toBe(
             "Renewal of ₹1,200 isn't paid, 3 days late. Nothing is collected until it's paid.",
         );
+    });
+
+    it("says an unpaid one is also set to end", () => {
+        const h = headline(
+            sub({
+                paymentFailed: true,
+                endsAt: "2026-09-30T18:30:00.000Z",
+            }),
+            null,
+            NOW,
+        );
+        expect(h.pill.tone).toBe("bad");
+        expect(h.line).toMatch(/until it's paid\. Set to end on 1 Oct\.$/);
     });
 
     it("shows no next charge once it is set to end", () => {

@@ -26,6 +26,8 @@ const h = vi.hoisted(() => ({
     payments: null as unknown as Fn,
     comms: null as unknown as Fn,
     profile: null as unknown as Fn,
+    shown: null as unknown[] | null,
+    customerEmails: null as { notices: unknown[] } | null,
 }));
 vi.mock("@/lib/api/http", () => ({
     ACTIVE_ORG_COOKIE: "active_org",
@@ -37,7 +39,7 @@ vi.mock("@/lib/organizations/service", () => ({
 vi.mock("@/env", () => ({ env: { NEXT_PUBLIC_PLANS: "on" } }));
 vi.mock("@/lib/modules/service", () => ({ listModules: () => h.modules() }));
 vi.mock("@/lib/modules/guard", () => ({
-    modulesOrUnknown: () => Promise.resolve(null),
+    modulesOrUnknown: () => Promise.resolve(h.shown),
 }));
 vi.mock("@/lib/communications/email-setup-service", () => ({
     readMyEmailSetup: () => Promise.resolve(null),
@@ -47,7 +49,7 @@ vi.mock("@/lib/communications/account-updates-service", () => ({
     readAccountUpdates: () => Promise.resolve(null),
 }));
 vi.mock("@/lib/communications/customer-emails-service", () => ({
-    readCustomerEmails: () => Promise.resolve(null),
+    readCustomerEmails: () => Promise.resolve(h.customerEmails),
 }));
 vi.mock("@/lib/provider-health/service", () => ({
     listProviderHealth: () => h.health(),
@@ -175,6 +177,8 @@ const as = (who: Business) => () => {
     h.active = "org_a";
     h.business = who;
     h.plansOpen = true;
+    h.shown = null;
+    h.customerEmails = null;
     h.modules = fn().mockResolvedValue([]);
     h.health = fn().mockResolvedValue(
         who?.actions?.includes("provider:read")
@@ -316,6 +320,36 @@ describe("/api/modules, /api/providers, /api/settings/billing", () => {
         expect(body.payments).toEqual([]);
         expect(h.payments).not.toHaveBeenCalled();
         expect(h.comms).not.toHaveBeenCalled();
+    });
+
+    it("leaves the customer emails' switches to Emails while it is on (DEC-303), for whoever reads the tab", async () => {
+        const emails = (lifecycle: string) => ({
+            key: "EMAILS",
+            label: "Emails",
+            lifecycle,
+            readiness: lifecycle === "ENABLED" ? "ACTIVE" : "DISABLED",
+            blockers: [],
+            dependencies: [],
+        });
+        const list = { notices: [] };
+        const read = async () =>
+            (
+                (await providersServer.service({})) as {
+                    customerEmails: unknown;
+                }
+            ).customerEmails;
+        // Provider health without comms:manage still reads the modules.
+        for (const who of [OWNER, all("ADMIN", ["provider:read"])]) {
+            as(who)();
+            h.customerEmails = list;
+            h.shown = [emails("ENABLED")];
+            expect(await read()).toBe(null);
+            h.shown = [emails("DISABLED")];
+            expect(await read()).toEqual(list);
+            // Unknown keeps them where they were.
+            h.shown = null;
+            expect(await read()).toEqual(list);
+        }
     });
 
     it("says Free with nothing read where Saroh doesn't bill", async () => {

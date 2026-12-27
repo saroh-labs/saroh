@@ -125,7 +125,7 @@ describe("what stops the button", () => {
             "Add at least one item.",
         );
         expect(sheetProblem({ ...base, pick: null })).toBe(
-            "Pick a customer, or take a walk-in's name.",
+            "Pick who it's for, or No one, walk-in.",
         );
         expect(sheetProblem({ ...base, way: null })).toBe(
             "Pick how it leaves.",

@@ -11,8 +11,10 @@ import { fromMinor, toMinor } from "../../common/money";
 import { LIST_LIMIT } from "../../common/store-list-query";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { AuditAction, auditMetadata } from "../audit/audit.service";
+import { endPlacesInTx } from "../batches/batch-offer";
 import { BookingEventType } from "../bookings/booking-event-type";
 import { queueCalendarSyncInTx } from "../calendar-sync/queue-sync";
+import { clearEmailBounce } from "../communications/email-bounce";
 import { owesRowsSql } from "../customer-workspace/owes.sql";
 import { enquiryEntriesFor } from "../forms/enquiry-entries";
 import { realOrderWhere } from "../orders/open-orders";
@@ -590,6 +592,8 @@ export class ContactsService {
                     firstName: blankToNull(dto.firstName),
                     lastName: blankToNull(dto.lastName),
                     phone: blankToNull(dto.phone),
+                    // Typed by the team (or its API key): trusted (DEC-319).
+                    phoneTrusted: blankToNull(dto.phone) !== null,
                     company: blankToNull(dto.company),
                     source: "manual",
                 },
@@ -644,6 +648,7 @@ export class ContactsService {
                     where: { id: contactId },
                     data: edit.data,
                 });
+                if (edit.email) await clearEmailBounce(tx, contactId);
                 await tx.auditEvent.create({
                     data: {
                         action: AuditAction.CustomerDetailsChanged,
@@ -760,6 +765,8 @@ export class ContactsService {
                             },
                         },
                         { courseEnrollment: { contactId, status: "ACTIVE" } },
+                        // Their place in a batch goes, so its classes do.
+                        { batchEnrollment: { contactId } },
                     ],
                 },
                 select: { id: true, startAt: true, staffId: true },
@@ -789,11 +796,27 @@ export class ContactsService {
                     })),
                 });
             }
-            // Enrolments first, on their own: a booking points at both the
-            // contact and an enrolment, and in one cascade Postgres clears
-            // the booking's contact while its enrolment is already gone,
-            // re-checks that key, and refuses the whole delete.
+            // Their bookings let go of everything the delete takes, at once:
+            // a booking points at the contact and at these too, and in one
+            // cascade Postgres clears the booking's contact while another
+            // is already gone, re-checks that key, and refuses the whole
+            // delete.
+            await tx.booking.updateMany({
+                where: { organizationId: ctx.organizationId, contactId },
+                data: {
+                    contactId: null,
+                    customerAccountId: null,
+                    subscriptionId: null,
+                    batchEnrollmentId: null,
+                    courseEnrollmentId: null,
+                },
+            });
             await tx.courseEnrollment.deleteMany({ where: { contactId } });
+            await endPlacesInTx(
+                tx,
+                { organizationId: ctx.organizationId, contactId },
+                now,
+            );
             // Their invoices stay, under the bill-to snapshot, but no pay
             // link keeps working for a person the business has deleted.
             await tx.invoice.updateMany({

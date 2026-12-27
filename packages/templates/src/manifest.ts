@@ -93,6 +93,12 @@ export interface TemplateContext {
      * template's main button ("Book a chair"). Absent: not said.
      */
     trade?: TemplateKind;
+    /**
+     * The deployment's public media address (no trailing slash), which a
+     * template's own photos are keys on (the gym looks', DEC-317). Absent:
+     * those slots keep only their brief.
+     */
+    mediaBase?: string;
 }
 
 /**

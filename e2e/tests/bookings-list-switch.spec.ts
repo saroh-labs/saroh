@@ -63,20 +63,19 @@ test.describe("Calendar | List", () => {
         page,
     }) => {
         await page.goto("/bookings?layout=week");
+        // The calendar's own Today, not the Today | Calendar | List switch's
+        // (DEC-313).
+        const today = page.locator("a[data-today-button]");
         if (onPhone()) {
             // On a phone Today shows only away from today (critique, 25 Nov).
-            await expect(page.getByRole("link", { name: "Today" })).toHaveCount(
-                0,
-            );
+            await expect(today).toHaveCount(0);
             await expect(
                 page.getByRole("button", {
                     name: /Change the day or the view$/,
                 }),
             ).toContainText("Week");
         } else {
-            await expect(
-                page.getByRole("link", { name: "Today" }),
-            ).toBeVisible();
+            await expect(today).toBeVisible();
         }
         const sheet = page.getByRole("dialog", { name: "Go to a day" });
         await pressUntil(

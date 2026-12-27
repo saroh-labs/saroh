@@ -85,6 +85,7 @@ export function planBilling(
                 currency: biz.currency,
                 interval: p.interval,
                 classesPerMonth: p.classesPerMonth ?? null,
+                classAccess: p.classAccess ?? null,
                 status: "ACTIVE",
                 createdAt: since,
                 updatedAt: since,

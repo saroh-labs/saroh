@@ -249,7 +249,7 @@ describe("Join on the Plans block", () => {
 
         await press(
             within(sheet).getByRole("button", {
-                name: "Start Monthly unlimited · ₹2,500",
+                name: "Pay ₹2,500 and start",
             }),
         );
         expect(join).toHaveBeenCalledWith(
@@ -277,6 +277,41 @@ describe("Join on the Plans block", () => {
             screen.getByRole("link", { name: "See it in your account" }),
         ).toHaveAttribute("href", "/account/plan");
         expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("says a payment that couldn't be used is owed back, and never to start again", async () => {
+        const { prices } = actions({
+            signedIn: true,
+            standing: {
+                ok: true,
+                data: {
+                    state: "owed-back",
+                    plan: { name: "Monthly unlimited" },
+                },
+            },
+        });
+        render(
+            <PlansSection
+                content={PLANS}
+                feed={plansFeed()}
+                prices={prices}
+                apiUrl="https://api.test"
+            />,
+        );
+        await press(
+            screen.getByRole("button", {
+                name: "Join for ₹2,500 a month: Monthly unlimited",
+            }),
+        );
+        await press(
+            await screen.findByRole("button", { name: "Pay ₹2,500 and start" }),
+        );
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+            "We got your payment, but you couldn't be added to Monthly unlimited. Pulse Fitness owes you the money back. Don't pay again: get in touch with them.",
+        );
+        expect(
+            screen.queryByRole("button", { name: "Start again" }),
+        ).toBeNull();
     });
 
     it("opens the sheet at once for a customer already signed in", async () => {
@@ -336,13 +371,15 @@ describe("Join on the Plans block", () => {
             <PlansSection content={PLANS} feed={plansFeed()} prices={prices} />,
         );
         await press(screen.getByRole("button", { name: /^Join/ }));
-        const start = screen.getByRole("button", { name: /^Start / });
+        const start = screen.getByRole("button", {
+            name: /^Pay .+ and start$/,
+        });
         await press(start);
         expect(await screen.findByRole("alert")).toHaveTextContent(
             "Ask them about joining.",
         );
 
-        await press(screen.getByRole("button", { name: /^Start / }));
+        await press(screen.getByRole("button", { name: /^Pay .+ and start$/ }));
         expect(join).toHaveBeenCalledTimes(2);
         expect(
             await screen.findByText(

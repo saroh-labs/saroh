@@ -1,4 +1,8 @@
-import type { LookId, SiteStyleAccess, StyleKind } from "@saroh/block-contract";
+import type {
+    SiteLookId,
+    SiteStyleAccess,
+    StyleKind,
+} from "@saroh/block-contract";
 import {
     heldStyleIds,
     isPaidStyle,
@@ -49,7 +53,7 @@ export function styleChoiceRules(
     saved: SiteStyle,
     options: SiteStyleOptions,
     /** The live site's look, which the draft can always go back to. */
-    liveLook: LookId | null = null,
+    liveLook: SiteLookId | null = null,
 ): StyleChoiceRules {
     if (!access) return ALL_FREE;
     const colourways = (options.colourways ?? []).map((c) => ({

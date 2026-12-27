@@ -1,0 +1,21 @@
+{
+    "$schema": "https://turbo.build/schema.json",
+    "extends": ["//"],
+    "tasks": {
+        // The bundle is the shared cards and tokens drawn: a change to them
+        // must build it again, though @saroh/ui has no build of its own.
+        "build": {
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "!**/*.test.{ts,tsx}",
+                "$TURBO_ROOT$/packages/ui/src/**",
+                "$TURBO_ROOT$/tooling/tailwind-config/**",
+                // Without .git (the API's Docker build) turbo walks these
+                // itself, and pnpm's node_modules links are folders.
+                "!$TURBO_ROOT$/packages/ui/node_modules/**",
+                "!$TURBO_ROOT$/tooling/tailwind-config/node_modules/**"
+            ],
+            "outputs": ["dist/**"]
+        }
+    }
+}

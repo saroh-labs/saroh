@@ -184,6 +184,15 @@ describe("changing the sign-in email", () => {
         // The same person, signed in on a second browser.
         const second = await signIn(biz.host, first.email, "198.51.100.7");
         const to = `new-${next()}@example.in`;
+        await prisma.consent.create({
+            data: {
+                organizationId: first.account.organizationId,
+                contactId: first.account.contactId,
+                channel: "EMAIL",
+                status: "REVOKED",
+                source: "email-bounce",
+            },
+        });
 
         const res = await change(biz.host, first.token, to);
         expect(res.status).toBe(200);
@@ -201,6 +210,12 @@ describe("changing the sign-in email", () => {
             emailVerifiedVia: "SIGN_IN_CODE",
         });
         expect(contact.emailVerifiedAt).not.toBeNull();
+        // The old address bounced; the new one gets mail.
+        expect(
+            await prisma.consent.count({
+                where: { contactId: first.account.contactId },
+            }),
+        ).toBe(0);
 
         expect(notices).toContainEqual({
             to: first.email,

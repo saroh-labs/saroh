@@ -28,6 +28,10 @@ vi.mock("@/lib/settings/use-settings", () => ({
     useSettingsSave: () => ({ orgId: undefined, saved }),
     asOrg: () => [],
 }));
+// Messages off: WhatsApp still connects here (DEC-306).
+vi.mock("@/lib/modules/use-modules", () => ({
+    useModulesScreen: () => ({ data: { modules: [] } }),
+}));
 vi.mock("@/lib/providers/actions", () => ({
     checkPaymentKeys: (...args: unknown[]) =>
         checkPaymentKeys(...args) as unknown,
@@ -789,5 +793,31 @@ describe("Stripe setup (Global)", () => {
             "We couldn't reach Stripe to check these keys. Try again in a minute.",
         );
         expect(text()).toContain("Step 1 of 4");
+    });
+});
+
+describe("connecting an email service", () => {
+    it("says how to get ready, and connects nothing without an address to send from", async () => {
+        const { connectCommsProvider } =
+            await import("@/lib/providers/actions");
+        act(() => {
+            root.render(
+                <ProviderSetupSheet
+                    kind="messaging"
+                    label="Email service"
+                    trigger="Connect"
+                    urgent={false}
+                    channel="EMAIL"
+                    connected={[]}
+                />,
+            );
+        });
+        act(() => host.querySelector("button")?.click());
+        expect(text()).toContain("Once it says the domain is verified");
+        typeInto(byLabel("API key"), "re_not_a_real_key");
+        await press(() => button(/^ Connect email$/));
+        expect(text()).toContain("Fill in every key and Send from to connect.");
+        expect(byLabel("Send from").getAttribute("aria-invalid")).toBe("true");
+        expect(connectCommsProvider).not.toHaveBeenCalled();
     });
 });

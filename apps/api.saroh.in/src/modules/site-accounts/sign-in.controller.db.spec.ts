@@ -16,7 +16,6 @@ import { hashClientIp } from "../../common/client-ip";
 import type { EmailOutcome } from "../../common/email";
 import { validationPipeOptions } from "../../common/validation";
 import { FixedWindowRateLimiter } from "../bookings/rate-limiter";
-import { isReservedContactEmail } from "../contacts/contact-email";
 import { DEMO_MESSAGE } from "../organizations/organization-lifecycle.gate";
 import { AccountLinkingService } from "./account-linking.service";
 import { ChallengeVerifier } from "./challenge";
@@ -1030,7 +1029,7 @@ describe("site sign-in: who a first sign-in is (DEC-049)", () => {
         expect(account.contactId).toBe(farah.id);
     });
 
-    it("makes a separate contact when the one holding the email is unverified", async () => {
+    it("links to the one contact holding the email though it was only typed, and says it found them (DEC-319)", async () => {
         const t = build();
         const site = await business();
         const who = email();
@@ -1038,24 +1037,36 @@ describe("site sign-in: who a first sign-in is (DEC-049)", () => {
             data: { organizationId: site.organizationId, email: who },
         });
         await t.api.requestCode(relay(site.host), { email: who });
-        await t.api.verify(relay(site.host), {
+        const answer = await t.api.verify(relay(site.host), {
             email: who,
             code: t.lastCode(),
         });
+        // The site's one line: "We found your details at …".
+        expect(answer).toEqual(expect.objectContaining({ found: "details" }));
         const account = await prisma.customerAccount.findFirstOrThrow({
             where: { organizationId: site.organizationId, email: who },
-            include: { contact: true },
         });
-        expect(account.contactId).not.toBe(typed.id);
-        expect(isReservedContactEmail(account.contact.email)).toBe(true);
-        expect(account.contact.email).toBe(
-            `account+${account.contactId}@account.invalid`,
-        );
-        const unchanged = await prisma.contact.findUniqueOrThrow({
+        expect(account.contactId).toBe(typed.id);
+        const stamped = await prisma.contact.findUniqueOrThrow({
             where: { id: typed.id },
         });
-        expect(unchanged.emailVerifiedAt).toBeNull();
-        expect(unchanged.email).toBe(who);
+        expect(stamped.emailVerifiedVia).toBe("SIGN_IN_CODE");
+
+        // A wrong code links nothing: only the code proves the inbox.
+        const other = email();
+        const theirs = await prisma.contact.create({
+            data: { organizationId: site.organizationId, email: other },
+        });
+        await t.api.requestCode(relay(site.host), { email: other });
+        const wrong = t.lastCode() === "000000" ? "111111" : "000000";
+        await expect(
+            t.api.verify(relay(site.host), { email: other, code: wrong }),
+        ).rejects.toBeDefined();
+        expect(
+            await prisma.customerAccount.count({
+                where: { contactId: theirs.id },
+            }),
+        ).toBe(0);
     });
 
     it("opens no session for an email a merge retired, and names the survivor masked", async () => {

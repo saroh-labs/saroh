@@ -28,6 +28,7 @@ import { recordOnlinePaymentInTx } from "../invoices/invoice-ledger";
 import { CAPTURED_NEEDS_REFUND } from "../invoices/invoice-state";
 import {
     creditNoteForRefund,
+    creditRefundedPeriodInTx,
     creditRestOfOrder,
     ensureOrderInvoice,
     invoiceSupersededPayment,
@@ -43,6 +44,7 @@ import {
     dueCentsOf,
     PAY_LINK_ORDER_SELECT,
     RETIRED_PAY_LINK,
+    SPENT_PAY_LINK,
 } from "../orders/order-pay-link";
 import { assertPaymentTransition } from "../orders/order-state";
 import { orderMoneyIntents } from "../orders/treatment-ledger";
@@ -965,7 +967,7 @@ export class WebhooksService {
             await settleSupplementaryInvoices(tx, orderId);
             await tx.order.updateMany({
                 where: { id: orderId, payTokenHash: { not: null } },
-                data: RETIRED_PAY_LINK,
+                data: SPENT_PAY_LINK,
             });
         }
 
@@ -1286,8 +1288,9 @@ export class WebhooksService {
      * A refund of an invoice's payment settled: the refund row, and — for
      * a booking's own invoice, a deposit or price handed back on a cancel
      * in time (E8) — its credit note, now that the provider has confirmed
-     * it (DEC-023). Keyed on the refund, so never twice. Other invoices
-     * keep their status and no note, as before.
+     * it (DEC-023). Keyed on the refund, so never twice. A membership's
+     * next period handed back in full before it began is credited too.
+     * Other invoices keep their status and no note, as before.
      */
     private async applyInvoiceRefund(
         tx: Tx,
@@ -1313,6 +1316,13 @@ export class WebhooksService {
         const settled = await this.settleRefund(tx, intent, event);
         if (settled.refundId && settled.settledNow) {
             await creditNoteForRefund(tx, settled.refundId);
+            if (intent.invoiceId) {
+                await creditRefundedPeriodInTx(
+                    tx,
+                    settled.refundId,
+                    intent.invoiceId,
+                );
+            }
         }
         // Paid in full online and every rupee of it back: the treatment's
         // order is refunded, and books no more visits. A balance recorded
@@ -1847,11 +1857,10 @@ export class WebhooksService {
             where: { id: orderId },
             data: {
                 paymentStatus: target,
-                // Paid or refunded: its pay link has nothing left to take
-                // (plan B, B11).
-                ...(target === "PAID" || target === "REFUNDED"
-                    ? RETIRED_PAY_LINK
-                    : {}),
+                // Paid: its pay link takes nothing more, and still opens the
+                // paid order. Refunded: it stops (plan B, B11).
+                ...(target === "PAID" ? SPENT_PAY_LINK : {}),
+                ...(target === "REFUNDED" ? RETIRED_PAY_LINK : {}),
             },
         });
         // Insights' orders figure (#867), in the payment's transaction:

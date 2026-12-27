@@ -405,6 +405,7 @@ describe("joining a plan online", () => {
             timezone: "Asia/Kolkata",
             classesPerPeriod: 8,
             createdByUserId: null,
+            collectionWeekday: null,
         });
         expect(sub.price.toString()).toBe("2500");
         expect(invoice.periodStart).toEqual(sub.currentPeriodStart);
@@ -435,6 +436,36 @@ describe("joining a plan online", () => {
             message: alreadyOnPlan("Monthly unlimited"),
             details: { reason: "already-on" },
         });
+    });
+
+    it("joining again after it ended keeps the collection day they had", async () => {
+        const s = await studio();
+        const { token, account } = await signIn(s.host);
+        const now = new Date();
+        await prisma.customerSubscription.create({
+            data: {
+                organizationId: s.organizationId,
+                planId: s.planId,
+                contactId: account.contactId,
+                status: "CANCELLED",
+                price: "2500",
+                currency: "INR",
+                interval: "MONTH",
+                timezone: "Asia/Kolkata",
+                anchorAt: now,
+                currentPeriodStart: now,
+                currentPeriodEnd: now,
+                collectionWeekday: 3,
+                collectionNote: "Side gate",
+            },
+        });
+        const started = await join(s, token);
+        await paid(s.organizationId, started.body.payment.providerIntentId);
+        expect(
+            await prisma.customerSubscription.findFirstOrThrow({
+                where: { organizationId: s.organizationId, status: "ACTIVE" },
+            }),
+        ).toMatchObject({ collectionWeekday: 3, collectionNote: "Side gate" });
     });
 
     it("a webhook delivered twice starts one subscription", async () => {
@@ -579,6 +610,15 @@ describe("joining a plan online", () => {
         expect(attempt.rawResponse).toEqual({
             invoiceStatus: "PLAN_NOT_JOINED",
         });
+        // They are told, not left waiting, before and after the discard.
+        const standing = () =>
+            call("GET", `${PLANS}/joins/${started.body.ref}`, {
+                host: s.host,
+                token,
+            });
+        expect((await standing()).body.state).toBe("owed-back");
+        await sweep.discardPlanJoins(new Date(Date.now() + 25 * 3_600_000));
+        expect((await standing()).body.state).toBe("owed-back");
     });
 
     it("discards a join nobody paid within a day, and owes back a payment that lands after", async () => {

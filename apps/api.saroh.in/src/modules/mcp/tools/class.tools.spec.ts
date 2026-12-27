@@ -41,10 +41,11 @@ const call = (roleKey = "owner") =>
 beforeEach(() => jest.clearAllMocks());
 
 describe("class read definitions", () => {
-    it("are the three reads, each gated by its module and read", () => {
+    it("are the four reads, each gated by its module and read", () => {
         expect(tools.map((t) => [t.name, t.capability, t.module])).toEqual([
             ["get_class_fill", "booking:read", "APPOINTMENTS"],
             ["list_waitlist", "booking:read", "APPOINTMENTS"],
+            ["list_batches", "booking:read", "APPOINTMENTS"],
             ["list_class_packs", "pack:read", "CLASS_PACKS"],
         ]);
     });

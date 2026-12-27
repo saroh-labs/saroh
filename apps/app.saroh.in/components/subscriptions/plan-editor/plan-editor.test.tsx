@@ -46,6 +46,8 @@ const actions = vi.hoisted(() => ({
     loadPlanDraft: vi.fn(),
 }));
 vi.mock("@/lib/subscriptions/actions", () => actions);
+// The class-access section reads its own query (DEC-315); not this suite's.
+vi.mock("./class-access-section", () => ({ ClassAccessSection: () => null }));
 
 // The tab's business and Subscriptions' invalidation (DEC-259).
 const planSave = vi.hoisted(() => ({

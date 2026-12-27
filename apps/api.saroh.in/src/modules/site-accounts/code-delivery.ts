@@ -3,6 +3,7 @@ import { Inject, Injectable, Optional } from "@nestjs/common";
 import type { EmailOutcome } from "../../common/email";
 import { sendSiteSignInCodeEmail } from "../../common/email";
 import { structuredLogger } from "../../common/logging/structured-logger";
+import { sendCodeThroughBusiness } from "../communications/business-code-email";
 import type { CeilingAlert } from "./code-limits";
 
 /**
@@ -24,6 +25,9 @@ import type { CeilingAlert } from "./code-limits";
  */
 export const SITE_CODE_SENDER = Symbol("SITE_CODE_SENDER");
 export const SITE_CODE_RETRY_DELAYS = Symbol("SITE_CODE_RETRY_DELAYS");
+export const SITE_CODE_BUSINESS_SENDER = Symbol("SITE_CODE_BUSINESS_SENDER");
+
+export type SiteCodeBusinessSender = typeof sendCodeThroughBusiness;
 
 export type SiteCodeSender = typeof sendSiteSignInCodeEmail;
 
@@ -119,6 +123,9 @@ export class SiteCodeDelivery {
         @Optional()
         @Inject(SITE_CODE_RETRY_DELAYS)
         private readonly retryDelaysMs: readonly number[] = [250, 750],
+        @Optional()
+        @Inject(SITE_CODE_BUSINESS_SENDER)
+        private readonly viaBusiness: SiteCodeBusinessSender = sendCodeThroughBusiness,
     ) {}
 
     /** True once the email has left; false after three failed tries. */
@@ -127,6 +134,18 @@ export class SiteCodeDelivery {
         to: string,
         details: Parameters<SiteCodeSender>[1],
     ): Promise<boolean> {
+        // A business with its own email service sends its own codes
+        // (ADR-012, DEC-303); with none, or when its send fails, Saroh's
+        // code stream sends it, so a customer can always sign in.
+        const own = await this.viaBusiness(organizationId, to, details).catch(
+            () => "failed" as const,
+        );
+        if (own === "sent") return true;
+        if (own === "failed") {
+            structuredLogger.warn("site_code_business_send_failed", {
+                organizationId,
+            });
+        }
         const tries = this.retryDelaysMs.length + 1;
         for (let attempt = 1; attempt <= tries; attempt += 1) {
             let outcome: EmailOutcome;

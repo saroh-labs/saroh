@@ -30,7 +30,7 @@ import {
 } from "@/lib/providers/service";
 import type { ServerRead } from "@/lib/query/route";
 import { billingAccessOrNull } from "@/lib/saroh-billing/service";
-import { emailAttention, providersTabNote } from "@/lib/settings/ready";
+import { emailAttention, on, providersTabNote } from "@/lib/settings/ready";
 import { listCheckoutProviders } from "@/lib/stores/storefronts";
 
 import type { ProvidersScreen } from "./queries";
@@ -77,6 +77,14 @@ export function commsFacts(c: ConnectedCommsProvider): ConnectedCommsProvider {
             ? { reason: c.attention.reason, since: c.attention.since }
             : c.attention,
         updatedAt: c.updatedAt,
+        // A Resend connection's delivery-report setup (URL, secret saved).
+        ...(c.reports !== undefined
+            ? {
+                  reports: c.reports
+                      ? { url: c.reports.url, on: c.reports.on }
+                      : null,
+              }
+            : {}),
     };
 }
 
@@ -150,9 +158,11 @@ export const providersServer: ServerRead<
             billingAccessOrNull(),
             readEmailSetup(emailMay),
             readAccountUpdates(),
-            // For the side list's email line, as the layout reads it.
-            emailMay.connect ? modulesOrUnknown() : Promise.resolve(null),
+            // For the side list's email line, as the layout reads it, and
+            // for everyone: whether Emails holds the customer emails' switches.
+            modulesOrUnknown(),
         ]);
+        const emailsOn = Boolean(modules && on(modules, "EMAILS"));
         const view = buildProvidersView({
             health: result.health,
             payments,
@@ -161,6 +171,7 @@ export const providersServer: ServerRead<
             checkout,
             webhooks,
             locks: connectLocksOf(access, emailSetup),
+            messagesOn: Boolean(modules && on(modules, "MESSAGES")),
         });
         const notice = rowNotice(access, "integrations");
         return {
@@ -189,7 +200,10 @@ export const providersServer: ServerRead<
             paymentsLock: onlinePaymentsLock(access, "payments"),
             calendarRow,
             accountUpdates,
-            customerEmails: await customerEmailsRead,
+            // With Emails on, the switches live there (DEC-303). Unknown
+            // modules keep them here, where they were.
+            customerEmails: emailsOn ? null : await customerEmailsRead,
+            emailsOn,
             tabNote: emailMay.connect
                 ? providersTabNote(emailAttention(modules, messaging), {
                       setup: emailSetup,

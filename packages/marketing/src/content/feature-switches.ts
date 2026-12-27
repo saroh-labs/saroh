@@ -23,6 +23,8 @@ export const RELEASE_SWITCHES = {
     docs: "NEXT_PUBLIC_DOCS",
     /** saroh.in's /website-library (DEC-228, plan 2026-11-18-001 U11). */
     "website-library": "NEXT_PUBLIC_WEBSITE_LIBRARY",
+    /** The redrawn gyms page on both sites: on with the gyms release (check-in, class reminders, batches). */
+    "gyms-page": "NEXT_PUBLIC_GYMS_PAGE",
 } as const;
 export type ReleaseSwitch = keyof typeof RELEASE_SWITCHES;
 

@@ -202,7 +202,7 @@ describe("back in stock (U23)", () => {
             for (const m of sent) {
                 expect(m.status).toBe("QUEUED");
                 expect(m.subject).toBe("Neem soap is back at Rye & Co.");
-                expect(m.body).toContain("last email you&#39;ll get about it");
+                expect(m.body).toContain("only email you&#39;ll get about it");
                 // An unpublished site has no address: no stop link.
                 expect(m.body).not.toContain(SECRET_LINK_SLOT);
             }

@@ -1,6 +1,6 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 import { cn } from "@saroh/ui/lib/utils";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
@@ -46,7 +46,7 @@ export function BrandChoiceCards<T extends string>({
     choices: BrandChoice<T>[];
     onPick: (id: T | null) => void;
     variables?: Record<string, string>;
-    look?: LookId;
+    look?: SiteLookId;
     height?: number;
 }) {
     const headingId = useId();

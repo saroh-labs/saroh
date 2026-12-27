@@ -141,12 +141,9 @@ export function DataView<TRow>({
         window.history.replaceState(null, "", url.toString());
     };
 
-    const visible = useMemo(() => {
+    // What the search finds, whatever the chosen subset.
+    const found = useMemo(() => {
         let out = rows;
-
-        if (activeFilter?.predicate) {
-            out = out.filter(activeFilter.predicate);
-        }
 
         if (search.trim() && (searchableColumnIds?.length ?? 0) > 0) {
             const needle = search.trim().toLowerCase();
@@ -165,6 +162,14 @@ export function DataView<TRow>({
             );
         }
 
+        return out;
+    }, [rows, columns, search, searchableColumnIds]);
+
+    const visible = useMemo(() => {
+        let out = activeFilter?.predicate
+            ? found.filter(activeFilter.predicate)
+            : found;
+
         if (sort) {
             const col = columns.find((c) => c.id === sort.id);
             if (col?.sortValue) {
@@ -182,7 +187,7 @@ export function DataView<TRow>({
         }
 
         return out;
-    }, [rows, columns, search, searchableColumnIds, sort, activeFilter]);
+    }, [found, columns, sort, activeFilter]);
 
     /*
      * The rows on screen: one page of what matched. The size is the one
@@ -860,7 +865,23 @@ export function DataView<TRow>({
                    the rows on screen were filtered by. Reading the immediate
                    value would announce "No products match zzz" while the
                    previous results were still sitting underneath it. */
-                search.trim() ? (
+                search.trim() &&
+                activeFilter &&
+                found.length > 0 &&
+                wholeFilter &&
+                !wholeFilter.predicate &&
+                wholeFilter.id !== filterId ? (
+                    // They exist, only not in this subset: a list that opens
+                    // on one must never read as "you have no such person".
+                    <EmptyState
+                        kind="no-results"
+                        things={noun.other}
+                        cause="view"
+                        title={`No match in “${activeFilter.label}”`}
+                        description={`${count(found.length)} elsewhere in the list ${found.length === 1 ? "matches" : "match"} your search.`}
+                        onClear={() => chooseFilter(wholeFilter.id)}
+                    />
+                ) : search.trim() ? (
                     <EmptyState
                         kind="no-results"
                         things={noun.other}

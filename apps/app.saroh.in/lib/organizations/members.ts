@@ -1,3 +1,5 @@
+import type { AskAiAppInvite, AskAiInviteSentBody } from "@saroh/api-contract";
+
 import type { ApiResult } from "@/lib/api/failure";
 import { toFailure } from "@/lib/api/failure";
 import type { CrmResult } from "@/lib/api/http";
@@ -78,6 +80,8 @@ export interface OrganizationInvitation {
      * login and holds a seat (#868): Team doesn't count the invite again.
      */
     countedOnDiary?: boolean;
+    /** On an invite's own answer: whether its email left. */
+    emailed?: boolean;
 }
 
 export interface InviteMemberInput {
@@ -87,6 +91,49 @@ export interface InviteMemberInput {
     siteIds?: string[];
     /** The person on the diary this gives a login to (#868). */
     staffId?: string;
+}
+
+/**
+ * A team invite an AI app prepared (owner, 22 Dec), as Team's invite sheet
+ * starts from it; `"role"` when it is theirs but their role can't send it
+ * (owners and admins only); null when it can't be read: run out, sent, not
+ * this person's, or the API didn't answer. Never throws.
+ */
+export async function readPreparedInvite(
+    draftId: string,
+): Promise<AskAiAppInvite | "role" | null> {
+    try {
+        const base = await orgBase();
+        if (!base) return null;
+        const res = await apiFetch(
+            `${base}/ask-ai/drafts/${encodeURIComponent(draftId)}/invite`,
+        );
+        // Only the API's own role refusal: any other 403 isn't about the role.
+        if (res.status === 403) {
+            const said = (await res.json().catch(() => null)) as {
+                error?: { message?: string };
+                message?: string;
+            } | null;
+            const words = said?.error?.message ?? said?.message ?? "";
+            return words.startsWith("Only an owner or admin") ? "role" : null;
+        }
+        return res.ok ? ((await res.json()) as AskAiAppInvite) : null;
+    } catch {
+        return null;
+    }
+}
+
+/** Send invite made it: the AI app's draft is closed, once. */
+export async function closePreparedInvite(
+    draftId: string,
+    body: AskAiInviteSentBody,
+): Promise<CrmResult<{ closed: true }>> {
+    return mutate(
+        `/ask-ai/drafts/${encodeURIComponent(draftId)}/invite-sent`,
+        "POST",
+        body,
+        "The AI app's draft wasn't closed.",
+    );
 }
 
 /** Everyone in the active organization. */

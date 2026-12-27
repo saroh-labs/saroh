@@ -22,6 +22,7 @@ import type { CustomerContext } from "./customer-context.decorator";
 import { CurrentCustomer } from "./customer-context.decorator";
 import { CustomerSessionGuard } from "./customer-session.guard";
 import type { AccountInvoiceDue } from "./customer-view";
+import { memberShows } from "./member-account-settings";
 
 type Ctx = Pick<CustomerContext, "organizationId" | "contactId" | "accountId">;
 
@@ -44,11 +45,18 @@ export const PAY_DIRECT =
 export class AccountInvoicesService {
     constructor(private readonly invoices: InvoicesService) {}
 
-    list(ctx: Ctx, now: Date = new Date()): Promise<AccountInvoiceDue[]> {
-        return readInvoicesDue(ctx, now);
+    async list(ctx: Ctx, now: Date = new Date()): Promise<AccountInvoiceDue[]> {
+        // What the business shows its members (DEC-316).
+        const shows = await memberShows(prisma, ctx.organizationId);
+        if (!shows.invoices) return [];
+        return readInvoicesDue(ctx, now, shows.payOnline);
     }
 
     async payLink(ctx: Ctx, invoiceRef: string): Promise<{ url: string }> {
+        // Hidden invoices are not there; Pay turned off is paid directly.
+        const shows = await memberShows(prisma, ctx.organizationId);
+        if (!shows.invoices) throw new NotFoundException();
+        if (!shows.payOnline) throw new ConflictException(PAY_DIRECT);
         const token = await prisma.$transaction(async (tx) => {
             const own = await tx.invoice.findFirst({
                 where: { AND: [{ id: invoiceRef }, invoicesDueWhere(ctx)] },

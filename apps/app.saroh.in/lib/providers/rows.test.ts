@@ -126,6 +126,16 @@ describe("provider rows", () => {
         expect(view.available.every((e) => e.manageHref === null)).toBe(true);
     });
 
+    it("offers no WhatsApp here while Messages is on, but keeps one connected (DEC-306)", () => {
+        expect(
+            names(buildProvidersView(input({ messagesOn: true })).available),
+        ).not.toContain("Meta (WhatsApp Cloud)");
+        const view = buildProvidersView(
+            input({ messagesOn: true, messaging: [comms("WHATSAPP", "META")] }),
+        );
+        expect(names(view.connected)).toContain("Meta (WhatsApp Cloud)");
+    });
+
     it("never offers a provider the API cannot connect", () => {
         const all = names(buildProvidersView(input()).available);
         expect(all).not.toContain("Dodo Payments");

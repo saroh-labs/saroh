@@ -80,6 +80,16 @@ export interface PublicPlan {
      */
     mostChosen: boolean;
     /**
+     * What the business says the plan includes, a short line each, at most
+     * eight (DEC-318); empty for none. Added beside the rest.
+     */
+    features: string[];
+    /**
+     * The business's own "Most members pick this" (DEC-318): its choice,
+     * where `mostChosen` is the count's. At most one plan has it.
+     */
+    highlighted: boolean;
+    /**
      * The GST on the price, as the customer is told it before joining (12
      * Oct 2026): the typed price, the GST in or on it and the amount to pay
      * each period. Null when nothing is said about GST (not registered, no
@@ -167,6 +177,8 @@ export function orderPlans(
         currency: string;
         interval: string;
         members: number;
+        features?: string[];
+        highlighted?: boolean;
     } & RatedSale)[],
     terms: PriceTerms = NO_GST_TERMS,
 ): PublicPlan[] {
@@ -190,6 +202,8 @@ export function orderPlans(
         currency: row.currency,
         interval: row.interval,
         mostChosen: row.id === leader,
+        features: row.features ?? [],
+        highlighted: row.highlighted === true,
         gst: saleCharge(toCents(toMoneyString(row.price)), row, terms).gst,
     }));
 }
@@ -260,6 +274,8 @@ export class PublicPlansService {
                         price: true,
                         currency: true,
                         interval: true,
+                        features: true,
+                        highlighted: true,
                         ...RATED_SALE_SELECT,
                         _count: {
                             select: {

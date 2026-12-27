@@ -632,7 +632,17 @@ test.describe("the Plan Editor (D7)", () => {
             // The member keeps 8 until their renewal; the new number shows
             // with the day it starts.
             await page.goto(`/customers/${who.id}`);
-            const card = page.getByRole("region", { name: "Classes left" });
+            // In their Details, under More (DEC-316).
+            await page
+                .getByRole("main")
+                .getByRole("button", { name: "More actions" })
+                .click();
+            await page
+                .getByRole("menuitem", { name: "Details", exact: true })
+                .click();
+            const card = page
+                .getByRole("dialog", { name: "Details" })
+                .getByRole("region", { name: "Classes left" });
             await expect(card).toContainText(/12 a month from \d+ \w{3}/);
             await expect(card).toContainText("8");
         } finally {

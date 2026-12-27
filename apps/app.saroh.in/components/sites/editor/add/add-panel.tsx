@@ -1,6 +1,6 @@
 "use client";
 
-import { BLOCK_META } from "@saroh/block-contract";
+import { BLOCK_META, lookFrame } from "@saroh/block-contract";
 import { BlockFixturePreview } from "@saroh/site-blocks";
 import { Button } from "@saroh/ui/button";
 import { ListSearch } from "@saroh/ui/list-search";
@@ -501,7 +501,9 @@ export function AddPanel({ model, phone = false }: AddPanelProps) {
                                             variant={
                                                 BLOCK_META[t].variants[0].id
                                             }
-                                            look={model.siteStyle.style.look}
+                                            look={lookFrame(
+                                                model.siteStyle.style.look,
+                                            )}
                                         />
                                     </BlockThumbnail>
                                 }

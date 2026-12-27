@@ -58,7 +58,8 @@ export interface AccountPackCheckout {
 
 /** How a started purchase stands. */
 export interface AccountPackAttempt {
-    state: "paying" | "bought" | "closed";
+    /** `owed-back`: paid, but it couldn't be added; the business owes it back. */
+    state: "paying" | "bought" | "closed" | "owed-back";
     pack: { name: string; credits: number };
     expiresAt: string | null;
 }

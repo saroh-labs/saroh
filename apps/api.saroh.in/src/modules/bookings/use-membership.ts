@@ -8,6 +8,11 @@ import { DateTime } from "luxon";
 
 import { CREDIT_GONE } from "../class-packs/redeem-pack";
 import {
+    CLASS_ACCESS_SELECT,
+    includesClass,
+    membershipPays,
+} from "../subscriptions/class-access";
+import {
     ALLOWANCE_SELECT,
     classesAllowance,
 } from "../subscriptions/classes-allowance";
@@ -29,6 +34,13 @@ export interface MembershipUse {
      * `credit-gone` in their own words.
      */
     actor?: "team" | "customer";
+    /**
+     * The class being paid for (DEC-315): a customer's membership pays only
+     * when its plan includes it (`class-access.ts`), and a plan that does
+     * with no monthly limit pays with nothing counted.
+     */
+    serviceId?: string;
+    batchId?: string | null;
 }
 
 function refuse(message: string, actor: MembershipUse["actor"]): never {
@@ -83,7 +95,13 @@ export async function useMembershipInTx(
             status: true,
             timezone: true,
             ...ALLOWANCE_SELECT,
-            plan: { select: { name: true, classesPerMonth: true } },
+            plan: {
+                select: {
+                    name: true,
+                    classesPerMonth: true,
+                    ...CLASS_ACCESS_SELECT,
+                },
+            },
         },
     });
     if (!sub) missing(input.actor);
@@ -108,9 +126,21 @@ export async function useMembershipInTx(
     await tx.$queryRaw`SELECT id FROM "CustomerSubscription" WHERE id = ${sub.id} FOR UPDATE`;
 
     const allowance = classesAllowance(sub);
-    if (allowance === null && customer) {
+    if (
+        customer &&
+        !membershipPays(
+            sub.plan,
+            allowance,
+            input.serviceId ?? "",
+            input.batchId,
+        )
+    ) {
         refuse(
-            "Your membership doesn't include classes to book online.",
+            input.serviceId &&
+                includesClass(sub.plan, input.serviceId, input.batchId) ===
+                    false
+                ? "Your membership doesn't include this class."
+                : "Your membership doesn't include classes to book online.",
             input.actor,
         );
     }
@@ -161,7 +191,10 @@ export async function classesUsedInMonth(
             subscriptionId: sub.id,
             ...(excludeBookingId ? { id: { not: excludeBookingId } } : {}),
             startAt: { gte: monthStart, lte: monthEnd },
-            OR: [{ status: "CONFIRMED" }, { cancelledLate: true }],
+            OR: [
+                { status: { in: ["CONFIRMED", "REQUESTED"] } },
+                { cancelledLate: true },
+            ],
         },
     });
 }

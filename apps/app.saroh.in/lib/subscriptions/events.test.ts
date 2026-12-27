@@ -196,6 +196,17 @@ describe("changeWhat", () => {
         ).toBe(
             "Invoiced 30 Oct to 29 Nov early, for autopay on the renewal date",
         );
+        expect(
+            what({
+                kind: "INVOICED",
+                data: {
+                    periodStart: "2026-10-29T18:30:00.000Z",
+                    periodEnd: "2026-11-29T18:30:00.000Z",
+                    early: true,
+                    renewNow: true,
+                },
+            }),
+        ).toBe("Invoiced 30 Oct to 29 Nov early, by Renew now");
         const dropped = (data: Record<string, unknown>) =>
             what({ kind: "EARLY_INVOICE_CANCELLED", data });
         expect(dropped({ reason: "CANCELLED", by: "VOIDED" })).toBe(
@@ -206,6 +217,9 @@ describe("changeWhat", () => {
         );
         expect(dropped({ reason: "PLAN_CHANGED", by: "VOIDED" })).toContain(
             "plan changed before the renewal",
+        );
+        expect(dropped({ reason: "ENDED", by: "VOIDED" })).toBe(
+            "Voided the renewal invoice: the subscription ended before it was paid",
         );
     });
 

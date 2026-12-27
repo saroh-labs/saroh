@@ -5,6 +5,7 @@ import { Button } from "@saroh/ui/button";
 import { IntentLink } from "@saroh/ui/intent-link";
 import { cn } from "@saroh/ui/lib/utils";
 import { Switch } from "@saroh/ui/switch";
+import { TextLink } from "@saroh/ui/text-link";
 import { showError, showUndo } from "@saroh/ui/toast";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
@@ -109,6 +110,22 @@ export function ModuleList({
                       // someone who cannot change it.
                       "Your role can see what this business runs on but not change it. The switches are shown, not hidden, because knowing is part of working here."}
             </p>
+            {modules.some(
+                (m) => m.key === "EMAILS" && m.lifecycle !== "ENABLED",
+            ) ? (
+                <p
+                    data-ph-unmask=""
+                    className="mt-1.5 text-pretty text-[11.5px] leading-normal text-muted-foreground"
+                >
+                    With Emails off, your customers still get their emails in
+                    Saroh&apos;s standard layout with your logo and colour.
+                    Which ones go is set in{" "}
+                    <TextLink href="/settings/integrations">
+                        Integrations
+                    </TextLink>
+                    .
+                </p>
+            ) : null}
         </div>
     );
 }
@@ -137,6 +154,12 @@ const DISPLAY: Partial<Record<string, { note: string }>> = {
         note: "Follow-ups that run on their own. No new menu item.",
     },
     INSIGHTS: { note: "Figures across whatever else is turned on." },
+    EMAILS: {
+        note: "Change the words and look of the emails your customers get. Adds Emails to the menu.",
+    },
+    MESSAGES: {
+        note: "Talk to your customers on WhatsApp from one shared inbox. Adds Messages to the menu.",
+    },
 };
 
 function labelOf(modules: ModuleView[], key: string): string {

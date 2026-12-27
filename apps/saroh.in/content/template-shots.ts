@@ -68,6 +68,44 @@ export const TEMPLATE_SHOTS: Readonly<
             },
         },
     },
+    club: {
+        "/": {
+            desktop: {
+                src: "/templates/club/home-desktop.webp",
+                width: 1440,
+                height: 900,
+            },
+            phone: {
+                src: "/templates/club/home-phone.webp",
+                width: 390,
+                height: 844,
+            },
+        },
+        "/coaches": {
+            desktop: {
+                src: "/templates/club/coaches-desktop.webp",
+                width: 1440,
+                height: 900,
+            },
+            phone: {
+                src: "/templates/club/coaches-phone.webp",
+                width: 390,
+                height: 844,
+            },
+        },
+        "/timetable": {
+            desktop: {
+                src: "/templates/club/timetable-desktop.webp",
+                width: 1440,
+                height: 900,
+            },
+            phone: {
+                src: "/templates/club/timetable-phone.webp",
+                width: 390,
+                height: 844,
+            },
+        },
+    },
     developer: {
         "/": {
             desktop: {
@@ -91,6 +129,44 @@ export const TEMPLATE_SHOTS: Readonly<
             },
             phone: {
                 src: "/templates/dietician/home-phone.webp",
+                width: 390,
+                height: 844,
+            },
+        },
+    },
+    flow: {
+        "/": {
+            desktop: {
+                src: "/templates/flow/home-desktop.webp",
+                width: 1440,
+                height: 900,
+            },
+            phone: {
+                src: "/templates/flow/home-phone.webp",
+                width: 390,
+                height: 844,
+            },
+        },
+        "/coaches": {
+            desktop: {
+                src: "/templates/flow/coaches-desktop.webp",
+                width: 1440,
+                height: 900,
+            },
+            phone: {
+                src: "/templates/flow/coaches-phone.webp",
+                width: 390,
+                height: 844,
+            },
+        },
+        "/timetable": {
+            desktop: {
+                src: "/templates/flow/timetable-desktop.webp",
+                width: 1440,
+                height: 900,
+            },
+            phone: {
+                src: "/templates/flow/timetable-phone.webp",
                 width: 390,
                 height: 844,
             },
@@ -141,6 +217,120 @@ export const TEMPLATE_SHOTS: Readonly<
             },
             phone: {
                 src: "/templates/gym/trainers-phone.webp",
+                width: 390,
+                height: 844,
+            },
+        },
+    },
+    ironworks: {
+        "/": {
+            desktop: {
+                src: "/templates/ironworks/home-desktop.webp",
+                width: 1440,
+                height: 900,
+            },
+            phone: {
+                src: "/templates/ironworks/home-phone.webp",
+                width: 390,
+                height: 844,
+            },
+        },
+        "/coaches": {
+            desktop: {
+                src: "/templates/ironworks/coaches-desktop.webp",
+                width: 1440,
+                height: 900,
+            },
+            phone: {
+                src: "/templates/ironworks/coaches-phone.webp",
+                width: 390,
+                height: 844,
+            },
+        },
+        "/timetable": {
+            desktop: {
+                src: "/templates/ironworks/timetable-desktop.webp",
+                width: 1440,
+                height: 900,
+            },
+            phone: {
+                src: "/templates/ironworks/timetable-phone.webp",
+                width: 390,
+                height: 844,
+            },
+        },
+    },
+    pulse: {
+        "/": {
+            desktop: {
+                src: "/templates/pulse/home-desktop.webp",
+                width: 1440,
+                height: 900,
+            },
+            phone: {
+                src: "/templates/pulse/home-phone.webp",
+                width: 390,
+                height: 844,
+            },
+        },
+        "/coaches": {
+            desktop: {
+                src: "/templates/pulse/coaches-desktop.webp",
+                width: 1440,
+                height: 900,
+            },
+            phone: {
+                src: "/templates/pulse/coaches-phone.webp",
+                width: 390,
+                height: 844,
+            },
+        },
+        "/timetable": {
+            desktop: {
+                src: "/templates/pulse/timetable-desktop.webp",
+                width: 1440,
+                height: 900,
+            },
+            phone: {
+                src: "/templates/pulse/timetable-phone.webp",
+                width: 390,
+                height: 844,
+            },
+        },
+    },
+    ring: {
+        "/": {
+            desktop: {
+                src: "/templates/ring/home-desktop.webp",
+                width: 1440,
+                height: 900,
+            },
+            phone: {
+                src: "/templates/ring/home-phone.webp",
+                width: 390,
+                height: 844,
+            },
+        },
+        "/coaches": {
+            desktop: {
+                src: "/templates/ring/coaches-desktop.webp",
+                width: 1440,
+                height: 900,
+            },
+            phone: {
+                src: "/templates/ring/coaches-phone.webp",
+                width: 390,
+                height: 844,
+            },
+        },
+        "/timetable": {
+            desktop: {
+                src: "/templates/ring/timetable-desktop.webp",
+                width: 1440,
+                height: 900,
+            },
+            phone: {
+                src: "/templates/ring/timetable-phone.webp",
                 width: 390,
                 height: 844,
             },

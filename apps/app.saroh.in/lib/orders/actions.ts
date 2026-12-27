@@ -14,6 +14,7 @@ import {
     changeOrderFulfilment,
     createOrderPayLink,
     editOrderBeforePreparing,
+    linkOrderCustomer,
     markOrderVisitAttended,
     moveOrderStage,
     recordOrderPayment,
@@ -90,6 +91,15 @@ export async function editBeforePreparing(
     orgId?: string,
 ) {
     return as(orgId, () => editOrderBeforePreparing(orderId, input));
+}
+
+/** "Link to a customer" on an unlinked order (DEC-316). */
+export async function linkCustomer(
+    orderId: string,
+    contactId: string,
+    orgId?: string,
+) {
+    return as(orgId, () => linkOrderCustomer(orderId, contactId));
 }
 
 export async function recordPayment(

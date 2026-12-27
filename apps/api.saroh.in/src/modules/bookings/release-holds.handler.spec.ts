@@ -12,6 +12,10 @@ jest.mock("@saroh/database", () => {
         },
     };
 });
+jest.mock("./booking-cancel", () => ({
+    ...jest.requireActual("./booking-cancel"),
+    cancelFoundBooking: jest.fn(),
+}));
 jest.mock("./booking-hold", () => ({
     ...jest.requireActual("./booking-hold"),
     releaseHoldInTx: jest.fn(),
@@ -20,8 +24,11 @@ jest.mock("./booking-hold", () => ({
 import { Logger } from "@nestjs/common";
 import { Prisma, prisma } from "@saroh/database";
 
+import { cancelFoundBooking } from "./booking-cancel";
 import { releaseHoldInTx } from "./booking-hold";
 import {
+    END_RETRY_MS,
+    endRetryAt,
     RELEASE_BATCH,
     RELEASE_EVERY_MS,
     RELEASE_HOLDS_TYPE,
@@ -150,5 +157,40 @@ describe("a released hold's open intent (DEC-208)", () => {
 
         expect(release).not.toHaveBeenCalled();
         expect(cancelHoldIntents).not.toHaveBeenCalled();
+    });
+});
+
+describe("requests nobody confirmed in time", () => {
+    const cancel = cancelFoundBooking as jest.Mock;
+    const request = (id: string) => ({ id, organizationId: "org_1" });
+
+    it("leaves out one that keeps failing until its retry time, so fresh ones go first", async () => {
+        const handler = new ReleaseHoldsHandler();
+        findMany.mockResolvedValue([request("bk_bad"), request("bk_ok")]);
+        cancel.mockImplementation((found: { id: string }) =>
+            found.id === "bk_bad"
+                ? Promise.reject(new Error("locked"))
+                : Promise.resolve({ status: "CANCELLED" }),
+        );
+        expect(await handler.expireRequests(NOW)).toBe(1);
+        expect(findMany.mock.calls[0][0].where.id).toBeUndefined();
+
+        // The next run, a minute on: the failing one waits out.
+        findMany.mockResolvedValue([request("bk_ok2")]);
+        await handler.expireRequests(new Date(NOW.getTime() + 60_000));
+        expect(findMany.mock.calls[1][0].where.id).toEqual({
+            notIn: ["bk_bad"],
+        });
+        // Past its retry time it is tried again.
+        await handler.expireRequests(
+            new Date(NOW.getTime() + END_RETRY_MS + 1),
+        );
+        expect(findMany.mock.calls[2][0].where.id).toBeUndefined();
+    });
+
+    it("waits longer each time it fails, up to a few hours", () => {
+        expect(endRetryAt(0, 1)).toBe(END_RETRY_MS);
+        expect(endRetryAt(0, 3)).toBe(4 * END_RETRY_MS);
+        expect(endRetryAt(0, 50)).toBe(6 * 60 * 60 * 1000);
     });
 });

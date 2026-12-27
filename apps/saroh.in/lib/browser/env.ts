@@ -33,6 +33,7 @@ export const browserEnv = {
     NEXT_PUBLIC_DEVELOPERS: process.env.NEXT_PUBLIC_DEVELOPERS,
     NEXT_PUBLIC_DOCS: process.env.NEXT_PUBLIC_DOCS,
     NEXT_PUBLIC_WEBSITE_LIBRARY: process.env.NEXT_PUBLIC_WEBSITE_LIBRARY,
+    NEXT_PUBLIC_GYMS_PAGE: process.env.NEXT_PUBLIC_GYMS_PAGE,
     NODE_ENV: process.env.NODE_ENV,
     /** `API_URL`, written in by next.config.js `env` (the header's session check). */
     SAROH_API_URL: process.env.SAROH_API_URL,
@@ -53,6 +54,7 @@ export const browserEnv = {
     | "NEXT_PUBLIC_DEVELOPERS"
     | "NEXT_PUBLIC_DOCS"
     | "NEXT_PUBLIC_WEBSITE_LIBRARY"
+    | "NEXT_PUBLIC_GYMS_PAGE"
     | "NEXT_PUBLIC_CLAIM_SOCIAL_POSTING"
     | "NEXT_PUBLIC_CLAIM_SHARE_EVERY_PLAN"
     | "NEXT_PUBLIC_CLAIM_ASK_AI_STOCK"

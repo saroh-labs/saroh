@@ -34,7 +34,10 @@ import { FixedWindowRateLimiter } from "../bookings/rate-limiter";
 import { InvoicesService } from "../invoices/invoices.service";
 import { hashPayToken } from "../invoices/pay-token";
 import { AutopayService } from "../payments/autopay.service";
-import { chargeUnderWayOn } from "../payments/charge-under-way";
+import {
+    chargeUnderWayOn,
+    subscriptionChargesUnderWay,
+} from "../payments/charge-under-way";
 import { MandateChargesService } from "../payments/mandate-charges.service";
 import { MandateSetupService } from "../payments/mandate-setup.service";
 import { PaymentsService } from "../payments/payments.service";
@@ -792,6 +795,50 @@ describe("the customer is told when autopay next charges", () => {
             ).status,
         ).toBe("VOID");
         expect(await nextOnTab(who.member)).toBeNull();
+    });
+
+    it("the Plan tab: says whether stopping the plan stops the charge, as the API then does", async () => {
+        const biz = await business();
+        await setTiming(biz, "ON_RENEWAL_DATE");
+        const planOf = async (
+            who: Awaited<ReturnType<typeof autopayMember>>,
+        ) => {
+            const tab = await account.tab(who.member, clock);
+            if (!tab.subscriptions.ok) throw new Error("tab failed");
+            return tab.subscriptions.value[0];
+        };
+        // The next period's, queued early: a cancel or a pause drops it.
+        const early = await autopayMember(biz);
+        await earlyPass(early.renewal);
+        expect((await planOf(early)).autopayCharging?.stays).toBe(false);
+        const [invoice] = await invoicesOf(early.subscriptionId, early.renewal);
+        // Asked for already: nothing takes it back.
+        await prisma.paymentIntent.updateMany({
+            where: { invoiceId: invoice.id },
+            data: { status: "PROCESSING" },
+        });
+        expect((await planOf(early)).autopayCharging?.stays).toBe(true);
+
+        // For the period now running: it is owed, whatever comes next.
+        const begun = await autopayMember(biz);
+        await renewOnTheDay(begun.subscriptionId, begun.renewal);
+        expect((await planOf(begun)).autopayCharging?.stays).toBe(true);
+        // Paused, a cancel is now and ends the autopay with it.
+        await subscriptions.pause(biz.owner, begun.subscriptionId);
+        expect((await planOf(begun)).autopayCharging?.stays).toBe(false);
+        await subscriptions.cancelForCustomer(
+            begun.member,
+            begun.subscriptionId,
+        );
+        expect(
+            (
+                await subscriptionChargesUnderWay(
+                    prisma,
+                    biz.owner.organizationId,
+                    [begun.subscriptionId],
+                )
+            ).size,
+        ).toBe(0);
     });
 
     it("the pay page: a queued charge's planned date", async () => {

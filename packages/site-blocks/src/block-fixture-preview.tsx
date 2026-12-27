@@ -18,6 +18,7 @@ import type {
 } from "@saroh/block-contract";
 import { blockFixture, toRendered } from "@saroh/block-contract";
 
+import { SAMPLE_BATCHES } from "./batches/sample";
 import type { Slot } from "./blocks/booking";
 import BookingSection from "./blocks/booking";
 import GallerySection from "./blocks/gallery";
@@ -468,6 +469,7 @@ const LIVE_DATA_PREVIEWS: Partial<
         <TimetableSection
             content={content as RenderedTimetable}
             timetable={SAMPLE_TIMETABLE}
+            batches={SAMPLE_BATCHES}
             bookHref="/book"
         />
     ),

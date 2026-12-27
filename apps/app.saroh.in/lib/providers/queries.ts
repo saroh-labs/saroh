@@ -37,6 +37,8 @@ export interface ProvidersScreen {
     calendarRow: ReturnType<typeof calendarProviderRow>;
     accountUpdates: AccountUpdates | null;
     customerEmails: CustomerEmails | null;
+    /** Emails is on (DEC-303): which emails go, and how, live there. */
+    emailsOn?: boolean;
     /** The side list's line for Integrations while email needs a person, or null. */
     tabNote: string | null;
 }

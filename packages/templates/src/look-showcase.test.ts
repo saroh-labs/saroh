@@ -66,6 +66,12 @@ describe("LOOK_SHOWCASE_TEMPLATE (DEC-182)", () => {
             live: "prana",
             folio: "prana",
             classic: "bakery",
+            // A gym look's own template (DEC-317).
+            ironworks: "ironworks",
+            ring: "ring",
+            flow: "flow",
+            pulse: "pulse",
+            club: "club",
         });
     });
 

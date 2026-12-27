@@ -49,6 +49,7 @@
         "MessagingMessage": "Saroh's own sender, India only for now",
         "MessagingUsage": "Saroh's own sender, India only for now",
         "MessagingContactWindow": "Saroh's own sender, India only for now",
+        "WhatsAppRate": "Meta's per-message rate card by currency and market (DEC-306), the same for every business",
         "MessagingWebhookEvent": "Saroh's own sender, India only for now"
     },
     "social": {

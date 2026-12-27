@@ -1,10 +1,8 @@
 import { Logger } from "@nestjs/common";
-import type { PayingLinkOutcome, Prisma } from "@saroh/database";
-import { linkPayingCustomer } from "@saroh/database";
+import type { Prisma } from "@saroh/database";
 
-import { emitWebhook } from "../outbound-webhooks/emitter";
-import { normaliseEmail } from "./duplicates";
-import { linkSameEmailCustomer } from "./same-email-link";
+import type { StoreLinkOutcome } from "./link-store-customer";
+import { linkStoreCustomer } from "./link-store-customer";
 
 const logger = new Logger("EnsureContact");
 
@@ -48,23 +46,17 @@ function errorKind(error: unknown): string {
  * tries again. A WARN now and then is a busy moment; a steady stream means
  * the contact rule itself is failing and wants looking at.
  *
- * The rule is `linkPayingCustomer` in `@saroh/database`, the one
- * the backfill runs: a store customer with no link gets a new contact and a
- * PAYMENT link with no team member on it; one whose email a contact or a
- * site account already holds is left for staff to link or merge, never
- * linked silently (#120). Emails are read through `duplicates.ts`, so a
- * reserved placeholder is no email.
- *
- * Unless the customer's storefront links customers who share an email
- * (DEC-055, C15): then a customer left for staff is linked to the contact
- * holding the email when `same-email-link.ts` allows it ("linked"), under
- * the same savepoint. The backfill never does this, so re-running it after
- * a storefront turns the setting on re-links nobody.
+ * The rule is `link-store-customer.ts` (DEC-316), the one the backfill
+ * (`cli/customer-links.ts`) runs: linked to the contact holding their
+ * email, else to the one contact with their phone, else to a new contact,
+ * with a PAYMENT link and no team member on it. A match a site account
+ * guards, or a phone several contacts share, is left unlinked for staff.
+ * This replaced C2's "a held email is only suggested" (#120) and DEC-055's
+ * per-storefront switch.
  *
  * Skipped, with nothing written:
  * - an order that isn't paid;
- * - a walk-in: no store customer (B13 makes `Order.customerId` nullable) or
- *   one with no email (default 19) — there is nobody to make a contact for;
+ * - a walk-in: no store customer (B13 makes `Order.customerId` nullable);
  * - an order with no business (from before ADR-001).
  */
 export async function ensureContactForPaidOrder(
@@ -74,7 +66,7 @@ export async function ensureContactForPaidOrder(
         customerId: string | null;
         paymentStatus: string;
     },
-): Promise<PayingLinkOutcome | "linked" | null> {
+): Promise<StoreLinkOutcome | null> {
     if (order.paymentStatus !== "PAID") return null;
     if (!order.organizationId || !order.customerId) return null;
     const { organizationId, customerId } = order;
@@ -87,33 +79,14 @@ export async function ensureContactForPaidOrder(
     await tx.$executeRawUnsafe(`SAVEPOINT ${SAVEPOINT}`);
     try {
         await tx.$queryRaw`SELECT set_config('lock_timeout', ${ENSURE_CONTACT_LOCK_TIMEOUT}, true)`;
-        const outcome = await linkPayingCustomer(
-            tx,
-            { organizationId, customerId, reason: "PAYMENT" },
-            normaliseEmail,
-        );
-        if (outcome === "made") {
-            const link = await tx.customerIdentityLink.findFirst({
-                where: { organizationId, customerId },
-                select: { contactId: true },
-            });
-            if (link) {
-                await emitWebhook(tx, {
-                    organizationId,
-                    type: "customer.created",
-                    id: link.contactId,
-                });
-            }
-        }
-        const linked =
-            outcome === "suggested" &&
-            (await linkSameEmailCustomer(tx, {
-                organizationId,
-                customerId,
-            })) === "linked";
+        const outcome = await linkStoreCustomer(tx, {
+            organizationId,
+            customerId,
+            reason: "PAYMENT",
+        });
         await tx.$queryRaw`SELECT set_config('lock_timeout', ${before}, true)`;
         await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ${SAVEPOINT}`);
-        return linked ? "linked" : outcome;
+        return outcome;
     } catch (error) {
         // Undoes whatever the contact rule wrote, and the lock_timeout.
         await tx.$executeRawUnsafe(`ROLLBACK TO SAVEPOINT ${SAVEPOINT}`);

@@ -18,6 +18,7 @@ import {
     CloseAbandonedCheckoutHandler,
 } from "./close-abandoned-checkout.handler";
 import { OrderCancelService } from "./order-cancel.service";
+import { OrderCustomerLinkService } from "./order-customer-link.service";
 import { OrderFulfilmentChangeService } from "./order-fulfilment-change.service";
 import { OrderKitchenService } from "./order-kitchen.service";
 import { OrderPayLinkService } from "./order-pay-link.service";
@@ -59,6 +60,7 @@ import { PublicCheckoutService } from "./public-checkout.service";
         OrdersService,
         OrderKitchenService,
         OrderPayLinkService,
+        OrderCustomerLinkService,
         OrderFulfilmentChangeService,
         OrderCancelService,
         PublicCheckoutService,

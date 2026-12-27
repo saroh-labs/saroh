@@ -581,6 +581,7 @@ export class AutopayService {
             select: {
                 id: true,
                 status: true,
+                cancelAtPeriodEnd: true,
                 price: true,
                 plan: { select: RATED_SALE_SELECT },
             },
@@ -593,6 +594,13 @@ export class AutopayService {
                 message:
                     "This plan has ended, so autopay can't be set up for it.",
                 details: { reason: "ended" },
+            });
+        }
+        if (subscription.cancelAtPeriodEnd) {
+            throw new ConflictException({
+                message:
+                    "This plan is set to end, so autopay can't be set up for it.",
+                details: { reason: "ending" },
             });
         }
         // The limit covers what a renewal comes to: the price they are on

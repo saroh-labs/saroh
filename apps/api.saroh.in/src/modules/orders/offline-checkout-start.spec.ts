@@ -34,6 +34,8 @@ jest.mock("@saroh/database", () => {
                 findMany: jest.fn(),
             },
             qrCode: { findFirst: jest.fn() },
+            // Messages (DEC-306): no WhatsApp connected.
+            messageChannel: { count: jest.fn().mockResolvedValue(0) },
         },
     };
 });

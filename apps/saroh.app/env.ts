@@ -15,7 +15,9 @@ import { z } from "zod";
  * must be byte-identical to the API's. `SITE_ACCOUNT_AREA` (`on` | `off`,
  * unset = off) shows the customer account area — the header's Sign in /
  * account entry and `/account` — once A6–A8 and A13 have shipped
- * (`lib/account-area.ts`); switch the API's on first. `TEMPLATE_RENDERS`
+ * (`lib/account-area.ts`); switch the API's on first. `SITE_CHAT` (`on` |
+ * `off`, unset = off) draws the website chat button (WA13); the API's
+ * `MESSAGES_WEBCHAT` flag must be on too. `TEMPLATE_RENDERS`
  * (`on` | `off`, unset = off) serves `/template-renders`, a template drawn
  * for its sample business with no API, for the gallery's captures
  * (`lib/template-renders/guard.ts`); never on a production deployment.
@@ -35,6 +37,7 @@ export const env = createEnv({
         REDIRECT_TO_CUSTOM_DOMAIN_IF_EXISTS: z.string().optional(),
         SITE_RELAY_SECRET: z.string().min(32).optional(),
         SITE_ACCOUNT_AREA: z.enum(["on", "off"]).optional(),
+        SITE_CHAT: z.enum(["on", "off"]).optional(),
         TEMPLATE_RENDERS: z.enum(["on", "off"]).optional(),
         // A name kept from Vercel (DEC-107); the template renders refuse
         // `production` whatever their switch says.
@@ -84,6 +87,7 @@ export const env = createEnv({
             process.env.REDIRECT_TO_CUSTOM_DOMAIN_IF_EXISTS,
         SITE_RELAY_SECRET: process.env.SITE_RELAY_SECRET,
         SITE_ACCOUNT_AREA: process.env.SITE_ACCOUNT_AREA,
+        SITE_CHAT: process.env.SITE_CHAT,
         TEMPLATE_RENDERS: process.env.TEMPLATE_RENDERS,
         VERCEL_ENV: process.env.VERCEL_ENV,
         POSTHOG_KEY: process.env.POSTHOG_KEY,

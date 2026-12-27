@@ -16,6 +16,7 @@ import {
     DIETICIAN_TEMPLATE_ID,
 } from "./templates/dietician";
 import { GYM_GALLERY_SAMPLE, GYM_TEMPLATE_ID } from "./templates/gym";
+import { GYM_LOOK_GALLERY_SAMPLES } from "./templates/gym-looks";
 import { SALON_GALLERY_SAMPLE, SALON_TEMPLATE_ID } from "./templates/salon";
 import { STUDIO_GALLERY_SAMPLE, STUDIO_TEMPLATE_ID } from "./templates/studio";
 
@@ -245,6 +246,150 @@ const GYM_PATCHES: readonly GallerySectionPatch[] = [
             ),
         }),
     })),
+];
+
+/**
+ * A gym look's sample (DEC-317): its place in the hero's line, its coaches
+ * on Home and Coaches, its numbers and what its members said.
+ */
+function gymLookPatches(
+    sample: (typeof GYM_LOOK_GALLERY_SAMPLES)[keyof typeof GYM_LOOK_GALLERY_SAMPLES],
+): readonly GallerySectionPatch[] {
+    return [
+        {
+            page: "/",
+            type: "hero",
+            patch: (content) => ({
+                ...content,
+                subheading: sample.place,
+                ...(sample.eyebrow ? { eyebrow: sample.eyebrow } : {}),
+            }),
+        },
+        {
+            page: "/",
+            type: "visitUs",
+            patch: (content) =>
+                sample.visitLine
+                    ? { ...content, extraLine: sample.visitLine }
+                    : content,
+        },
+        ...["/", "/coaches"].map((page) => ({
+            page,
+            type: "person",
+            patch: (content: Record<string, unknown>) =>
+                team(content, sample.coaches),
+        })),
+        {
+            // The numbers band, the second Features section.
+            page: "/",
+            type: "features",
+            nth: 1,
+            patch: (content) => ({
+                ...content,
+                items: mergeItems(content.items, sample.numbers),
+            }),
+        },
+        {
+            page: "/",
+            type: "testimonials",
+            patch: (content) => ({
+                ...content,
+                items: mergeItems(content.items, sample.quotes),
+            }),
+        },
+        {
+            page: "/",
+            type: "faq",
+            patch: (content) => ({
+                ...content,
+                items: mergeItems(content.items, sample.questions),
+            }),
+        },
+        ...(sample.roomIntro
+            ? [
+                  {
+                      page: "/",
+                      type: "gallery" as const,
+                      patch: (content: Record<string, unknown>) => ({
+                          ...content,
+                          intro: sample.roomIntro,
+                      }),
+                  },
+              ]
+            : []),
+        ...(sample.membershipsIntro
+            ? [
+                  {
+                      page: "/",
+                      type: "plans" as const,
+                      patch: (content: Record<string, unknown>) => ({
+                          ...content,
+                          intro: sample.membershipsIntro,
+                      }),
+                  },
+              ]
+            : []),
+        ...(sample.includes
+            ? [
+                  {
+                      page: "/",
+                      type: "plans" as const,
+                      patch: (content: Record<string, unknown>) => ({
+                          ...content,
+                          includes: sample.includes?.map((row) => ({
+                              label: row.label,
+                              cells: row.plans.map((id) => ({ id })),
+                          })),
+                      }),
+                  },
+              ]
+            : []),
+    ];
+}
+
+/**
+ * Club's board also words its first visit, a fifth coach and its address
+ * (DEC-317, 22 Dec 2026), so its render is its board's.
+ */
+const CLUB_SAMPLE = GYM_LOOK_GALLERY_SAMPLES.club;
+const CLUB_PATCHES: readonly GallerySectionPatch[] = [
+    ...gymLookPatches(CLUB_SAMPLE),
+    {
+        page: "/",
+        type: "features",
+        patch: (content) => ({
+            ...content,
+            items: Array.isArray(content.items)
+                ? content.items.map((item: object, i: number) => {
+                      const title = CLUB_SAMPLE.steps?.[i];
+                      return title ? { ...item, title } : item;
+                  })
+                : content.items,
+        }),
+    },
+    ...["/", "/coaches"].map((page) => ({
+        page,
+        type: "person",
+        patch: (content: Record<string, unknown>) => {
+            const people: unknown[] = Array.isArray(content.people)
+                ? content.people
+                : [];
+            return {
+                ...content,
+                people: [
+                    ...people,
+                    ...CLUB_SAMPLE.coaches
+                        .slice(1 + people.length)
+                        .map((c) => ({ ...c })),
+                ],
+            };
+        },
+    })),
+    {
+        page: "/",
+        type: "visitUs",
+        patch: (content) => ({ ...content, ...CLUB_SAMPLE.visit }),
+    },
 ];
 
 const DIETICIAN_PATCHES: readonly GallerySectionPatch[] = [
@@ -500,6 +645,13 @@ export const GALLERY_PATCHES: Readonly<
     [DEVELOPER_TEMPLATE_ID]: DEVELOPER_PATCHES,
     [SALON_TEMPLATE_ID]: SALON_PATCHES,
     [CLINIC_TEMPLATE_ID]: CLINIC_PATCHES,
+    ...Object.fromEntries(
+        Object.entries(GYM_LOOK_GALLERY_SAMPLES).map(([id, sample]) => [
+            id,
+            gymLookPatches(sample),
+        ]),
+    ),
+    club: CLUB_PATCHES,
 };
 
 /** Which of a page's sections of its type the one at `index` is, from 0. */

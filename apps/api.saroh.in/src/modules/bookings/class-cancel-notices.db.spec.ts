@@ -257,7 +257,7 @@ describe("a class the business cancels (U17)", () => {
             classCancelled: true,
         });
         expect(first.sentence).toMatch(
-            /^Pulse Fitness cancelled this class: HIIT \d+ on Mon \d+ \w+ at 7:00 am\. Your place in it is cancelled\.$/,
+            /^Pulse Fitness has cancelled HIIT \d+ on Mon \d+ \w+ at 7:00 am, so your place in it is cancelled\.$/,
         );
         expect(first.email?.subject).toBe("Pulse Fitness cancelled your class");
 
@@ -267,7 +267,7 @@ describe("a class the business cancels (U17)", () => {
             );
             expect(subject).not.toBeNull();
             expect(noticeSentence(subject!.vars)).toMatch(
-                /^Pulse Fitness cancelled HIIT \d+ on Mon \d+ \w+ at 7:00 am, the class you were waiting for\. You're no longer on its waitlist\.$/,
+                /^Pulse Fitness has cancelled HIIT \d+ on Mon \d+ \w+ at 7:00 am\. You were on the waitlist, so there's nothing you need to do\.$/,
             );
             expect(renderNotice(subject!.vars).subject).toMatch(
                 /^Pulse Fitness cancelled HIIT \d+$/,
@@ -342,7 +342,7 @@ describe("a class the business cancels (U17)", () => {
 
         const { sentence } = await told(booking.id);
         expect(sentence).toContain(
-            "Your place in it is cancelled. The class is back in your pack: 9 classes left.",
+            "so your place in it is cancelled. The class is back in your pack, so you have 9 classes left.",
         );
     });
 
@@ -376,7 +376,7 @@ describe("a class the business cancels (U17)", () => {
         });
         const { sentence } = await told(hold.id);
         expect(sentence).toMatch(
-            /Your place in it is cancelled\. No payment was taken\.$/,
+            /so your place in it is cancelled\. No payment was taken\.$/,
         );
     });
 
@@ -434,7 +434,7 @@ describe("a class the business cancels (U17)", () => {
                 await load(line!.payload as unknown as CustomerNotifyPayload),
             ).not.toBeNull();
             expect((await told(booking.id)).sentence).toContain(
-                "Pulse Fitness cancelled this class",
+                "Pulse Fitness has cancelled",
             );
         } finally {
             await prisma.customerNoticeSetting.deleteMany({
@@ -486,10 +486,10 @@ describe("a class the business cancels (U17)", () => {
 
         const placed = await told(booking.id);
         expect(placed.sentence).toMatch(
-            /^Pulse Fitness cancelled this class: Teacher's unwell <b>sorry<\/b> & see you soon\. Your place in HIIT \d+ on Mon \d+ \w+ at 7:00 am is cancelled\./,
+            /^Pulse Fitness has cancelled HIIT \d+ on Mon \d+ \w+ at 7:00 am, so your place in it is cancelled\. Their reason: Teacher's unwell <b>sorry<\/b> & see you soon\./,
         );
         expect(placed.email?.body).toContain(
-            "cancelled this class: Teacher&#39;s unwell &lt;b&gt;sorry&lt;/b&gt; &amp; see you soon.",
+            "Their reason: Teacher&#39;s unwell &lt;b&gt;sorry&lt;/b&gt; &amp; see you soon.",
         );
         expect(placed.email?.body).not.toContain("<b>sorry");
         expect(placed.email?.subject).toBe(
@@ -498,7 +498,7 @@ describe("a class the business cancels (U17)", () => {
 
         const held = await told(hold.id);
         expect(held.sentence).toMatch(
-            /^Pulse Fitness cancelled this class: Teacher's unwell <b>sorry<\/b> & see you soon\. Your place in HIIT \d+ .+ is cancelled\. No payment was taken\.$/,
+            /^Pulse Fitness has cancelled HIIT \d+ .+, so your place in it is cancelled\. Their reason: Teacher's unwell <b>sorry<\/b> & see you soon\. No payment was taken\.$/,
         );
 
         const [line] = await waitlistJobs(serviceId);
@@ -508,7 +508,7 @@ describe("a class the business cancels (U17)", () => {
         );
         expect(subject?.contactId).toBe(bina.contactId);
         expect(noticeSentence(subject!.vars)).toMatch(
-            /, the class you were waiting for\. Their reason: Teacher's unwell <b>sorry<\/b> & see you soon\. You're no longer on its waitlist\.$/,
+            /\. Their reason: Teacher's unwell <b>sorry<\/b> & see you soon\. You were on the waitlist, so there's nothing you need to do\.$/,
         );
         expect(renderNotice(subject!.vars).body).not.toContain("<b>sorry");
     });

@@ -20,8 +20,26 @@ const NOBODYS = new Set<BookingEvent["type"]>([
  * isn't the customer's doing either, so it says neither name nor "by the
  * customer".
  */
-export function namesWho(event: Pick<BookingEvent, "type">): boolean {
+export function namesWho(
+    event: Pick<BookingEvent, "type"> & Partial<Pick<BookingEvent, "data">>,
+): boolean {
+    // A request nobody confirmed in time (DEC-308) ended by itself.
+    if (event.data?.request === "expired") return false;
     return !NOBODYS.has(event.type);
+}
+
+/**
+ * A request's CANCELLED line (DEC-308): "Request turned down", or "Not
+ * confirmed in time" when nobody confirmed it before its time; null for
+ * any other line.
+ */
+export function requestEndTitle(
+    event: Pick<BookingEvent, "type" | "data">,
+): string | null {
+    if (event.type !== "CANCELLED") return null;
+    if (event.data?.request === "declined") return "Request turned down";
+    if (event.data?.request === "expired") return "Not confirmed in time";
+    return null;
 }
 
 /** The money a refund line is about, from its `data`; null when unreadable. */

@@ -229,9 +229,53 @@ export function enumerateSlots(
         day = day.plus({ days: 1 });
     }
 
-    // Stable chronological order (rules/days may interleave otherwise).
+    // Stable chronological order (rules/days may interleave otherwise), and
+    // each start once: two rules may hold the same time (two batches at one).
     slots.sort((a, b) => a.startAt.getTime() - b.startAt.getTime());
-    return slots;
+    return slots.filter(
+        (slot, i) =>
+            i === 0 ||
+            slot.startAt.getTime() !== slots[i - 1].startAt.getTime(),
+    );
+}
+
+/**
+ * `rules` without the starts in `closed`: a window is cut around a closed
+ * start, so its other starts stay exactly where they were.
+ */
+export function withoutStarts<T extends AvailabilityRuleWindow>(
+    service: AvailabilityService,
+    rules: T[],
+    closed: readonly { dayOfWeek: number; startMinute: number }[],
+): T[] {
+    const step = stepMinutes(service);
+    return closed.reduce<T[]>(
+        (left, shut) =>
+            left.flatMap((rule) => {
+                const past = shut.startMinute - rule.startMinute;
+                if (
+                    rule.dayOfWeek !== shut.dayOfWeek ||
+                    past < 0 ||
+                    past % step !== 0 ||
+                    shut.startMinute + service.durationMinutes > rule.endMinute
+                ) {
+                    return [rule];
+                }
+                return [
+                    {
+                        ...rule,
+                        // Ends with the start before the closed one.
+                        endMinute:
+                            shut.startMinute - step + service.durationMinutes,
+                    },
+                    { ...rule, startMinute: shut.startMinute + step },
+                ].filter(
+                    (r) =>
+                        r.startMinute + service.durationMinutes <= r.endMinute,
+                );
+            }),
+        rules,
+    );
 }
 
 /**

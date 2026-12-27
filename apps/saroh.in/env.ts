@@ -124,6 +124,7 @@ export const env = createEnv({
         NEXT_PUBLIC_DEVELOPERS: z.enum(["on", "off"]).optional(),
         NEXT_PUBLIC_DOCS: z.enum(["on", "off"]).optional(),
         NEXT_PUBLIC_WEBSITE_LIBRARY: z.enum(["on", "off"]).optional(),
+        NEXT_PUBLIC_GYMS_PAGE: z.enum(["on", "off"]).optional(),
         NEXT_PUBLIC_CLAIM_SOCIAL_POSTING: z.enum(["on", "off"]).optional(),
         NEXT_PUBLIC_CLAIM_SHARE_EVERY_PLAN: z.enum(["on", "off"]).optional(),
         NEXT_PUBLIC_CLAIM_ASK_AI_STOCK: z.enum(["on", "off"]).optional(),
@@ -233,6 +234,7 @@ export const env = createEnv({
         NEXT_PUBLIC_DEVELOPERS: process.env.NEXT_PUBLIC_DEVELOPERS,
         NEXT_PUBLIC_DOCS: process.env.NEXT_PUBLIC_DOCS,
         NEXT_PUBLIC_WEBSITE_LIBRARY: process.env.NEXT_PUBLIC_WEBSITE_LIBRARY,
+        NEXT_PUBLIC_GYMS_PAGE: process.env.NEXT_PUBLIC_GYMS_PAGE,
         NEXT_PUBLIC_CLAIM_SOCIAL_POSTING:
             process.env.NEXT_PUBLIC_CLAIM_SOCIAL_POSTING,
         NEXT_PUBLIC_CLAIM_SHARE_EVERY_PLAN:

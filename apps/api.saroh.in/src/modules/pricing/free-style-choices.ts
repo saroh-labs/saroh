@@ -3,9 +3,9 @@ import { freeStylesOf } from "@saroh/pricing-catalog";
 import {
     DEFAULT_FONT_PAIR,
     listTemplates,
-    LOOK_IDS,
     LOOKS,
     PICKABLE_FONT_PAIRS,
+    SITE_LOOK_IDS,
 } from "@saroh/templates";
 
 /**
@@ -44,7 +44,7 @@ export function freeStyleChoices(): FreeStyleChoices {
         }
     }
     return {
-        looks: LOOK_IDS.map((id) => ({ id, name: LOOKS[id].name })),
+        looks: SITE_LOOK_IDS.map((id) => ({ id, name: LOOKS[id].name })),
         fontPairs: PICKABLE_FONT_PAIRS.filter(
             (p) => p.key !== DEFAULT_FONT_PAIR,
         ).map((p) => ({ id: p.key, name: p.name })),

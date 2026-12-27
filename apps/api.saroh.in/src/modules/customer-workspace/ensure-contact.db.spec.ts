@@ -211,14 +211,16 @@ describe("A contact for every paying customer (DB, C2)", () => {
         expect(await linksOf(nobody.id)).toEqual([]);
     });
 
-    it("leaves a store customer whose email a contact holds unlinked, and suggests them", async () => {
+    it("links a store customer to the contact holding their email (DEC-316)", async () => {
         const held = await prisma.contact.create({
             data: { organizationId: orgId, email: "Meera@example.com" },
         });
         const cust = await customer("meera@example.com", { phone: null });
         await pay((await order(cust.id)).id);
 
-        expect(await linksOf(cust.id)).toEqual([]);
+        expect(await linksOf(cust.id)).toEqual([
+            { contactId: held.id, reason: "PAYMENT", linkedByUserId: null },
+        ]);
         expect(
             await prisma.contact.count({
                 where: {
@@ -227,13 +229,6 @@ describe("A contact for every paying customer (DB, C2)", () => {
                 },
             }),
         ).toBe(1);
-        await expect(workspace.suggestLinks(ctx, held.id)).resolves.toEqual([
-            expect.objectContaining({
-                kind: "customer",
-                customerId: cust.id,
-                matchedOn: ["email"],
-            }),
-        ]);
     });
 
     it("leaves a store customer whose email a site account signs in with", async () => {
@@ -309,9 +304,11 @@ describe("A contact for every paying customer (DB, C2)", () => {
             normaliseEmail,
         );
         // Also counted: the paying customers the tests above left unlinked
-        // (Meera's and Kiran's emails are held; the blank email is skipped).
+        // (Kiran's email is held by a site account; the blank email is
+        // skipped). This is C2's older backfill, which only suggests a held
+        // email; DEC-316's is `cli/customer-links.ts`.
         expect(first).toEqual(
-            expect.objectContaining({ made: 1, suggested: 3, skipped: 2 }),
+            expect.objectContaining({ made: 1, suggested: 2, skipped: 2 }),
         );
         expect(await linksOf(paid.id)).toEqual([
             expect.objectContaining({

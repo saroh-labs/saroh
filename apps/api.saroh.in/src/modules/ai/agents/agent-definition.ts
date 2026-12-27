@@ -63,6 +63,22 @@ export const ANY_TOOL_WORDS: StatusWords = {
     hi: "देख रहे हैं…",
 };
 
+/** Said after a turn's cards when some of the changes asked for have none. */
+export function leftOutWords(n: number): StatusWords {
+    return n === 1
+        ? {
+              en: "One change you asked for couldn't be drafted, so it isn't here. Ask for it again on its own.",
+              hinglish:
+                  "Aapka kaha ek badlaav draft nahi ho paaya, isliye yahan nahi hai. Use alag se dobara kahiye.",
+              hi: "आपका कहा एक बदलाव ड्राफ़्ट नहीं हो पाया, इसलिए यहाँ नहीं है। उसे अलग से फिर कहिए।",
+          }
+        : {
+              en: `${n} changes you asked for couldn't be drafted, so they aren't here. Ask for them again on their own.`,
+              hinglish: `Aapke kahe ${n} badlaav draft nahi ho paaye, isliye yahan nahi hain. Unhe alag se dobara kahiye.`,
+              hi: `आपके कहे ${n} बदलाव ड्राफ़्ट नहीं हो पाए, इसलिए यहाँ नहीं हैं। उन्हें अलग से फिर कहिए।`,
+          };
+}
+
 export function statusWordsFor(
     agent: AgentDefinition,
     tool: string,
@@ -200,10 +216,14 @@ function siteTail(about: {
         )}). Read "this" or "here" as that section. ${read}`;
     }
     if (about.kind === "post") {
+        // A new post has no copy to read until its first save.
+        if (second === "new") {
+            return `they are writing a new blog post titled ${label}, not saved yet. Read "this" or "here" as that post. You can't read it until it saves, which it does once it has a title: work from its title and what they tell you, and never add a fact they didn't give.`;
+        }
         return `they are writing a blog post titled ${label} (${ids([
             ["site_id", siteId],
             ["post_id", second],
-        ])}). Read "this" or "here" as that post. You can't read the post's body: work from its title and what they tell you, and never add a fact they didn't give.`;
+        ])}). Read "this" or "here" as that post. Read its current words with get_post before answering, again each time: it gives the draft they are editing, and an earlier read in this conversation may be out of date. If get_post refuses, say you couldn't read this post; never answer about another post instead. To change it, draft the change with edit_post; never add a price, offer, time, phone number or claim they didn't give.`;
     }
     return null;
 }

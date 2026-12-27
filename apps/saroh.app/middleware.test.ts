@@ -337,9 +337,12 @@ describe("middleware: a private page says so on its response (DEC-142)", () => {
         (prefix) => {
             // `/account` answers a plain 404 while the area is switched
             // off, and that says "noindex" too.
-            expect(robots(`https://rye.saroh.app${prefix}`)).toContain(
-                "noindex",
-            );
+            // `/b` alone may be a merchant's page; only `/b/<token>` is one.
+            if (prefix !== "/b") {
+                expect(robots(`https://rye.saroh.app${prefix}`)).toContain(
+                    "noindex",
+                );
+            }
             expect(robots(`https://rye.saroh.app${prefix}/abc/def`)).toContain(
                 "noindex",
             );

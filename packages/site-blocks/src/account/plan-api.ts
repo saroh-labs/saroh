@@ -1,6 +1,7 @@
 import type { AutopayMethod, AutopayStart } from "../autopay/api";
+import type { JoinApi } from "../prices/api";
 import type { TestReleaseRefusal } from "../test-release/words";
-import type { AccountPlanTab } from "./model";
+import type { AccountPlanTab, AccountRenewQuote } from "./model";
 
 /**
  * What the Plan tab asks of the site's server (round-2 plan A, A8): its
@@ -18,7 +19,21 @@ export type PayNowResult =
     | { ok: false; message: string }
     | TestReleaseRefusal;
 
+export type RenewQuoteResult =
+    { ok: true; quote: AccountRenewQuote } | { ok: false; message: string };
+
+/** Renewed: `url` is the new invoice's pay link, or null when nothing is left to pay. */
+export type RenewResult =
+    | { ok: true; url: string | null }
+    | { ok: false; message: string }
+    | TestReleaseRefusal;
+
 export interface PlanApi {
+    /** Paying to start an ended plan again. Absent: not offered. */
+    join?: JoinApi;
+    /** Renewing one that is ending (DEC-316). Absent: not offered. */
+    renewQuote?: (ref: string) => Promise<RenewQuoteResult>;
+    renew?: (ref: string) => Promise<RenewResult>;
     pause: (ref: string, weeks: number) => Promise<PlanChangeResult>;
     resume: (ref: string) => Promise<PlanChangeResult>;
     cancel: (ref: string) => Promise<PlanChangeResult>;

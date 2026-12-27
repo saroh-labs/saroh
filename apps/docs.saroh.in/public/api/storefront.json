@@ -4908,6 +4908,7 @@
                       "enum": [
                         "held",
                         "confirmed",
+                        "requested",
                         "released",
                         "cancelled"
                       ],
@@ -5902,6 +5903,7 @@
                       "enum": [
                         "held",
                         "confirmed",
+                        "requested",
                         "released",
                         "cancelled"
                       ],
@@ -6394,6 +6396,7 @@
                       "enum": [
                         "held",
                         "confirmed",
+                        "requested",
                         "released",
                         "cancelled"
                       ],

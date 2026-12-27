@@ -1,7 +1,9 @@
 "use client";
 
 import { Field } from "@saroh/ui/field";
+import { Input } from "@saroh/ui/input";
 import { cn } from "@saroh/ui/lib/utils";
+import { OptionSelect } from "@saroh/ui/option-select";
 import { TextLink } from "@saroh/ui/text-link";
 import { Textarea } from "@saroh/ui/textarea";
 
@@ -9,6 +11,11 @@ import type { PlanLock } from "@/lib/billing/access";
 import type { GstPriceMode } from "@/lib/gst/price-mode";
 import { callName } from "@/lib/services/call-name";
 import { AVAILABILITY_HREF } from "@/lib/services/cards";
+import {
+    LEVEL_WORDS,
+    SERVICE_CATEGORY_MAX,
+    SERVICE_LEVELS,
+} from "@/lib/services/class-level";
 import type { ServiceCharged, ServiceDraft } from "@/lib/services/editor";
 import {
     draftVisits,
@@ -26,6 +33,7 @@ import type { ServicePerson } from "@/lib/services/queries";
 import type { DepositMode } from "@/lib/services/service";
 import type { BookingPaymentView, TeamMate } from "@/lib/staff/types";
 import { FailedRead } from "@saroh/ui/failed-read";
+import { useId } from "react";
 import { TimezoneSelect } from "./timezone-select";
 
 import type { Edit } from "@/components/services/service-editor/fields";
@@ -95,6 +103,45 @@ function Describe({ draft, set }: Pick<Edit, "draft" | "set">) {
                 data-ph-mask=""
             />
         </Field>
+    );
+}
+
+const LEVEL_OPTIONS = [
+    { value: "" as const, label: "Not said" },
+    ...SERVICE_LEVELS.map((value) => ({ value, label: LEVEL_WORDS[value] })),
+];
+
+/**
+ * A class's level and discipline (DEC-318): what the site's timetable
+ * says beside it, and what its chips filter by.
+ */
+function ClassDetails({ draft, set }: Pick<Edit, "draft" | "set">) {
+    const level = useId();
+    if (draft.kind !== "class") return null;
+    return (
+        <div className="flex flex-wrap gap-3">
+            <Field label="Level" htmlFor={level} className="w-[180px]">
+                <OptionSelect
+                    id={level}
+                    value={draft.level}
+                    options={LEVEL_OPTIONS}
+                    onValueChange={(v) => set({ level: v })}
+                />
+            </Field>
+            <Field
+                label="Discipline"
+                hint="e.g. Strength or Yoga. Your website's timetable groups classes by it."
+                className="min-w-[220px] flex-1"
+            >
+                <Input
+                    value={draft.category}
+                    maxLength={SERVICE_CATEGORY_MAX}
+                    autoComplete="off"
+                    onChange={(e) => set({ category: e.target.value })}
+                    data-ph-mask=""
+                />
+            </Field>
+        </div>
     );
 }
 
@@ -318,7 +365,12 @@ export function PanelFields({
     const { draft, set, problem, leave } = edit;
     switch (which) {
         case "describe":
-            return <Describe draft={draft} set={set} />;
+            return (
+                <div className="space-y-4">
+                    <Describe draft={draft} set={set} />
+                    <ClassDetails draft={draft} set={set} />
+                </div>
+            );
         case "breakAfter":
             return <Breaks edit={edit} which={["after"]} />;
         case "breakBefore":
@@ -359,6 +411,7 @@ export function PanelFields({
                     />
                     <WhoComesQuestion {...edit} />
                     <Describe draft={draft} set={set} />
+                    <ClassDetails draft={draft} set={set} />
                     <WhoDoesItQuestion
                         {...edit}
                         staff={setup.staff}

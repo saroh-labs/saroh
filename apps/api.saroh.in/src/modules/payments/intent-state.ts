@@ -48,6 +48,12 @@ export async function supersedeOpenDifferenceIntents(
     return count;
 }
 
+/** A capture recorded as needing a refund, none pending or done for it. */
+export const CAPTURE_OWED_BACK_WHERE = {
+    attempts: { some: { status: CAPTURED_NEEDS_REFUND } },
+    refunds: { none: { status: { in: ["PENDING", "SUCCEEDED"] } } },
+} satisfies Prisma.PaymentIntentWhereInput;
+
 /**
  * Which superseded charges a customer paid anyway and has not had back: the
  * webhook recorded the capture as needing a refund, and no refund for it is
@@ -55,8 +61,7 @@ export async function supersedeOpenDifferenceIntents(
  */
 export const OWED_BACK_WHERE = {
     status: SUPERSEDED_INTENT,
-    attempts: { some: { status: CAPTURED_NEEDS_REFUND } },
-    refunds: { none: { status: { in: ["PENDING", "SUCCEEDED"] } } },
+    ...CAPTURE_OWED_BACK_WHERE,
 } satisfies Prisma.PaymentIntentWhereInput;
 
 /** An order's payments on superseded charges, owed back to the customer. */

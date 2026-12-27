@@ -18,6 +18,8 @@ jest.mock("@saroh/database", () => ({
         site: { findMany: jest.fn() },
         organization: { findUnique: jest.fn() },
         organizationRole: { findUnique: jest.fn(), findMany: jest.fn() },
+        businessProfile: { findUnique: jest.fn() },
+        user: { findUnique: jest.fn() },
         staffMember: {
             findFirst: jest.fn(),
             findUnique: jest.fn(),

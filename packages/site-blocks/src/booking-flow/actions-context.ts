@@ -36,7 +36,7 @@ export interface FlowActionsContext {
     whenText: string;
     bookerFirst: string;
     /** What the booking page asks beyond the time, as the API takes it. */
-    extras: Record<string, string>;
+    extras: Record<string, string | boolean>;
     /** The next change of step is a new history entry (U9). */
     willPush: () => void;
 }

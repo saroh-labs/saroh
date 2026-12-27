@@ -9,11 +9,13 @@ import { SITE_FONTS } from "@/components/feature-pages/reach/site-fonts";
 import { CtaClickArea } from "@/components/shared/buttons/cta-click-area";
 import { JsonLd } from "@/components/shared/layout/json-ld";
 import { TradePage } from "@/components/solution/trade-page";
+import { GymsLanding } from "@/components/story/gyms-landing";
 import {
     hasTradeStory,
     TradeStoryPage,
 } from "@/components/story/trade-story-page";
 import { featureHref, featureList, features } from "@/content/features";
+import { GYMS_SEO, gymsPage } from "@/content/gyms-page";
 import { FREE_PLAN_LINE } from "@/content/home";
 import { tradeDay } from "@/content/solutions-days";
 import { TRADE_WORDS } from "@/content/solutions-trade";
@@ -70,6 +72,10 @@ export function generateStaticParams() {
     return builtSearchPages().map((p) => ({ slug: p.slug }));
 }
 
+/** `/for/gyms` as redrawn (design D, 23 Dec 2026): on with the gyms release. */
+const redrawnGyms = (slug: string) =>
+    slug === "gyms" && !featuresOff(env).includes("gyms-page");
+
 interface Props {
     params: Promise<{ slug: string }>;
 }
@@ -87,9 +93,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     if (!p) return {};
     return {
         ...pageMetadata({
-            title: pageTitle(p.title),
+            title: pageTitle(redrawnGyms(slug) ? GYMS_SEO.title : p.title),
             socialTitle: `Saroh for ${p.plural}`,
-            description: p.description,
+            description: redrawnGyms(slug)
+                ? GYMS_SEO.description
+                : p.description,
             path: p.path,
         }),
         ...(!isPublished(p.path) && {
@@ -111,13 +119,17 @@ export default async function ForPage({ params }: Props) {
     const free = catalog ? freePlanLine(catalog) : null;
 
     const start = cta({ src: `for-${slug}` });
+    // The answers drawn are the answers in the structured data.
+    const questions = redrawnGyms(slug)
+        ? gymsPage.faq.map(({ q, a }) => ({ question: q, answer: [a] }))
+        : p.questions;
     if (hasTradeStory(slug))
         return (
             <>
                 <JsonLd
                     data={[
                         breadcrumbLd([FOR_HUB, { name: p.name, path: p.path }]),
-                        questionsLd(p.questions),
+                        questionsLd(questions),
                     ]}
                 />
                 <CtaClickArea src={`for-${slug}`} mode={start.mode}>
@@ -126,15 +138,19 @@ export default async function ForPage({ params }: Props) {
                             {TRADE_WORDS.draft}
                         </p>
                     )}
-                    <TradeStoryPage
-                        slug={slug}
-                        src={`for-${slug}`}
-                        catalog={catalog}
-                        questions={p.questions.map((q) => ({
-                            q: q.question,
-                            a: q.answer,
-                        }))}
-                    />
+                    {redrawnGyms(slug) ? (
+                        <GymsLanding src={`for-${slug}`} read={read} />
+                    ) : (
+                        <TradeStoryPage
+                            slug={slug}
+                            src={`for-${slug}`}
+                            catalog={catalog}
+                            questions={p.questions.map((q) => ({
+                                q: q.question,
+                                a: q.answer,
+                            }))}
+                        />
+                    )}
                 </CtaClickArea>
             </>
         );

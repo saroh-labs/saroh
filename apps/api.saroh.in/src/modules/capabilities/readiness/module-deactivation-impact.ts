@@ -163,6 +163,8 @@ const LINES: Partial<Record<ModuleKey, readonly ImpactLine[]>> = {
                             startAt: { gt: now },
                             OR: [
                                 { status: "CONFIRMED" },
+                                // A request waiting for the team (DEC-307).
+                                { status: "REQUESTED" },
                                 // A pay-now hold still holding its place.
                                 {
                                     status: "PENDING",

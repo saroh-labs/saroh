@@ -136,7 +136,7 @@ describe("old page links that forward (KTD-3)", () => {
 
     it("collapses a chain and leaves nothing when the page goes back", async () => {
         const b = await business();
-        await sites.updatePage(b.ctx, b.site.id, b.bridal.id, { path: "/b" });
+        await sites.updatePage(b.ctx, b.site.id, b.bridal.id, { path: "/bb" });
         await sites.updatePage(b.ctx, b.site.id, b.bridal.id, { path: "/c" });
         expect(
             (await redirects.list(b.ctx, b.site.id)).map((r) => [

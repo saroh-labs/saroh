@@ -6,11 +6,17 @@
  *
  * Runs in the integration project (TEST_DATABASE_URL).
  */
-import { HttpException, NotFoundException } from "@nestjs/common";
+import {
+    ForbiddenException,
+    HttpException,
+    NotFoundException,
+} from "@nestjs/common";
 import { prisma } from "@saroh/database";
 
 import { FixedWindowRateLimiter } from "../bookings/rate-limiter";
+import { InvoicesService } from "../invoices/invoices.service";
 import { PublicPlansService } from "./public-plans.service";
+import { SubscriptionsService } from "./subscriptions.service";
 
 const tag = `${process.pid}-${Date.now()}`;
 let seq = 0;
@@ -136,6 +142,9 @@ describe("GET public/sites/:siteId/plans (G9, real database)", () => {
                 currency: "INR",
                 interval: "MONTH",
                 mostChosen: true,
+                // Nothing typed for its card yet (DEC-318).
+                features: [],
+                highlighted: false,
                 // Not GST-registered: no GST words.
                 gst: null,
             },
@@ -147,9 +156,87 @@ describe("GET public/sites/:siteId/plans (G9, real database)", () => {
                 currency: "INR",
                 interval: "WEEK",
                 mostChosen: false,
+                features: [],
+                highlighted: false,
                 gst: null,
             },
         ]);
+    });
+
+    it("serves each plan's feature lines and the one highlighted plan; only who may change plans sets them (DEC-318)", async () => {
+        const { organizationId, siteId } = await business();
+        const open = await plan(organizationId, "Open gym", "1200");
+        const all = await plan(organizationId, "All in", "2400");
+        const other = await business();
+        const theirs = await plan(other.organizationId, "Theirs", "900");
+        const owner = {
+            organizationId,
+            userId: "user_owner",
+            role: "OWNER",
+        } as const;
+        const plans = new SubscriptionsService(new InvoicesService());
+
+        await plans.setPlanSiteCard(owner, open, {
+            features: [" Gym floor ", "", "Lockers", "Gym floor"],
+            highlighted: true,
+        });
+        // Marking another takes the mark off the first: one per business.
+        expect(
+            await plans.setPlanSiteCard(owner, all, {
+                features: ["Everything in Open gym", "Every class"],
+                highlighted: true,
+            }),
+        ).toEqual({
+            features: ["Everything in Open gym", "Every class"],
+            highlighted: true,
+        });
+
+        const read = await service.list(siteId, "visitor");
+        const card = (id: string) => {
+            const p = read.plans.find((x) => x.id === id);
+            return { features: p?.features, highlighted: p?.highlighted };
+        };
+        expect(card(open)).toEqual({
+            features: ["Gym floor", "Lockers"],
+            highlighted: false,
+        });
+        expect(card(all)).toEqual({
+            features: ["Everything in Open gym", "Every class"],
+            highlighted: true,
+        });
+
+        // Two saves at once still leave one (security review): each waits
+        // for the other, then takes the mark off what it finds.
+        for (let round = 0; round < 3; round += 1) {
+            await Promise.all(
+                [open, all].map((id) =>
+                    plans.setPlanSiteCard(owner, id, { highlighted: true }),
+                ),
+            );
+            expect(
+                await prisma.subscriptionPlan.count({
+                    where: { organizationId, highlighted: true },
+                }),
+            ).toBe(1);
+        }
+        await plans.setPlanSiteCard(owner, all, { highlighted: true });
+
+        // A Member can't; and another business's plan is not there.
+        await expect(
+            plans.setPlanSiteCard({ ...owner, role: "MEMBER" }, open, {
+                highlighted: true,
+            }),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        await expectNotFound(
+            plans.setPlanSiteCard(owner, theirs, { highlighted: true }),
+        );
+        expect(
+            (
+                await prisma.subscriptionPlan.findUniqueOrThrow({
+                    where: { id: theirs },
+                })
+            ).highlighted,
+        ).toBe(false);
     });
 
     it("says whether Join works: only with a provider that opens a checkout (G20)", async () => {

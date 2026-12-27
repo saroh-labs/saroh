@@ -79,6 +79,7 @@ export default async function LookCheckoutPage({
                 }}
                 apiUrl={publicApiUrl()}
                 reach={reachOf(contact)}
+                whatsapp={checkout.whatsappConnected === true}
                 account={{
                     customer,
                     options: options ?? {

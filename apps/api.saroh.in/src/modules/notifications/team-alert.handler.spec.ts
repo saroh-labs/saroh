@@ -73,8 +73,14 @@ function makeTx() {
                 },
             }),
         },
-        paymentIntent: { findFirst: jest.fn() },
-        invoice: { findFirst: jest.fn() },
+        paymentIntent: {
+            findFirst: jest.fn(),
+            findMany: jest.fn().mockResolvedValue([]),
+        },
+        invoice: {
+            findFirst: jest.fn(),
+            findMany: jest.fn().mockResolvedValue([]),
+        },
         // A capture recorded at the wrong amount (PAY-06): none by default.
         paymentAttempt: { findFirst: jest.fn().mockResolvedValue(null) },
         paymentRefund: { findMany: jest.fn().mockResolvedValue([]) },
@@ -1961,6 +1967,38 @@ describe("members (#1150)", () => {
             select: { id: true },
         });
         expect(out.emails).toEqual([]);
+    });
+
+    it("an autopay payment already on its way is told of, not denied", async () => {
+        const tx = makeTx();
+        tx.customerSubscription.findFirst.mockResolvedValue(sub());
+        tx.subscriptionEvent.findFirst.mockResolvedValue({
+            id: "sev_1",
+            kind: "CANCEL_SCHEDULED",
+        });
+        tx.invoice.findMany.mockImplementation(
+            (args: { where: { status: string } }) =>
+                Promise.resolve(
+                    args.where.status === "ISSUED"
+                        ? [{ id: "inv_1", subscriptionId: "sub_1" }]
+                        : [],
+                ),
+        );
+        tx.paymentIntent.findMany.mockResolvedValue([
+            {
+                id: "pi_1",
+                invoiceId: "inv_1",
+                debitAfter: null,
+                createdAt: END,
+            },
+        ]);
+        await tellTeam(asTx(tx), ORG, cancelled);
+        expect(tx.notification.create).toHaveBeenCalledWith({
+            data: expect.objectContaining({
+                body: "It ends on 29 Oct 2026. The autopay payment already on its way will still be taken, and nothing after it.",
+            }),
+            select: { id: true },
+        });
     });
 
     it("emails who turned email on, naming nobody", async () => {

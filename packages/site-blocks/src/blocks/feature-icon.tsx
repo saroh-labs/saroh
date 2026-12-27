@@ -1,5 +1,7 @@
 import type { FeatureIcon } from "@saroh/block-contract";
 
+import { StrokeSvg } from "../lib/stroke-svg";
+
 /**
  * The Highlights points' line icons (U2, 5 Dec layouts), drawn from the
  * stored name: the house stroke set of the 5 Dec boards, on a 24 grid with
@@ -37,19 +39,8 @@ export function FeatureIconMark({
     className?: string;
 }) {
     return (
-        <svg
-            width={size}
-            height={size}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={strokeWidth}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            className={className}
-        >
+        <StrokeSvg size={size} width={strokeWidth} className={className}>
             <path d={PATHS[name]} />
-        </svg>
+        </StrokeSvg>
     );
 }

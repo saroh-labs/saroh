@@ -86,7 +86,7 @@ export function NewCustomerForm({
             }}
         >
             <div>
-                <Label htmlFor={ids.name}>Name</Label>
+                <Label htmlFor={ids.name}>Name (if they give one)</Label>
                 <Input
                     id={ids.name}
                     value={draft.name}
@@ -183,11 +183,10 @@ export function WalkInForm({
     const [name, setName] = useState(initial.name);
     const [phone, setPhone] = useState(initial.phone);
     const [error, setError] = useState<string | null>(null);
-    const ready = name.trim().length > 0;
     const copy = walkInCopy(phone);
 
+    // "No one, walk-in" (DEC-316): a name only if they give one.
     function use() {
-        if (!ready) return;
         if (walkInPhone(phone) === "short") {
             setError(WALK_IN_PHONE_ERROR);
             return;
@@ -256,7 +255,7 @@ export function WalkInForm({
                 >
                     Cancel
                 </Button>
-                <Button type="button" size="sm" disabled={!ready} onClick={use}>
+                <Button type="button" size="sm" onClick={use}>
                     {copy.action}
                 </Button>
             </div>

@@ -11,6 +11,7 @@ import {
     enqueueCustomerNotice,
 } from "../site-accounts/customer-notify-queue";
 import { membershipEndingNoticeKey } from "../site-accounts/notices/membership-ending";
+import { paidUpTo } from "./paid-up-to";
 
 /** The daily sweep's job type. */
 export const MEMBERSHIP_ENDING_TYPE = "membership.ending-notice";
@@ -225,9 +226,12 @@ export async function queueEndingNotice(
     const sub = await tx.customerSubscription.findFirst({
         where: { id: subscriptionId, organizationId },
         select: {
+            id: true,
             status: true,
             cancelAtPeriodEnd: true,
             currentPeriodEnd: true,
+            pausedAt: true,
+            pausedUntil: true,
             timezone: true,
         },
     });
@@ -238,6 +242,9 @@ export async function queueEndingNotice(
     ) {
         return "not_due";
     }
+    const endsAt =
+        (await paidUpTo(tx, organizationId, [sub])).get(sub.id) ??
+        sub.currentPeriodEnd;
     const cancel = await tx.subscriptionEvent.findFirst({
         where: { organizationId, subscriptionId, kind: "CANCEL_SCHEDULED" },
         orderBy: { createdAt: "desc" },
@@ -245,7 +252,7 @@ export async function queueEndingNotice(
     });
     if (
         !endingNoticeDue({
-            endsAt: sub.currentPeriodEnd,
+            endsAt,
             timeZone: DateTime.local().setZone(sub.timezone).isValid
                 ? sub.timezone
                 : await businessTimezone(tx, organizationId),
@@ -257,10 +264,7 @@ export async function queueEndingNotice(
     }
     if (!(await noticeOn(tx, organizationId, "MEMBERSHIP"))) return "off";
 
-    const eventKey = membershipEndingNoticeKey(
-        subscriptionId,
-        sub.currentPeriodEnd,
-    );
+    const eventKey = membershipEndingNoticeKey(subscriptionId, endsAt);
     // Told already, or waiting to go: the job's own claim makes it once
     // anyway; this keeps a daily run from queueing it again every day.
     const [told, waiting] = await Promise.all([
@@ -284,7 +288,7 @@ export async function queueEndingNotice(
         kind: "MEMBERSHIP_ENDING",
         eventKey,
         subscriptionId,
-        periodEnd: sub.currentPeriodEnd.toISOString(),
+        periodEnd: endsAt.toISOString(),
     });
     return "queued";
 }

@@ -7,6 +7,7 @@ import type {
 } from "@saroh/block-contract";
 import { resolveVariant } from "@saroh/block-contract";
 import { elementProps } from "../element-theme";
+import { Emphasised } from "../lib/emphasis";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { LookIcon } from "../look-icons";
@@ -358,7 +359,7 @@ export default function CtaSection({
         >
             <div className="mx-auto flex w-full max-w-screen-xl flex-col items-center px-5 text-center sm:px-[var(--site-page-margin)]">
                 <h2 className="font-site-heading max-w-[20ch] text-balance text-[calc(clamp(2.25rem,2.4vw_+_1.4rem,3.5rem)*var(--site-heading-scale))] font-semibold leading-[1.08] tracking-[-0.02em] [overflow-wrap:anywhere]">
-                    {heading}
+                    <Emphasised text={heading} />
                 </h2>
                 {text ? (
                     <p className="mt-4 max-w-[52ch] text-pretty text-[17px] leading-relaxed md:text-[18px]">

@@ -6,8 +6,8 @@ import type {
     ChromeHeader,
     ChromeMainAction,
     ChromeWord,
-    LookId,
     SiteChrome,
+    SiteLookId,
 } from "@saroh/block-contract";
 import {
     ANNOUNCEMENT_MAX,
@@ -16,6 +16,7 @@ import {
     CHROME_HEADERS,
     CHROME_WORD_MAX,
     CHROME_WORDS,
+    lookFrame,
 } from "@saroh/block-contract";
 import {
     CHROME_WORD_DEFAULTS,
@@ -115,7 +116,7 @@ export function ChromePicker({
 }) {
     const ids = useId();
     const chrome: SiteChrome = style.chrome ?? {};
-    const look: LookId | undefined = style.look;
+    const look: SiteLookId | undefined = style.look;
     const own = `${lookName(look)}’s own`;
     const set = (next: SiteChrome) => onChange(withChrome(style, next));
 
@@ -123,7 +124,9 @@ export function ChromePicker({
         {
             id: null,
             label: own,
-            picture: <ChromeFixturePreview part="header" look={look} />,
+            picture: (
+                <ChromeFixturePreview part="header" look={lookFrame(look)} />
+            ),
         },
         ...CHROME_HEADERS.map((id) => ({
             id,
@@ -131,7 +134,7 @@ export function ChromePicker({
             picture: (
                 <ChromeFixturePreview
                     part="header"
-                    look={look}
+                    look={lookFrame(look)}
                     chrome={{
                         header: id,
                         ...(id === "announcement"
@@ -152,7 +155,9 @@ export function ChromePicker({
         {
             id: null,
             label: own,
-            picture: <ChromeFixturePreview part="footer" look={look} />,
+            picture: (
+                <ChromeFixturePreview part="footer" look={lookFrame(look)} />
+            ),
         },
         ...CHROME_FOOTERS.map((id) => ({
             id,
@@ -161,7 +166,7 @@ export function ChromePicker({
             picture: (
                 <ChromeFixturePreview
                     part="footer"
-                    look={look}
+                    look={lookFrame(look)}
                     chrome={{ footer: id }}
                 />
             ),

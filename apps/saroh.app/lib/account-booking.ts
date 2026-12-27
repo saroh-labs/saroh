@@ -83,6 +83,8 @@ export function accountBookingBody(
     }
     const bookerPhone = text(r.bookerPhone, 24);
     if (bookerPhone && PHONE.test(bookerPhone)) body.bookerPhone = bookerPhone;
+    // "Send me updates on WhatsApp", ticked (DEC-306); unticked sends nothing.
+    if (r.whatsappOptIn === true) body.whatsappOptIn = true;
     // The tag of the QR code whose scan opened the page, if it is one.
     const source = qrSourceTag(r.source);
     if (source) body.source = source;

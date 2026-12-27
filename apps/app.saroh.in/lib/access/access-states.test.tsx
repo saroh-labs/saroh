@@ -286,6 +286,23 @@ describe("a lead's controls, by permission", () => {
         expect(consent(false)).not.toContain("<button");
         expect(consent(false)).toContain("REVOKED");
     });
+
+    it("a stop the customer made says why and can't be pressed; a bounce can", () => {
+        const consent = (source: string, theirs: boolean) =>
+            text(
+                <ConsentToggle
+                    contactId="contact_1"
+                    consent={{ EMAIL: "REVOKED", WHATSAPP: "GRANTED" }}
+                    stops={{ EMAIL: { source, theirs } }}
+                />,
+            );
+        const theirs = consent("site-account", true);
+        expect(theirs).toContain("Only they can turn it back on.");
+        expect(theirs.match(/<button[^>]* disabled=""/g)).toHaveLength(1);
+        const bounced = consent("email-bounce", false);
+        expect(bounced).toContain("Emails to this address bounced.");
+        expect(bounced).not.toMatch(/<button[^>]* disabled=""/);
+    });
 });
 
 describe("postParagraphs, a post's body as text", () => {

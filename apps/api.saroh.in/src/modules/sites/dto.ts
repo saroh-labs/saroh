@@ -21,6 +21,8 @@ import {
 import { INT_COLUMN_MAX } from "../../common/validation";
 
 import type { PageKind } from "@saroh/database";
+import type { SiteLookId } from "@saroh/templates";
+import { SITE_LOOK_IDS } from "@saroh/templates";
 
 import { PAGE_KINDS } from "./page-kinds";
 import type { PageStarter } from "./page-starters";
@@ -768,10 +770,11 @@ export class ScheduleGoLiveDto {
  * one.
  */
 export class CopyStarterContentDto {
-    @IsIn(["quiet", "live", "folio", "classic"], {
-        message: "look must be quiet, live, folio or classic",
+    // Every look a site may be in, the gym looks (DEC-317) included.
+    @IsIn([...SITE_LOOK_IDS, "classic"], {
+        message: "look must be one of the looks, or classic",
     })
-    look!: "quiet" | "live" | "folio" | "classic";
+    look!: SiteLookId | "classic";
 
     @IsOptional()
     @IsString()

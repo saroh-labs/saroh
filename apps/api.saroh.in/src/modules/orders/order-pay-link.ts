@@ -64,11 +64,19 @@ export type PayLinkOrder = Prisma.OrderGetPayload<{
     select: typeof PAY_LINK_ORDER_SELECT;
 }>;
 
-/** What clears a pay link: the order was paid online, cancelled or refunded. */
+/** What clears a pay link: the order was paid at the counter, cancelled or refunded. */
 export const RETIRED_PAY_LINK = {
     payTokenHash: null,
     payLinkCreatedAt: null,
 } as const;
+
+/**
+ * The link the customer paid through: it still opens the paid order, with
+ * the way back to the business, and never takes money again. Its hash
+ * without a date marks it (`public-order-pay.service.ts`). A balance owed
+ * later gets a new link.
+ */
+export const SPENT_PAY_LINK = { payLinkCreatedAt: null } as const;
 
 /** How the order stands for a pay link. */
 export type PayLinkStanding = "DUE" | "PAID" | "CLOSED";

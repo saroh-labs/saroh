@@ -65,7 +65,7 @@ on:
 - Orders
 - Customers and leads
 - Bookings: Calendar and List, courses and class waitlists. Class packs are
-  built but on no plan (DEC-099)
+  offered again where rolled out and on the business's plan (DEC-320)
 - Subscriptions and memberships
 - GST invoices and bills of supply
 - Insights

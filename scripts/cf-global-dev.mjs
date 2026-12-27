@@ -40,6 +40,8 @@ export function globalDevConfig(config, dir, domain) {
                 // off (DEC-225: the templates' sample sites show a team).
                 NEXT_PUBLIC_AI_APPS: "on",
                 NEXT_PUBLIC_SOCIAL: "on",
+                // The redrawn /solutions/gyms (DEC-323), as on saroh.io.
+                NEXT_PUBLIC_GYMS_PAGE: "on",
             },
         };
     }

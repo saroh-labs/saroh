@@ -10,6 +10,7 @@ import {
 import type { Booking, Service } from "@saroh/database";
 import { Prisma, prisma } from "@saroh/database";
 
+import { mailboxKey } from "../../common/mailbox-key";
 import { prismaErrorCode } from "../../common/prisma-errors";
 import { ActivationEvents } from "../analytics/activation-events";
 import { notTakingOrders } from "../billing/paused-errors";
@@ -147,6 +148,19 @@ export interface PublicHold {
  */
 const RACE_REREAD_MS = [20, 80, 200] as const;
 
+/**
+ * Public bookings one mailbox may be sent in a day, across businesses: a
+ * guard against filling a stranger's inbox, not a plan limit.
+ */
+export const BOOKINGS_PER_MAILBOX_A_DAY = 20;
+
+/** Every booking-page limit's refusal, in the same words. */
+const tooManyBookings = () =>
+    new HttpException(
+        "Too many booking attempts. Please slow down and try again shortly",
+        429,
+    );
+
 @Injectable()
 export class PublicBookingsService {
     /**
@@ -163,6 +177,15 @@ export class PublicBookingsService {
         @Optional() private readonly activation?: ActivationEvents,
         // Closes a let-go hold's open intent at its provider (DEC-208).
         @Optional() private readonly payments?: PaymentsService,
+        // Bookings one booker's mailbox gets a day (D2); tests pass their own.
+        @Optional()
+        private readonly mailboxLimiter: WindowLimiter & {
+            blocked(key: string): boolean | Promise<boolean>;
+        } = new SharedRateLimiter(
+            "booking-mailbox",
+            BOOKINGS_PER_MAILBOX_A_DAY,
+            24 * 60 * 60 * 1000,
+        ),
     ) {}
 
     /**
@@ -635,19 +658,29 @@ export class PublicBookingsService {
             const allowed = await this.rateLimiter.take(
                 `${serviceId}:${ipHash}`,
             );
-            if (!allowed) {
-                throw new HttpException(
-                    "Too many booking attempts. Please slow down and try again shortly",
-                    429,
-                );
-            }
+            if (!allowed) throw tooManyBookings();
         }
 
         // 4. Idempotency pre-check — replay an existing booking unchanged, but
         //    only to the same booker: a key alone does not hand over someone
         //    else's booking (or its meeting link).
         const existing = await bookingByKey(serviceId, input);
-        if (existing) return this.replay(existing, input, place, now);
+        if (existing) return this.replay(existing, input, place, now, signedIn);
+
+        // Per recipient, after the replay (a retry sends nothing new): each
+        // booking emails its booker, and a request may email them twice
+        // (asked, then turned down or run out), so one mailbox, however
+        // its address is written, takes only so many a day from anyone.
+        // Said as every other limit here is. Only bookings made count (taken
+        // below): attempts that fail can't use up a stranger's mailbox.
+        // shortcut: check-then-take lets racing requests pass the cap by a
+        // few; a reserve-then-release window if that is ever abused.
+        const mailbox = input.bookerEmail
+            ? mailboxKey(input.bookerEmail)
+            : null;
+        if (mailbox && (await this.mailboxLimiter.blocked(mailbox))) {
+            throw tooManyBookings();
+        }
 
         // The same person, the same session (A9): said before anything is
         // held. The reservation checks it again under its lock.
@@ -698,7 +731,7 @@ export class PublicBookingsService {
             );
         } catch (err) {
             const twin = await bookingByKey(serviceId, input);
-            if (twin) return this.replay(twin, input, place, now);
+            if (twin) return this.replay(twin, input, place, now, signedIn);
             throw err;
         }
         if (input.pay === "DESK") person.paidWith = "DESK";
@@ -876,8 +909,9 @@ export class PublicBookingsService {
         }
         // An idempotency race replays the winner, which made its own token.
         if (made.bookingId !== booking.id) {
-            return this.replay(booking, input, place, now);
+            return this.replay(booking, input, place, now, signedIn);
         }
+        if (mailbox) await this.mailboxLimiter.take(mailbox);
         // A treatment's visit 1 names its order, written after the booking.
         if (treatmentStore) {
             booking = await prisma.booking.findUniqueOrThrow({
@@ -973,10 +1007,11 @@ export class PublicBookingsService {
 
     /**
      * An idempotent replay, to the same booker for the same booking only: the
-     * same email, time, person (when one was asked for), way of paying and
+     * same account when signed in, else the same email; and the same time, person (when one was asked for), way of paying and
      * place (when Where was answered, E7).
      * A retry that changed any of them is not the request that booked — the
-     * page would show the new time over the old booking. A hold still inside
+     * page would show the new time over the old booking. Nor is one cancelled
+     * since: it isn't booked. A hold still inside
      * its time gets a fresh pay token (only the first one's hash was kept).
      */
     private async replay(
@@ -984,7 +1019,21 @@ export class PublicBookingsService {
         input: BookInput,
         place: string | null,
         now: Date = new Date(),
+        signedIn?: SignedInCustomer,
     ): Promise<{ booking: Booking; payToken: string | null }> {
+        if (existing.status === "CANCELLED") {
+            throw new ConflictException(
+                "That booking was cancelled. Refresh the page and book again.",
+            );
+        }
+        const email = (input.bookerEmail ?? "").trim().toLowerCase();
+        // Two accounts by phone alone both have no email, so it never tells
+        // them apart. The contact covers an account merged since.
+        const theirs = signedIn
+            ? existing.customerAccountId === signedIn.accountId ||
+              existing.contactId === signedIn.contactId
+            : email !== "" &&
+              (existing.bookerEmail ?? "").toLowerCase() === email;
         const paidAs =
             existing.paidWith === "DESK"
                 ? "DESK"
@@ -997,8 +1046,7 @@ export class PublicBookingsService {
                         : "NOW"
                     : undefined;
         if (
-            (existing.bookerEmail ?? "").toLowerCase() !==
-                (input.bookerEmail ?? "").trim().toLowerCase() ||
+            !theirs ||
             existing.startAt.getTime() !== new Date(input.startAt).getTime() ||
             (input.staffId !== undefined &&
                 existing.staffId !== input.staffId) ||

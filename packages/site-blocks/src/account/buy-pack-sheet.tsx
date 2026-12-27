@@ -17,6 +17,7 @@ import type { PackKind } from "../prices/pack-words";
 import { packPayPrice } from "../prices/pack-words";
 import { NOT_TAKING_ORDERS_TEXT } from "../shop/not-taking-orders";
 import { usePayInPerson } from "../site-business";
+import { CheckoutStopped, ConfirmingPayment } from "./checkout-states";
 import { accountMoney } from "./model";
 import type {
     AccountPackCheckout,
@@ -67,7 +68,7 @@ type Phase =
           status: "open" | CheckoutOutcome;
       }
     | { kind: "confirming"; started: AccountPackCheckout; tries: number }
-    | { kind: "closed"; started: AccountPackCheckout };
+    | { kind: "closed" | "owed-back"; started: AccountPackCheckout };
 
 export interface BuyPackSheetProps {
     open: boolean;
@@ -217,8 +218,10 @@ function BuyPack({
                             return;
                         }
                         setPhase(
-                            result?.ok && result.data.state === "closed"
-                                ? { kind: "closed", started }
+                            result?.ok &&
+                                (result.data.state === "closed" ||
+                                    result.data.state === "owed-back")
+                                ? { kind: result.data.state, started }
                                 : {
                                       kind: "confirming",
                                       started,
@@ -273,50 +276,34 @@ function BuyPack({
     if (phase.kind === "confirming") {
         const late = phase.tries >= PACK_POLL_TRIES;
         return (
-            <div className="mt-3">
-                <p
-                    role="status"
-                    className="text-site-fg text-[15px] font-semibold"
-                >
-                    Confirming your payment
-                </p>
-                <p className="text-site-body mt-1 text-sm leading-normal">
-                    {late
-                        ? "This is taking longer than usual. You can close this. Your pack shows on this page as soon as the payment is confirmed."
-                        : "Hold on a moment while we confirm it with the payment provider."}
-                </p>
-                <p className="text-site-muted mt-3 text-sm">
-                    {phase.started.pack.name} ·{" "}
-                    {accountMoney(phase.started.total, phase.started.currency)}
-                </p>
-                {late ? (
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className={sheetButton(false)}
-                    >
-                        Close
-                    </button>
-                ) : null}
-            </div>
+            <ConfirmingPayment
+                late={late}
+                lateWords="Your pack shows on this page as soon as the payment is confirmed."
+                paying={`${phase.started.pack.name} · ${accountMoney(phase.started.total, phase.started.currency)}`}
+                onClose={onClose}
+            />
+        );
+    }
+
+    if (phase.kind === "owed-back") {
+        return (
+            <CheckoutStopped action="Close" onAction={onClose}>
+                We got your payment, but the pack couldn&apos;t be added.{" "}
+                {businessName} owes you the money back. Don&apos;t pay again:
+                get in touch with them.
+            </CheckoutStopped>
         );
     }
 
     if (phase.kind === "closed") {
         return (
-            <>
-                <p role="alert" className={cn(destructiveAlertClasses, "mt-3")}>
-                    This payment has closed, so nothing was bought. Start again
-                    to buy the pack.
-                </p>
-                <button
-                    type="button"
-                    onClick={() => setPhase({ kind: "choose" })}
-                    className={sheetButton(false)}
-                >
-                    Start again
-                </button>
-            </>
+            <CheckoutStopped
+                action="Start again"
+                onAction={() => setPhase({ kind: "choose" })}
+            >
+                This payment has closed, so nothing was bought. Start again to
+                buy the pack.
+            </CheckoutStopped>
         );
     }
 

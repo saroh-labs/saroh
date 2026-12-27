@@ -13,7 +13,8 @@ import { accountMoney, bookingWhen } from "./model";
  */
 
 export type AccountBookingState =
-    "booked" | "attended" | "missed" | "cancelled";
+    // "requested": waiting for the business to confirm it (DEC-307).
+    "booked" | "requested" | "attended" | "missed" | "cancelled";
 
 export interface AccountCancelTerms {
     late: boolean;
@@ -175,6 +176,7 @@ export function moveClassHref(ref: string): string {
 
 const STATE_TAG: Record<AccountBookingState, string> = {
     booked: "Booked",
+    requested: "Requested",
     attended: "Attended",
     missed: "Missed",
     cancelled: "Cancelled",

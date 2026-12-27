@@ -30,7 +30,7 @@ import type { Feature, FeatureSlug } from "./types";
  * pages (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-12-09";
+export const UPDATED = "2026-12-26";
 
 export const features: Record<FeatureSlug, Feature> = {
     dashboard: {
@@ -765,7 +765,7 @@ export const features: Record<FeatureSlug, Feature> = {
             },
             {
                 title: "Only what you can do",
-                body: "It acts as you, with your role. It can't cancel bookings, refund, touch billing or change your team, and it never sees sensitive customer details.",
+                body: "It acts as you, with your role. It cancels a booking only when you confirm, can't choose a refund or touch billing, and never sees sensitive customer details.",
             },
             {
                 title: "Nothing goes live by itself",
@@ -831,7 +831,7 @@ export const features: Record<FeatureSlug, Feature> = {
             },
             {
                 title: "Nothing saved without you",
-                body: "Every change is a card you confirm. It never deletes, cancels or refunds.",
+                body: "Every change is a card you confirm, a cancelled booking, a payment reminder or a team invitation too. Those three have no Undo. It never deletes anything.",
             },
             {
                 title: "English, Hinglish or Hindi",

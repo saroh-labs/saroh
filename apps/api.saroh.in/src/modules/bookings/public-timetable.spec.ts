@@ -18,6 +18,8 @@ const STRENGTH = {
     name: "Strength",
     description: "Barbell basics, coached in a small group.",
     durationMinutes: 45,
+    level: "BEGINNER" as const,
+    category: "Strength",
     priceCents: 70_000,
     currency: "INR",
     gst: null,
@@ -38,6 +40,9 @@ function week(
                 endAt: s.startAt,
                 staffId: "st_1",
                 staffName: "Meera",
+                staffPhotoUrl: "https://media.example.com/meera.jpg",
+                level: "BEGINNER",
+                category: "Strength",
                 placesLeft: s.placesLeft,
             })),
         })),
@@ -63,6 +68,7 @@ describe("timetableRows", () => {
                     ],
                 },
             ]),
+            new Map([["st_1", "https://media.example.com/meera.jpg"]]),
         );
         expect(rows).toEqual([
             {
@@ -74,6 +80,9 @@ describe("timetableRows", () => {
                 date: "2026-10-06",
                 time: "07:00",
                 staffName: "Meera",
+                staffPhotoUrl: "https://media.example.com/meera.jpg",
+                level: "BEGINNER",
+                category: "Strength",
                 placesLeft: 4,
                 capacity: 12,
                 // The class's own price, as the services list serves it.

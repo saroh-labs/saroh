@@ -1,6 +1,6 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 import { Button } from "@saroh/ui/button";
 import { EmptyState } from "@saroh/ui/data-state";
 import {
@@ -35,7 +35,7 @@ export function DraftTools({
     lookName,
 }: {
     starter: StarterContentActions;
-    lookName: (look: LookId | null) => string;
+    lookName: (look: SiteLookId | null) => string;
 }) {
     const [filling, setFilling] = useState(false);
     const [open, setOpen] = useState(false);
@@ -120,7 +120,7 @@ function VersionList({
 }: {
     versions: ReturnType<typeof useDraftVersions>;
     blocked: string | null;
-    lookName: (look: LookId | null) => string;
+    lookName: (look: SiteLookId | null) => string;
 }) {
     const { read } = versions;
     if (read === null) {

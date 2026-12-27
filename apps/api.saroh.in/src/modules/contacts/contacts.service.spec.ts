@@ -51,6 +51,10 @@ jest.mock("@saroh/database", () => {
             googleCalendarConnection: { count: jest.fn() },
             job: { create: jest.fn() },
             customerSubscription: { count: jest.fn() },
+            batchEnrollment: {
+                findMany: jest.fn().mockResolvedValue([]),
+                updateMany: jest.fn(),
+            },
             packPurchase: { count: jest.fn() },
             courseEnrollment: { count: jest.fn(), deleteMany: jest.fn() },
             // A delete counts their orders and invoices first (DEC-042).
@@ -59,6 +63,7 @@ jest.mock("@saroh/database", () => {
                 count: jest.fn().mockResolvedValue(0),
             },
             auditEvent: { create: jest.fn() },
+            consent: { deleteMany: jest.fn() },
             customerIdentityLink: { findMany: jest.fn() },
             customer: { findMany: jest.fn() },
             order: {
@@ -721,6 +726,7 @@ describe("ContactsService.create", () => {
                 firstName: "Meera",
                 lastName: null,
                 phone: null,
+                phoneTrusted: false,
                 company: null,
                 source: "manual",
             },
@@ -870,7 +876,12 @@ describe("ContactsService.remove", () => {
         });
         expect(leadCount).toHaveBeenCalledWith({ where: { contactId: "c_1" } });
         expect(contactDelete).toHaveBeenCalledWith({ where: { id: "c_1" } });
-        expect(bookingUpdateMany).not.toHaveBeenCalled();
+        // None is cancelled; what they had booked only lets go of them.
+        expect(bookingUpdateMany).not.toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({ status: "CANCELLED" }),
+            }),
+        );
     });
 
     it("revokes the pay links on their invoices before the contact goes (U13)", async () => {
@@ -928,6 +939,7 @@ describe("ContactsService.remove", () => {
                                 status: "ACTIVE",
                             },
                         },
+                        { batchEnrollment: { contactId: "c_1" } },
                     ],
                 }),
             }),

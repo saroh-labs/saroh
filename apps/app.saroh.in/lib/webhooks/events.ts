@@ -21,7 +21,18 @@ export const EVENT_WORDS: Record<
     },
     "customer.created": { label: "New customer", read: "contact:read" },
     "enquiry.received": { label: "New enquiry", read: "lead:read" },
+    "message.received": { label: "New message", read: "message:read" },
+    "message.status_changed": {
+        label: "Message delivered or read",
+        read: "message:read",
+    },
 };
+
+/** Events of the Messages module: offered only while it is on (DEC-057). */
+export const MESSAGE_EVENTS: readonly WebhookEvent[] = [
+    "message.received",
+    "message.status_changed",
+];
 
 /** What "Send a test" sends, in the log. */
 const PING_LABEL = "Test message";

@@ -26,6 +26,26 @@ describe("a key's scope", () => {
         ]);
     });
 
+    it("keeps a hidden module row's rights when a key is edited", () => {
+        // Messages off: the sheet drops message:* from what it offers.
+        const may = (a: string) => !a.startsWith("message:");
+        const levels = levelsOf([
+            "store:read",
+            "message:read",
+            "message:write",
+        ]);
+        expect(scopeOf(levels, may)).toEqual([
+            "store:read",
+            "service:read",
+            "site:read",
+            "subscription:read",
+            "message:read",
+            "message:write",
+        ]);
+        // A new key starts with none: nothing hidden is added.
+        expect(scopeOf(NEW_KEY_LEVELS, may)).not.toContain("message:read");
+    });
+
     it("reads back into levels, a change action making Change", () => {
         expect(levelsOf(["store:read", "store:write", "lead:read"])).toEqual({
             catalogue: "change",
@@ -33,6 +53,7 @@ describe("a key's scope", () => {
             orders: "none",
             customers: "none",
             enquiries: "see",
+            messages: "none",
         });
     });
 

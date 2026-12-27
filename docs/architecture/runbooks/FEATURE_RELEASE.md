@@ -25,6 +25,7 @@ the operator's notes.
 | API and webhooks | `NEXT_PUBLIC_DEVELOPERS` | `developers`      | `API_SECRET`, `API_STOREFRONT`, `API_WEBHOOKS` flags; `NEXT_PUBLIC_API_AREA`              |
 | Docs site        | `NEXT_PUBLIC_DOCS`       | `docs`            | none: says docs.saroh.in answers                                                          |
 | Templates        | `NEXT_PUBLIC_TEMPLATES`  | `templates`       | `SITE_TEMPLATE_CHOICE` flag (DEC-135, DEC-216)                                            |
+| Gyms page        | `NEXT_PUBLIC_GYMS_PAGE`  | `gyms-page`       | Check-in, class reminders and batches live first; on saroh.in and saroh.tech              |
 | Google Calendar  | none yet                 | none yet          | `GOOGLE_CALENDAR` flag (#1047, #1048), then `GOOGLE_CALENDAR_PUSH` for instant busy times |
 
 ## The release check
@@ -134,6 +135,29 @@ One commit on the batch branch, for one feature, after the owner's go:
 Roll back by removing the switch from production vars and redeploying
 `web`; the API flag goes off in the admin console.
 
+### Check-in, batches and visits: one-time commands
+
+The release that adds the `Visit` table is not finished until both commands
+below have run on each environment. Without the first, everyone marked Came
+before the release shows no visits and no last visit. Run them after the
+migrations, in a one-off container from the API's image, never in the serving
+API (`SHOWCASE_BUSINESSES.md` → "in a one-off container": snapshot, host
+check, temp env file). Dry run, read the counts, `--apply`, then a dry run
+that must say nothing is left:
+
+```bash
+node apps/api.saroh.in/dist/cli/visits.cli.js            # dry run
+node apps/api.saroh.in/dist/cli/visits.cli.js --apply
+node apps/api.saroh.in/dist/cli/customer-links.cli.js    # dry run
+node apps/api.saroh.in/dist/cli/customer-links.cli.js --apply
+```
+
+`packages/database/src/backfill/class-access.cli.ts` is **not** part of this:
+it waits for the owner's go (DEC-315) and writes unless `--dry-run` is given.
+
+The API and its migrations go live before the web apps: an older API refuses
+the customer page's switch for offers.
+
 ### Token billing's switch day (billing map U14)
 
 Three switches on the same day, never one without the others, because the
@@ -174,6 +198,15 @@ when they are built, so:
 
 docs.saroh.tech (`docs-global`) goes up at the Global launch step
 (`GLOBAL_LAUNCH.md`).
+
+### Messages in the API docs
+
+The docs have no switches, so until Messages is on in production they leave it
+out (25 Dec 2026). When it is released: bring back
+`apps/docs.saroh.in/content/api/messages.mdx` (from the commit before this
+line was added), its line in `_meta.js` and the `message.received` and
+`message.status_changed` rows in `webhooks.mdx`; drop `NOT_RELEASED` in
+`packages/api-contract/scripts/openapi.ts` and run `pnpm openapi`.
 
 ## 4. The pricing catalogue (owner, admin)
 

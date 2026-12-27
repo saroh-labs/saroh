@@ -1,8 +1,10 @@
 import type { Prisma } from "@saroh/database";
 
 import { AuditAction } from "../audit/audit.service";
+import { endPlacesInTx } from "../batches/batch-offer";
 import { removeWaitlistInTx } from "../bookings/waitlist-merge";
 import { queueCalendarSyncInTx } from "../calendar-sync/queue-sync";
+import { scrambleStopsInTx } from "../communications/email-stop";
 import { reservedRemovedEmail } from "../contacts/contact-email";
 import { anonymiseStoreCustomersInTx } from "../customers/anonymise-customer";
 import { enqueueDataRequestEmail } from "../site-accounts/data-request-email.handler";
@@ -117,6 +119,20 @@ export async function removeDetailsInTx(
     const { own } = await linkedStoreCustomers(tx, contactId);
     const accounts = await theirAccounts(tx, organizationId, contactId);
     const accountIds = accounts.map((a) => a.id);
+    // Read before anything blanks them: their stops are kept by these.
+    const [person, storeEmails] = await Promise.all([
+        tx.contact.findUnique({
+            where: { id: contactId },
+            select: { email: true },
+        }),
+        tx.customer.findMany({
+            where: { id: { in: own } },
+            select: { email: true },
+        }),
+    ]);
+    const theirEmails = [person, ...accounts, ...storeEmails].flatMap((r) =>
+        r?.email ? [r.email] : [],
+    );
     const orderWhere = theirOrdersWhere(organizationId, own, accountIds);
     const orders = await tx.order.findMany({
         where: orderWhere,
@@ -149,6 +165,9 @@ export async function removeDetailsInTx(
             }),
             gstin: null,
             notes: null,
+            // No link keeps opening their order, paid or not.
+            payTokenHash: null,
+            payLinkCreatedAt: null,
         },
     });
     await tx.reviewInvitation.updateMany({
@@ -234,13 +253,23 @@ export async function removeDetailsInTx(
         where: { contactId },
     });
     const consents = await tx.consent.deleteMany({ where: { contactId } });
+    // What they stopped stays stopped, their address scrambled.
+    await scrambleStopsInTx(tx, organizationId, theirEmails);
     const threadMessages = await tx.customerThreadMessage.count({
         where: { organizationId, thread: { contactId } },
     });
     // Their places in line go; a place held for them passes on (A12).
     await removeWaitlistInTx(tx, { organizationId, contactId, now });
+    // Their batch places end, and each goes to the next in line (DEC-315).
+    await endPlacesInTx(tx, { organizationId, contactId }, now);
     // The thread goes with every message in it (A13).
     await tx.customerThread.deleteMany({
+        where: { organizationId, contactId },
+    });
+    // Their conversations go with every message in them, and their places
+    // in broadcasts (DEC-306).
+    await tx.conversation.deleteMany({ where: { organizationId, contactId } });
+    await tx.broadcastRecipient.deleteMany({
         where: { organizationId, contactId },
     });
 
@@ -290,6 +319,7 @@ export async function removeDetailsInTx(
             firstName: null,
             lastName: null,
             phone: null,
+            phoneTrusted: false,
             company: null,
             gstin: null,
             addressLine1: null,

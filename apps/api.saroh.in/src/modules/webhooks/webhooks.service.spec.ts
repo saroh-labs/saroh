@@ -17,6 +17,7 @@ jest.mock("../../env", () => ({
 jest.mock("../invoices/order-invoicing", () => ({
     ensureOrderInvoice: jest.fn().mockResolvedValue(null),
     creditNoteForRefund: jest.fn().mockResolvedValue(null),
+    creditRefundedPeriodInTx: jest.fn().mockResolvedValue(undefined),
     creditRestOfOrder: jest.fn().mockResolvedValue(undefined),
     invoiceSupersededPayment: jest.fn().mockResolvedValue(null),
     settleSupplementaryInvoices: jest.fn().mockResolvedValue(0),
@@ -265,8 +266,7 @@ describe("WebhooksService signature verification", () => {
             where: { id: "order_1" },
             data: {
                 paymentStatus: "PAID",
-                // Paid or refunded: the order's pay link is cleared (B11).
-                payTokenHash: null,
+                // Paid: its link takes nothing more, and still opens it.
                 payLinkCreatedAt: null,
             },
         });

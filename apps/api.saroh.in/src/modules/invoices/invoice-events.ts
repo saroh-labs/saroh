@@ -186,7 +186,10 @@ export interface InvoiceEventView {
     channel: InvoiceEventChannel | null;
     messageId: string | null;
     to: string | null;
-    /** QUEUED or SUPPRESSED on a send; null otherwise. */
+    /**
+     * QUEUED or SUPPRESSED on a send, CANCELLED once it was dropped before it
+     * went (the invoice settled or sent again first); null otherwise.
+     */
     status: string | null;
     thread: boolean;
     reason: string | null;
@@ -255,10 +258,22 @@ export async function readInvoiceEvents(
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take,
     });
-    const names = await namesOf(
-        db,
-        rows.map((r) => r.actorUserId),
-    );
+    const messageIds = rows.flatMap((r) => (r.messageId ? [r.messageId] : []));
+    const [names, dropped] = await Promise.all([
+        namesOf(
+            db,
+            rows.map((r) => r.actorUserId),
+        ),
+        db.message.findMany({
+            where: {
+                organizationId,
+                id: { in: messageIds },
+                status: "CANCELLED",
+            },
+            select: { id: true },
+        }),
+    ]);
+    const droppedIds = new Set(dropped.map((m) => m.id));
     return rows.map((r) => {
         const d = (r.data ?? {}) as Record<string, unknown>;
         return {
@@ -269,7 +284,10 @@ export async function readInvoiceEvents(
             channel: (r.channel as InvoiceEventChannel | null) ?? null,
             messageId: r.messageId,
             to: str(d.to),
-            status: str(d.status),
+            status:
+                r.messageId && droppedIds.has(r.messageId)
+                    ? "CANCELLED"
+                    : str(d.status),
             thread: d.thread === true,
             reason: str(d.reason),
             creditNoteId: str(d.creditNoteId),

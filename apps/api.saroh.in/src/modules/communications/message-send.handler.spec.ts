@@ -3,7 +3,9 @@
 // AES-256-GCM crypto round-trips the sealed provider credentials the handler
 // decrypts. The provider is a FakeCommsProvider — no network.
 jest.mock("../../env", () => ({
+    declaredNodeEnv: "test",
     env: {
+        API_PUBLIC_URL: "https://api.example.com",
         PAYMENTS_ENC_KEY:
             "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
     },
@@ -17,10 +19,26 @@ jest.mock("./confirmation-stamp", () => ({
 jest.mock("@saroh/database", () => {
     const client = {
         delivery: { findUnique: jest.fn(), update: jest.fn() },
-        message: { findUnique: jest.fn(), update: jest.fn() },
+        message: {
+            findUnique: jest.fn(),
+            update: jest.fn(),
+            count: jest.fn().mockResolvedValue(0),
+        },
+        invoice: { findUnique: jest.fn() },
         communicationProvider: { findUnique: jest.fn(), updateMany: jest.fn() },
         job: { create: jest.fn() },
         customerNotice: { findFirst: jest.fn() },
+        customerEmailSender: { findUnique: jest.fn().mockResolvedValue(null) },
+        organization: {
+            findUnique: jest.fn().mockResolvedValue({ name: "Acme Studio" }),
+        },
+        businessProfile: {
+            findUnique: jest
+                .fn()
+                .mockResolvedValue({ contactEmail: "owner@example.com" }),
+        },
+        site: { findFirst: jest.fn().mockResolvedValue(null) },
+        emailLook: { findUnique: jest.fn().mockResolvedValue(null) },
     };
     return {
         prisma: {
@@ -109,6 +127,9 @@ describe("MessageSendHandler", () => {
         expect(fake.calls[0]).toMatchObject({
             to: "a@b.com",
             from: "hi@acme.com",
+            // ADR-012: the business's name and contact email by default.
+            fromName: "Acme Studio",
+            replyTo: "owner@example.com",
             subject: "Hi",
             body: "hello there",
             credentials: CREDS,
@@ -128,6 +149,28 @@ describe("MessageSendHandler", () => {
         expect(messageUpdate).toHaveBeenCalledWith({
             where: { id: "msg_1" },
             data: { status: "SENT" },
+        });
+    });
+
+    it("sends the business's chosen name and reply-to (ADR-012)", async () => {
+        deliveryFindUnique.mockResolvedValue({ id: "del_1", status: "QUEUED" });
+        messageFindUnique.mockResolvedValue(message);
+        providerFindUnique.mockResolvedValue(sealedProviderRow());
+        (
+            prisma.customerEmailSender.findUnique as jest.Mock
+        ).mockResolvedValueOnce({
+            fromName: "Acme Front Desk",
+            replyTo: "desk@example.com",
+        });
+        const fake = new FakeCommsProvider("EMAIL");
+
+        await new MessageSendHandler(new FakeCommsProviderFactory(fake)).handle(
+            job(),
+        );
+
+        expect(fake.calls[0]).toMatchObject({
+            fromName: "Acme Front Desk",
+            replyTo: "desk@example.com",
         });
     });
 
@@ -378,6 +421,82 @@ describe("MessageSendHandler", () => {
         expect(deliveryUpdate).not.toHaveBeenCalled();
     });
 
+    it.each([
+        ["paid since", { status: "PAID" }, 0],
+        ["voided since", { status: "VOID" }, 0],
+        ["sent again since, its link replaced", { status: "ISSUED" }, 1],
+    ])(
+        "a retried invoice email never goes once the invoice was %s",
+        async (_why, invoice, newer) => {
+            deliveryFindUnique.mockResolvedValue({
+                id: "del_1",
+                status: "FAILED",
+            });
+            messageFindUnique.mockResolvedValue({
+                ...message,
+                template: "INVOICE_REMINDER",
+                invoiceId: "inv_1",
+                createdAt: new Date(),
+            });
+            providerFindUnique.mockResolvedValue(sealedProviderRow());
+            (prisma.invoice.findUnique as jest.Mock).mockResolvedValue(invoice);
+            (prisma.message.count as jest.Mock).mockResolvedValue(newer);
+            const fake = new FakeCommsProvider("EMAIL");
+            await new MessageSendHandler(
+                new FakeCommsProviderFactory(fake),
+            ).handle(job());
+            expect(fake.calls).toHaveLength(0);
+            expect(deliveryUpdate).toHaveBeenCalledWith({
+                where: { id: "del_1" },
+                data: { status: "CANCELLED" },
+            });
+            expect(messageUpdate).toHaveBeenCalledWith({
+                where: { id: "msg_1" },
+                data: { status: "CANCELLED" },
+            });
+        },
+    );
+
+    it.each([
+        ["BOOKING_REMINDER_SOON", 61, 0],
+        ["BOOKING_REMINDER_SOON", 36, 1],
+        ["BOOKING_REMINDER", 156, 1],
+    ])(
+        "%s retried after %i minutes is sent %i times",
+        async (template, minutes, sent) => {
+            deliveryFindUnique.mockResolvedValue({
+                id: "del_1",
+                status: "FAILED",
+            });
+            messageFindUnique.mockResolvedValue({
+                ...message,
+                template,
+                createdAt: new Date(Date.now() - minutes * 60_000),
+            });
+            providerFindUnique.mockResolvedValue(sealedProviderRow());
+            const fake = new FakeCommsProvider("EMAIL");
+            await new MessageSendHandler(
+                new FakeCommsProviderFactory(fake),
+            ).handle(job());
+            expect(fake.calls).toHaveLength(sent);
+        },
+    );
+
+    it("a receipt still goes on a paid invoice", async () => {
+        deliveryFindUnique.mockResolvedValue({ id: "del_1", status: "QUEUED" });
+        messageFindUnique.mockResolvedValue({
+            ...message,
+            template: "INVOICE_RECEIPT",
+            invoiceId: "inv_1",
+        });
+        providerFindUnique.mockResolvedValue(sealedProviderRow());
+        const fake = new FakeCommsProvider("EMAIL");
+        await new MessageSendHandler(new FakeCommsProviderFactory(fake)).handle(
+            job(),
+        );
+        expect(fake.calls).toHaveLength(1);
+    });
+
     it("records FAILED (no send) when no provider is connected for the channel", async () => {
         deliveryFindUnique.mockResolvedValue({ id: "del_1", status: "QUEUED" });
         messageFindUnique.mockResolvedValue(message);
@@ -516,6 +635,89 @@ describe("MessageSendHandler", () => {
             status: "FAILED",
             error: "how to pay missing",
         });
+    });
+
+    it("frames a switchable email with why they got it, Stop these emails and the one-click headers (DEC-305)", async () => {
+        deliveryFindUnique.mockResolvedValue({ id: "del_1", status: "QUEUED" });
+        messageFindUnique.mockResolvedValue({
+            ...message,
+            template: "BACK_IN_STOCK",
+        });
+        providerFindUnique.mockResolvedValue(sealedProviderRow());
+        const fake = new FakeCommsProvider("EMAIL");
+        const handler = new MessageSendHandler(
+            new FakeCommsProviderFactory(fake),
+        );
+
+        await handler.handle({
+            ...job(),
+            payload: {
+                messageId: "msg_1",
+                deliveryId: "del_1",
+                stop: "BACK_IN_STOCK",
+            },
+        } as unknown as Job);
+
+        const sent = fake.calls[0];
+        expect(sent?.body).toContain(
+            "You&#39;re getting this because you asked Acme Studio to tell you when something is back.",
+        );
+        expect(sent?.body).toMatch(
+            /href="https:\/\/[^"/]+\/stop\/org_1\.msg_1\.BACK_IN_STOCK\.[\w-]+"/,
+        );
+        expect(sent?.body).toContain("Stop these emails");
+        expect(sent?.headers).toEqual({
+            "List-Unsubscribe": expect.stringMatching(
+                /^<https:\/\/api\.example\.com\/public\/email-stops\/org_1\.msg_1\.BACK_IN_STOCK\.[\w-]+>$/,
+            ) as unknown,
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        });
+    });
+
+    it("an always-on email carries its reason but no stop link or headers", async () => {
+        deliveryFindUnique.mockResolvedValue({ id: "del_1", status: "QUEUED" });
+        messageFindUnique.mockResolvedValue({
+            ...message,
+            template: "BOOKING_CONFIRMED",
+        });
+        providerFindUnique.mockResolvedValue(sealedProviderRow());
+        const fake = new FakeCommsProvider("EMAIL");
+        const handler = new MessageSendHandler(
+            new FakeCommsProviderFactory(fake),
+        );
+
+        await handler.handle(job());
+
+        expect(fake.calls[0]?.body).toContain(
+            "You&#39;re getting this because you booked with Acme Studio.",
+        );
+        expect(fake.calls[0]?.body).not.toContain("Stop these emails");
+        expect(fake.calls[0]?.headers).toBeUndefined();
+    });
+
+    it("never gives headers to a provider that doesn't take them; the footer link stays", async () => {
+        deliveryFindUnique.mockResolvedValue({ id: "del_1", status: "QUEUED" });
+        messageFindUnique.mockResolvedValue({
+            ...message,
+            template: "COURSE_ENROLLED",
+        });
+        providerFindUnique.mockResolvedValue(sealedProviderRow());
+        const fake = new FakeCommsProvider("EMAIL", undefined, false);
+        const handler = new MessageSendHandler(
+            new FakeCommsProviderFactory(fake),
+        );
+
+        await handler.handle({
+            ...job(),
+            payload: {
+                messageId: "msg_1",
+                deliveryId: "del_1",
+                stop: "COURSE",
+            },
+        } as unknown as Job);
+
+        expect(fake.calls[0]?.body).toContain("Stop these emails");
+        expect(fake.calls[0]?.headers).toBeUndefined();
     });
 
     it("registers under the message.send job type", () => {

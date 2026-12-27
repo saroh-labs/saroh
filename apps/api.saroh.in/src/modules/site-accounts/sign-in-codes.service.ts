@@ -37,7 +37,7 @@ import {
 } from "./code-limits";
 import { normaliseAccountEmail } from "./customer-account.repository";
 import type { RequestCodeDto, VerifyCodeDto } from "./dto";
-import { readPhoneProof } from "./phone-proof";
+import { readPhoneProof, usePhoneProof } from "./phone-proof";
 import { cleanBusinessName } from "./sender-name";
 import type { SessionIssued } from "./sessions.service";
 import { SessionsService } from "./sessions.service";
@@ -430,10 +430,16 @@ export class SignInCodesService {
                 now,
             );
             // A phone just proved by WhatsApp joins this email's account
-            // (DEC-196). A stale or forged proof only means no phone is added.
-            const phone = dto.phoneProof
+            // (DEC-196). A stale, forged or already used proof only means
+            // no phone is added.
+            const proved = dto.phoneProof
                 ? readPhoneProof(site.organizationId, dto.phoneProof, now)
                 : null;
+            const phone =
+                proved &&
+                (await usePhoneProof(site.organizationId, proved, now))
+                    ? proved.phoneE164
+                    : null;
             return this.openSession(site, email, now, phone);
         });
     }
@@ -621,7 +627,13 @@ export class SignInCodesService {
         return this.issue(
             site,
             (tx) =>
-                this.linking.linkOrCreate(tx, site.organizationId, email, now),
+                this.linking.linkOrCreate(
+                    tx,
+                    site.organizationId,
+                    email,
+                    now,
+                    addPhoneE164,
+                ),
             now,
             "This email",
             addPhoneE164,
@@ -686,12 +698,15 @@ export class SignInCodesService {
                         now,
                     );
                 }
-                return this.sessions.create(tx, {
+                const session = await this.sessions.create(tx, {
                     organizationId: site.organizationId,
                     siteId: site.siteId,
                     accountId: identity.account.id,
                     now,
                 });
+                return identity.found
+                    ? { ...session, found: identity.found }
+                    : session;
             });
         try {
             return await run();

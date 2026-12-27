@@ -5,6 +5,7 @@ import type {
     EditorRecord,
     EditorResult,
 } from "@/lib/editor-shell/types";
+import type { PlanSiteCard } from "./site-card";
 
 import type { GstAsk, GstValues } from "@/lib/gst/item-words";
 
@@ -63,6 +64,12 @@ export type PlanEditorRecord = EditorRecord<PlanValues> & {
      * or its GST is as published.
      */
     renewalChange?: RenewalChange | null;
+    /**
+     * Its card on the business's site (DEC-318): the feature lines and
+     * "Most members pick this". Saved on its own, outside the draft.
+     * Absent from an API before it.
+     */
+    siteCard?: PlanSiteCard;
 };
 
 /** Members whose autopay covers up to `limit` ("1500.00"). */

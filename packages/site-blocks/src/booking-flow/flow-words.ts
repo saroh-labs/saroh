@@ -49,6 +49,9 @@ export function payWords({
     // A free service (DEC-261): booked straight away, with no way to pay,
     // no amount and no credit spent on it.
     const free = isFreeService(service);
+    // Booked on request (DEC-307): nothing is paid until the business
+    // confirms it, so no way to pay is offered (a credit still is).
+    const onRequest = service?.onRequest === true;
     // What one booking costs to pay, GST and all: the API's amount, on the
     // button, the summary and the confirmation.
     const price =
@@ -71,20 +74,22 @@ export function payWords({
                             ),
                         ]
                       : []),
-                  ...payChoices(
-                      service,
-                      page.payOnline,
-                      page.businessName,
-                      way,
-                      page.rules.payInPersonPlace,
-                  ),
+                  ...(onRequest
+                      ? []
+                      : payChoices(
+                            service,
+                            page.payOnline,
+                            page.businessName,
+                            way,
+                            page.rules.payInPersonPlace,
+                        )),
               ]
             : [];
     // A priced service nothing the business allows can pay for: it can't
     // be booked here, and the summary shows no payment line (#822). A
     // credit still books it.
     const unpayable =
-        credit || free
+        credit || free || onRequest
             ? null
             : unpayableText(service, page.payOnline, page.businessName, way);
     const deskOffered = choices.some((c) => c.pay === "DESK");

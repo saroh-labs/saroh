@@ -99,7 +99,7 @@ export function aiAppsWords({
         },
 
         land: {
-            arriveMore: "What waits for you, and what changes at once",
+            arriveMore: "What waits for you, and what changes once you confirm",
             title: "And there it is, in Saroh.",
             lead: "Your assistant works on the same records as the rest of Saroh. New products wait as drafts. Website changes wait for you to publish.",
             products: {
@@ -171,9 +171,9 @@ export function aiAppsWords({
                 },
                 {
                     title: "Bookings, orders, customers",
-                    how: "Change at once",
+                    how: "Change once you confirm",
                     draft: false,
-                    body: "A new or moved booking, an order's status or a customer's details change straight away. When a booking moves, the customer is told.",
+                    body: "A new or moved booking, an order's status or a customer's details change when you confirm. When a booking moves, the customer is told.",
                 },
                 {
                     title: "Your website",
@@ -187,7 +187,7 @@ export function aiAppsWords({
         compare: {
             more: "See the whole comparison",
             title: "Ask AI, or AI apps?",
-            lead: "Both work on the same records, with your role's limits. AI apps asks less before it acts, so here is the difference, plainly.",
+            lead: "Both work on the same records, with your role's limits. Both ask before they save a change. Here is the difference, plainly.",
             cols: [
                 { name: "Ask AI", sub: "Built into Saroh" },
                 { name: "AI apps", sub: "Claude, ChatGPT and other AI apps" },
@@ -206,7 +206,7 @@ export function aiAppsWords({
                 [
                     "Changes",
                     "A card you confirm first, with Undo the same day",
-                    "No card to confirm. Bookings, orders and customers change at once. Products and website changes are drafts, and it can remove sections and pages from your website draft. All listed in AI activity",
+                    "You confirm first, on a card or in the chat. No Undo there. New products and website changes are drafts, and it can remove sections and pages from your website draft. All listed in AI activity",
                 ],
                 [
                     "Answers show",
@@ -363,9 +363,9 @@ export function aiAppsWords({
             stays: "Some things stay with you.",
             list: [
                 "Publish your website",
-                "Cancel a booking or refund a payment",
-                "Touch billing or payment settings",
-                "Change your team or manage API keys",
+                "Choose a refund: a cancelled booking follows your policy",
+                "Touch billing, payment settings or API keys",
+                "Send a team invitation: you do that from Team",
                 "See sensitive customer notes, like health details",
             ],
             record: {
@@ -413,7 +413,7 @@ export function aiAppsWords({
             },
             {
                 q: "What can't it do?",
-                a: "It acts as you, with your role. It can't cancel bookings, give refunds, touch billing or change your team.",
+                a: "It acts as you, with your role. It can cancel a booking or remind about a payment only when you confirm, and a team invitation is sent by you, from Team. It can't choose a refund or touch billing.",
             },
             {
                 q: "Can one connection cover several businesses?",

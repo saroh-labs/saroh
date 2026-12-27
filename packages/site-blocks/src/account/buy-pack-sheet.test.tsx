@@ -378,6 +378,27 @@ describe("BuyPackSheet", () => {
         expect(onBought).not.toHaveBeenCalled();
     });
 
+    it("says a payment that couldn't be used is owed back, and never to start again", async () => {
+        const api = packsApi({
+            standing: vi.fn().mockResolvedValue({
+                ok: true,
+                data: { ...BOUGHT, state: "owed-back", expiresAt: null },
+            }),
+        });
+        const { win, onBought } = sheet({ payOnline: true, packs: [TEN] }, api);
+        await press(screen.getByRole("button", { name: "Buy · ₹4,500" }));
+        await win.answer("paid");
+        await waitFor(() =>
+            expect(screen.getByRole("alert").textContent).toBe(
+                "We got your payment, but the pack couldn't be added. Pulse Fitness owes you the money back. Don't pay again: get in touch with them.",
+            ),
+        );
+        expect(
+            screen.queryByRole("button", { name: "Start again" }),
+        ).toBeNull();
+        expect(onBought).not.toHaveBeenCalled();
+    });
+
     it("shows the server's refusal in the customer's words", async () => {
         const api = packsApi({
             buy: vi.fn().mockResolvedValue({

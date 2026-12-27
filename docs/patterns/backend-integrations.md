@@ -111,6 +111,13 @@ a note saying so.
   are never emailed from Saroh's address: with no provider of its own, they
   are not emailed (DEC-086 reversed; its code removed in #1134, and
   `no-saroh-customer-mail.spec.ts` keeps it out).
+- **Current** — **Every email renders through one frame** (ADR-012, DEC-303):
+  `@saroh/email-blocks` `renderEmail` draws a document of blocks inside the
+  sender's look (a business's logo, colour, footer; Saroh's ink and saffron on
+  Saroh's own mail). Words reach HTML only through it, escaped; links are
+  http(s), mailto or a send-time `{{slot}}`; a business's saved document may
+  not hold `trusted` HTML (`parseBusinessDocument`). A business's email never
+  carries Saroh's mark. Moving each send path onto it: plan 2026-12-16-004.
 - **Current** — **Saroh's own email never goes to a reserved or test name**
   (example.com/.org/.net, `*.example`, `*.test`, `*.invalid`, `*.localhost`;
   RFC 2606, 6761). `send` in `common/email.ts`, the one point every Saroh

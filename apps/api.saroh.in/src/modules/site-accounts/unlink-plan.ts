@@ -320,6 +320,8 @@ export const UNLINK_MOVERS: readonly UnlinkMover[] = [
 export const UNLINK_STAYS: Readonly<Record<string, string>> = {
     SubscriptionEvent:
         "A log of what the account did to a subscription. It names the account, not the contact, and the subscription stays with the contact.",
+    BatchEnrollment:
+        "A place in a batch (DEC-315) is paid by a membership or a pack, and those stay with the contact, so the place stays with what pays for it. The bookings it made while linked move as any booking does.",
 };
 
 /** One kind of record, and how many of it will move. */

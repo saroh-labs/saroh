@@ -67,6 +67,23 @@ function render(payer: string | null) {
 
 const buttons = (html: string) => html.match(/Record payment/g)?.length ?? 0;
 
+it("says what is left on a part-paid invoice, and only there", () => {
+    const html = renderToStaticMarkup(
+        <InvoicesTab
+            rows={[
+                invoice({ id: "part", leftToPay: "700.00" }),
+                invoice({ id: "full", leftToPay: "1200.00" }),
+            ]}
+            owed={null}
+            kind="commerce"
+            timeZone="Asia/Kolkata"
+            now={NOW}
+        />,
+    );
+    expect(html.match(/left to pay/g)).toHaveLength(1);
+    expect(html).toContain("₹700 left to pay");
+});
+
 describe("isPayable", () => {
     it("is an issued or overdue invoice, never a credit note", () => {
         expect(isPayable({ kind: "INVOICE", standing: "ISSUED" })).toBe(true);

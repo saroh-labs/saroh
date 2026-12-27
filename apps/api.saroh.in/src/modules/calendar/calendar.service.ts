@@ -37,6 +37,7 @@ import { realOrderWhere } from "../orders/open-orders";
 import { orderLocationWhere } from "../orders/order-location";
 import { allows, authorize } from "../organizations/organization-policy";
 import { dateKey } from "../subscriptions/collections";
+import { paidUpTo } from "../subscriptions/paid-up-to";
 import type { CalendarStaff, DayOff } from "./days-off";
 import { readDaysOff } from "./days-off";
 import type { MoneyEntry, MoneySource } from "./money";
@@ -253,6 +254,7 @@ const scheduleSelect = {
     currentPeriodEnd: true,
     cancelAtPeriodEnd: true,
     pausedAt: true,
+    pausedUntil: true,
     cancelledAt: true,
     collectionWeekday: true,
 } as const;
@@ -1051,6 +1053,11 @@ export class CalendarService {
 
         const items: DatedItem[] = [];
         const failed: (ToActOn & { invoiceId: string })[] = [];
+        const ends = await paidUpTo(
+            this.db,
+            organizationId,
+            subs.filter((s) => s.cancelAtPeriodEnd),
+        );
         const raised = new Set<string>();
         const inMonth = (at: Date) => at >= window.start && at < window.end;
 
@@ -1171,7 +1178,7 @@ export class CalendarService {
                 s.status === "CANCELLED"
                     ? s.cancelledAt
                     : s.cancelAtPeriodEnd
-                      ? s.currentPeriodEnd
+                      ? (ends.get(s.id) ?? s.currentPeriodEnd)
                       : null;
             if (endsAt && inMonth(endsAt)) {
                 items.push({

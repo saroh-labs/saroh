@@ -1,6 +1,10 @@
 import { BadRequestException } from "@nestjs/common";
 
-import { creditChoiceOf, isClassService } from "./booking-credit";
+import {
+    creditChoiceOf,
+    isClassService,
+    membershipCredit,
+} from "./booking-credit";
 
 /**
  * What a CREDIT booking may name (A10). The offer and the spend against
@@ -78,5 +82,43 @@ describe("the credit a booking names (A10)", () => {
     it("calls a service of more than one place a class", () => {
         expect(isClassService(CLASS)).toBe(true);
         expect(isClassService(ONE_TO_ONE)).toBe(false);
+    });
+});
+
+describe("an unlimited membership's credit (DEC-315)", () => {
+    it("dates itself by the renewal, never the 1st of next month", async () => {
+        const db = {
+            customerSubscription: {
+                findMany: () =>
+                    Promise.resolve([
+                        {
+                            id: "sub_1",
+                            timezone: "Asia/Kolkata",
+                            // 22 Jan 2027 in Kolkata.
+                            currentPeriodEnd: new Date("2027-01-21T18:30:00Z"),
+                            classesPerPeriod: null,
+                            classesPerPeriodSetAt: new Date("2026-12-22"),
+                            plan: {
+                                name: "Unlimited",
+                                classesPerMonth: null,
+                                classAccess: "ALL",
+                                classAccessItems: [],
+                            },
+                        },
+                    ]),
+            },
+            booking: { count: () => Promise.resolve(0) },
+        } as unknown as Parameters<typeof membershipCredit>[0];
+        const credit = await membershipCredit(
+            db,
+            { organizationId: "org_1", contactId: "c_1" },
+            "svc_1",
+            new Date("2026-12-23T00:30:00Z"),
+        );
+        expect(credit).toMatchObject({
+            kind: "MEMBERSHIP",
+            left: null,
+            resetsOn: "2027-01-22",
+        });
     });
 });

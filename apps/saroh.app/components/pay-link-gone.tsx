@@ -24,14 +24,18 @@ const GONE: Record<PayLinkGoneReason, { title: string; body: string }> = {
 };
 
 export function PayLinkGone({ reason }: { reason: PayLinkGoneReason }) {
-    const copy = GONE[reason];
+    return <LinkGone {...GONE[reason]} />;
+}
+
+/** A token page's "this link doesn't open" (pay, stop), in the neutral defaults. */
+export function LinkGone({ title, body }: { title: string; body: string }) {
     return (
         <main className="min-h-screen bg-site-bg text-site-body">
             <section className="mx-auto w-full max-w-xl px-5 py-16 sm:px-8">
                 <h1 className="text-2xl font-bold tracking-tight text-site-fg">
-                    {copy.title}
+                    {title}
                 </h1>
-                <p className="mt-2 text-site-muted">{copy.body}</p>
+                <p className="mt-2 text-site-muted">{body}</p>
             </section>
         </main>
     );

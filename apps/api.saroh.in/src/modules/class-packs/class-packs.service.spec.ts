@@ -28,6 +28,15 @@ jest.mock("../invoices/business-details", () => ({
     assertBusinessDetails: jest.fn().mockResolvedValue(undefined),
 }));
 
+// The ledger has its own specs: here, only that the sale is put on it.
+const mockRecordPayment = jest.fn();
+jest.mock("../invoices/invoice-ledger", () => ({
+    ledgerLeftCents: () => 450000,
+    lockInvoiceForLedgerOr404: (_tx: unknown, _org: string, id: string) =>
+        Promise.resolve({ id }),
+    recordLedgerPaymentInTx: (...args: unknown[]) => mockRecordPayment(...args),
+}));
+
 jest.mock("@saroh/database", () => {
     const actual = jest.requireActual("@saroh/database");
     const tx = {
@@ -152,7 +161,7 @@ const PURCHASE = {
     credits: 10,
     price: decimal("4500"),
     currency: "INR",
-    expiresAt: new Date("2026-12-20T00:00:00Z"),
+    expiresAt: new Date("2099-12-31T00:00:00Z"),
     createdAt: new Date("2026-09-22T00:00:00Z"),
     pack: { id: "pack_1", name: "10-class pack" },
     contact: {
@@ -183,6 +192,7 @@ beforeEach(() => {
     tx.service!.findFirst!.mockResolvedValue({ id: "svc_1", capacity: 20 });
     db.service!.findFirst!.mockResolvedValue({ id: "svc_1", capacity: 20 });
     tx.packPurchase!.create!.mockResolvedValue({ id: "pp_1" });
+    issueInTx.mockResolvedValue({ id: "inv_1" });
     tx.organizationModule!.findFirst!.mockResolvedValue(null);
     db.organizationModule!.findFirst!.mockResolvedValue(null);
 });
@@ -646,7 +656,7 @@ describe("using a pack on a booking already made", () => {
             id: "pp_2",
             contactId: "c_2",
             credits: 10,
-            expiresAt: new Date("2026-12-20T00:00:00Z"),
+            expiresAt: new Date("2099-12-31T00:00:00Z"),
             pack: { name: "10-class pack", services: [{ serviceId: "svc_1" }] },
         });
         await expect(
@@ -834,6 +844,13 @@ describe("kind, first pack only, paid by and the reads (E13)", () => {
         });
         expect(tx.packPurchase!.create!.mock.calls[0]![0].data.paidBy).toBe(
             "UPI",
+        );
+        // The money is on the invoice with the sale, once (DEC-324).
+        expect(mockRecordPayment).toHaveBeenCalledTimes(1);
+        expect(mockRecordPayment).toHaveBeenCalledWith(
+            tx,
+            { id: "inv_1" },
+            expect.objectContaining({ amountCents: 450000, method: "UPI" }),
         );
         expect(tx.packEvent!.create).toHaveBeenCalledWith({
             data: expect.objectContaining({

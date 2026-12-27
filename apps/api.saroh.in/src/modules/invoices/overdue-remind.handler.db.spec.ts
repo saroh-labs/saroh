@@ -373,6 +373,65 @@ describe("nothing is sent", () => {
         ).toBe(0);
     });
 
+    it("for a period that never ran: its membership ended first", async () => {
+        const rye = await business();
+        const org = rye.organizationId;
+        const id = await owed(rye, dueDaysBefore(3), { paidCents: 50_000 });
+        const ran = await owed(rye, dueDaysBefore(3));
+        const plan = await prisma.subscriptionPlan.create({
+            data: {
+                organizationId: org,
+                name: "Monthly",
+                price: "2240.00",
+                currency: "INR",
+                interval: "MONTH",
+            },
+        });
+        const ended = dueDaysBefore(10);
+        const invoice = await prisma.invoice.findUniqueOrThrow({
+            where: { id },
+        });
+        const sub = await prisma.customerSubscription.create({
+            data: {
+                organizationId: org,
+                planId: plan.id,
+                contactId: invoice.contactId as string,
+                status: "CANCELLED",
+                cancelledAt: ended,
+                price: "2240.00",
+                currency: "INR",
+                interval: "MONTH",
+                timezone: "Asia/Kolkata",
+                anchorAt: dueDaysBefore(40),
+                currentPeriodStart: dueDaysBefore(40),
+                currentPeriodEnd: ended,
+            },
+        });
+        const period = (from: Date, to: Date) => ({
+            source: "SUBSCRIPTION",
+            subscriptionId: sub.id,
+            periodStart: from,
+            periodEnd: to,
+        });
+        await prisma.invoice.update({
+            where: { id },
+            data: period(ended, later(20)),
+        });
+        await prisma.invoice.update({
+            where: { id: ran },
+            data: period(dueDaysBefore(40), ended),
+        });
+
+        const out = await sweep.runBusiness(org, NOW);
+        expect(out.has(id)).toBe(false);
+        // The period that did run is still owed, and still reminded.
+        expect(out.get(ran)).toBe("SENT");
+        // The leftover stays as it is, for the desk to settle.
+        expect(
+            (await prisma.invoice.findUniqueOrThrow({ where: { id } })).status,
+        ).toBe("ISSUED");
+    });
+
     it("for an order's invoice", async () => {
         const rye = await business();
         const store = await prisma.store.create({

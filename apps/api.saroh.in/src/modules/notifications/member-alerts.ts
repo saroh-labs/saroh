@@ -1,8 +1,11 @@
 import type { Prisma } from "@saroh/database";
 
+import { membershipNamed } from "../../common/membership-name";
 import { dayWords, isTimeZone } from "../../common/words-format";
 import { businessTimezone } from "../bookings/staff-availability";
+import { subscriptionChargesUnderWay } from "../payments/charge-under-way";
 import { cleanBusinessName } from "../site-accounts/sender-name";
+import { paidUpTo } from "../subscriptions/paid-up-to";
 import { noticeOf } from "./notice-target";
 import type { TeamAlertPayload, WordedAlert } from "./team-alerts";
 
@@ -34,6 +37,7 @@ const SUB_SELECT = {
     status: true,
     cancelAtPeriodEnd: true,
     currentPeriodEnd: true,
+    pausedAt: true,
     pausedUntil: true,
     timezone: true,
     contactId: true,
@@ -122,19 +126,29 @@ export async function wordMember(
     if (!event) return null;
     const eventKey = `team:member:${event.id}`;
 
+    // An autopay debit already on its way is still taken.
+    const coming = (
+        await subscriptionChargesUnderWay(tx, organizationId, [sub.id])
+    ).has(sub.id)
+        ? "The autopay payment already on its way will still be taken"
+        : null;
     if (p.change === "paused") {
         // Started again since: nothing to say.
         if (event.kind !== "PAUSED" || sub.status !== "PAUSED") return null;
+        const charges = (when: string) =>
+            coming
+                ? `${coming}. No other charges ${when}`
+                : `No charges ${when}`;
         const until = sub.pausedUntil
-            ? `Until ${day(sub.pausedUntil)}. No charges until then, and their classes are on hold.`
-            : "Until they start it again. No charges while it's paused, and their classes are on hold.";
+            ? `Until ${day(sub.pausedUntil)}. ${charges("until then")}, and their classes are on hold.`
+            : `Until they start it again. ${charges("while it's paused")}, and their classes are on hold.`;
         return {
             ...base,
             eventKey,
             ...noticeOf(MEMBER_PAUSED_NOTIFICATION_TYPE, {
                 contactId: sub.contactId,
             }),
-            title: `${who} paused their ${plan} membership`,
+            title: `${who} paused their ${membershipNamed(plan)}`,
             body: until,
             mail: {
                 heading: "A member paused their membership",
@@ -143,13 +157,17 @@ export async function wordMember(
         };
     }
 
+    const after = coming
+        ? `${coming}, and nothing after it.`
+        : "Nothing more will be charged.";
     let ends: string;
     if (event.kind === "CANCELLED") {
-        ends = "It has ended. Nothing more will be charged.";
+        ends = `It has ended. ${after}`;
     } else if (event.kind === "CANCEL_SCHEDULED") {
         // Kept since (by the team): it carries on.
         if (sub.status !== "CANCELLED" && !sub.cancelAtPeriodEnd) return null;
-        ends = `It ends on ${day(sub.currentPeriodEnd)}. Nothing more will be charged.`;
+        const paid = await paidUpTo(tx, organizationId, [sub]);
+        ends = `It ends on ${day(paid.get(sub.id) ?? sub.currentPeriodEnd)}. ${after}`;
     } else {
         return null;
     }
@@ -159,7 +177,7 @@ export async function wordMember(
         ...noticeOf(MEMBER_CANCELLED_NOTIFICATION_TYPE, {
             contactId: sub.contactId,
         }),
-        title: `${who} cancelled their ${plan} membership`,
+        title: `${who} cancelled their ${membershipNamed(plan)}`,
         body: ends,
         mail: {
             heading: "A member cancelled their membership",

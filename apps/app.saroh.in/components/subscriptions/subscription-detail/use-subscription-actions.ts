@@ -24,6 +24,7 @@ import { pauseAgain } from "@/lib/subscriptions/pause";
 import type { Plan, Subscription } from "@/lib/subscriptions/service";
 import { useSubscriptionSave } from "@/lib/subscriptions/use-subscriptions";
 import type { CollectionRow } from "@/lib/subscriptions/view";
+import { lastPaidDay } from "@/lib/subscriptions/view";
 
 /**
  * Subscription Detail's writes. Each is one call as the tab's business,
@@ -94,7 +95,7 @@ export function useSubscriptionActions(
             return r;
         };
 
-    const periodEndText = formatDate(sub.currentPeriodEnd, tz, { now });
+    const periodEndText = formatDate(lastPaidDay(sub), tz, { now });
     const nextText = sub.nextRenewalAt
         ? formatDate(sub.nextRenewalAt, tz, { now })
         : null;
@@ -192,7 +193,12 @@ export function useSubscriptionActions(
     function keep() {
         void run(
             () => keepSubscription(sub.id, orgId),
-            () =>
+            () => {
+                // No Undo while paused: a cancel then ends it at once.
+                if (sub.status === "PAUSED") {
+                    showSuccess("It no longer ends. It stays paused.");
+                    return;
+                }
                 showUndo(
                     "It keeps renewing.",
                     undo(() =>
@@ -203,7 +209,8 @@ export function useSubscriptionActions(
                             orgId,
                         ),
                     ),
-                ),
+                );
+            },
         );
     }
     async function toggleSkip(row: CollectionRow) {

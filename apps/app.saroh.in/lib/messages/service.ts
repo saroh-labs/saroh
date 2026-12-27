@@ -53,6 +53,8 @@ export interface ContactConsent {
     channel: MessageChannel;
     status: ConsentStatus;
     source: string | null;
+    /** A stop the customer made: only they can undo it. */
+    theirs?: boolean;
     createdAt: string;
     updatedAt: string;
 }

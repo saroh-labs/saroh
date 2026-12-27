@@ -99,10 +99,27 @@ describe("claiming by lane (GC-04)", () => {
             payload: {},
             runAt: due,
         });
+        const msg = await queue.enqueue({
+            type: "messages.test-lane",
+            payload: {},
+            runAt: due,
+        });
+
+        const batch = await queue.enqueue({
+            type: "batches.test-lane",
+            payload: {},
+            runAt: due,
+        });
 
         const main = await queue.claimDue("worker_main", 50, "main");
+        expect(main.map((j) => j.id)).not.toContain(batch.id);
+        const batches = await queue.claimDue("worker_bat", 50, "batches");
+        expect(batches.map((j) => j.id)).toEqual([batch.id]);
         expect(main.map((j) => j.id)).toContain(other.id);
         expect(main.map((j) => j.id)).not.toContain(cal.id);
+        expect(main.map((j) => j.id)).not.toContain(msg.id);
+        const messages = await queue.claimDue("worker_msg", 50, "messages");
+        expect(messages.map((j) => j.id)).toEqual([msg.id]);
         const calendar = await queue.claimDue("worker_cal", 50, "calendar");
         expect(calendar.map((j) => j.id)).toEqual([cal.id]);
     });

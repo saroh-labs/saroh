@@ -49,7 +49,11 @@ export function PersonFields({
     const credentials = c.credentials ?? [];
     const setCredentials = (next: PersonCredential[]) =>
         patch({ credentials: next.length > 0 ? next : undefined });
-    const team = resolveVariant("person", c) === "team";
+    const layout = resolveVariant("person", c);
+    // Names beside one photo (DEC-317) lists the team as Our team does,
+    // and draws a button under the photo.
+    const roster = layout === "roster";
+    const team = layout === "team" || roster;
     const hintId = useId();
     const image = c.image?.src ? c.image : undefined;
     // Our team with nobody on it: no first person to name.
@@ -303,7 +307,7 @@ export function PersonFields({
             )}
 
             {/* The team look draws no button. */}
-            {team ? null : (
+            {team && !roster ? null : (
                 <Field label="Button label">
                     <Input
                         value={c.cta?.label ?? ""}
@@ -314,7 +318,7 @@ export function PersonFields({
                     />
                 </Field>
             )}
-            {!team && c.cta?.label.trim() ? (
+            {(!team || roster) && c.cta?.label.trim() ? (
                 <CtaActionFields
                     action={actionOf(c.cta)}
                     pages={pages}
@@ -323,7 +327,7 @@ export function PersonFields({
                     }
                 />
             ) : null}
-            {!team && c.cta?.label.trim() ? (
+            {(!team || roster) && c.cta?.label.trim() ? (
                 <PhoneTextField
                     label="Button"
                     value={c.cta.phoneLabel}

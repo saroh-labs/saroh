@@ -119,10 +119,15 @@ test.describe("a Member", () => {
             await expect(
                 page.getByRole("heading", { name: who.name }),
             ).toBeVisible();
-            // Shown, off, with why beside it.
-            await expect(
-                page.getByRole("button", { name: "Edit details" }),
-            ).toBeDisabled();
+            // Shown under More, off, with why beside it (DEC-316).
+            await page
+                .getByRole("main")
+                .getByRole("button", { name: "More actions" })
+                .click();
+            const edit = page.getByRole("menuitem", { name: /^Edit details/ });
+            await expect(edit).toHaveAttribute("aria-disabled", "true");
+            await expect(edit).toContainText("Your role can't edit customers.");
+            await page.keyboard.press("Escape");
             await expect(
                 page.getByText(
                     "Your role can see this customer but not edit them.",
@@ -171,7 +176,13 @@ test.describe("a Member", () => {
         try {
             await openNorthwindAs(page, "admin");
             await page.goto(`/customers/${who.id}`);
-            await page.getByRole("button", { name: "Edit details" }).click();
+            await page
+                .getByRole("main")
+                .getByRole("button", { name: "More actions" })
+                .click();
+            await page
+                .getByRole("menuitem", { name: "Edit details", exact: true })
+                .click();
             const sheet = page.getByRole("dialog", { name: "Edit details" });
             await sheet.getByLabel("First name").fill("Changed");
 

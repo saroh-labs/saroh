@@ -272,6 +272,40 @@ describe("the Bookings tab (A6)", () => {
         expect(screen.queryByRole("region", { name: "Past" })).toBeNull();
     });
 
+    it("with nothing booked but a place on a waitlist, shows that place", () => {
+        render(
+            <AccountBookingsTab
+                bookings={{
+                    ok: true,
+                    value: lists({ comingUp: [], past: [] }),
+                }}
+                businessName="Pulse"
+                phone={null}
+                api={api()}
+                batchHeld={{
+                    standing: {
+                        batches: [
+                            {
+                                batchId: "b",
+                                name: "Morning strength",
+                                pays: [],
+                                joined: null,
+                                position: 2,
+                            },
+                        ],
+                        ended: null,
+                        plans: [],
+                    },
+                    take: vi.fn(),
+                }}
+            />,
+        );
+        expect(
+            screen.queryByRole("region", { name: "Nothing booked" }),
+        ).toBeNull();
+        expect(screen.getByText(/2nd in line/)).toBeInTheDocument();
+    });
+
     it("with something cancelled and nothing to come, Coming up says nothing is booked", () => {
         draw(lists({ comingUp: [], past: [], cancelled: [DONE] }));
         const up = screen.getByRole("region", { name: "Coming up" });

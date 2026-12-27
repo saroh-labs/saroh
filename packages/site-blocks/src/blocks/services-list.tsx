@@ -37,6 +37,7 @@ import {
 import { SeeAllServices } from "./services-look";
 import { ServicesMenu } from "./services-menu";
 import { ServicesNextOpen } from "./services-next-open";
+import { ServicePhotoCards } from "./services-photo-cards";
 
 export {
     formatDuration,
@@ -90,6 +91,7 @@ export default function ServicesListSection({
     bookHref: siteBookHref,
     slots,
     look,
+    isOwnerPreview,
 }: LookProps & {
     content: RenderedServicesList;
     /** Base URL of the public API. See {@link DEFAULT_API_URL}. */
@@ -285,6 +287,18 @@ export default function ServicesListSection({
                         Try again
                     </button>
                 </div>
+            ) : variant === "photoCards" ? (
+                <>
+                    <ServicePhotoCards
+                        content={content}
+                        services={state.services}
+                        label={label}
+                        bookHref={bookHref}
+                        look={look}
+                        isOwnerPreview={isOwnerPreview}
+                    />
+                    <ListFoot content={content} look={look} />
+                </>
             ) : cards ? (
                 <>
                     <ServiceCards

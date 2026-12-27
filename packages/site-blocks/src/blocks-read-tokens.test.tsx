@@ -1,7 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { defaultLookForTemplate, toRendered } from "@saroh/block-contract";
+import {
+    defaultLookForTemplate,
+    lookFrame,
+    toRendered,
+} from "@saroh/block-contract";
 import {
     COMPLETE_PROFILES,
     completeProfileContext,
@@ -37,8 +41,10 @@ const SRC = __dirname;
 describe("every block's heading is one the cascade reaches", () => {
     for (const profile of COMPLETE_PROFILES) {
         it(`complete@1, ${profile.id}`, () => {
-            const look = defaultLookForTemplate(
-                templateProfileKey(completeTemplate.id, profile.id),
+            const look = lookFrame(
+                defaultLookForTemplate(
+                    templateProfileKey(completeTemplate.id, profile.id),
+                ),
             );
             const built = withCompleteProfileSample(
                 profile,

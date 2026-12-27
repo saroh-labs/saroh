@@ -113,7 +113,7 @@ export const CUSTOMER_EMAILS_ROW = "Automatic emails";
 
 /** What no email provider means for all of them: said once, never per row. */
 export const CUSTOMER_EMAILS_NO_EMAIL =
-    "None of these go out until your email is connected.";
+    "None of these go out until your email is connected. Booking emails and reminders too.";
 
 /** The reason someone without `comms:manage` can only read them. */
 export const CUSTOMER_EMAILS_READ_ONLY = `${readOnlyLine("these emails", true)} ${WHO_CAN_CHANGE}`;
@@ -353,6 +353,8 @@ export const CUSTOMER_EMAIL_LABELS: Readonly<Record<string, string>> = {
     PACK_CREDITS: "Pack credits",
     BACK_IN_STOCK: "Back in stock",
     OVERDUE_REMINDERS: "Overdue reminders",
+    REMINDER_DAY_BEFORE: "Reminder a day before",
+    REMINDER_SOON: "Reminder 2 hours before",
 };
 
 /** A kind's name for Activity, or null for one this app doesn't know. */

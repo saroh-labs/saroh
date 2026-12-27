@@ -91,7 +91,9 @@
   (round-2 G3; default 136), never a timer of a screen's own. `startHold`
   takes `commit` (what happens if nobody presses Undo: on time out, "now",
   or leaving) and `undo`; `createHoldSlot` keeps one hold at a time. A
-  failed callback ends the hold as `failed` for the caller to word. The site
+  failed callback ends the hold as `failed` for the caller to word. While
+  something is still to be written, `startHold` makes closing or reloading
+  the tab ask first, so no screen adds its own. The site
   editor's `use-undo.ts` is the reference caller of the helper itself.
   With a toast, use **`useHold`** (`components/shared/undo/use-hold.ts`):
   `hold(key, message, commit, onUndo)` shows the thing as done and writes

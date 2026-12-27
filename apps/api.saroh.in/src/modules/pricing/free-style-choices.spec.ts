@@ -4,11 +4,17 @@ import { freeStyleChoices, unknownFreeStyles } from "./free-style-choices";
 describe("freeStyleChoices", () => {
     const choices = freeStyleChoices();
 
-    it("offers the three looks, and every pair but the system font", () => {
+    it("offers every look, the gym looks too, and every pair but the system font", () => {
         expect(choices.looks.map((l) => l.id)).toEqual([
             "folio",
             "quiet",
             "live",
+            // DEC-317.
+            "ironworks",
+            "ring",
+            "flow",
+            "pulse",
+            "club",
         ]);
         const pairs = choices.fontPairs.map((p) => p.id);
         expect(pairs).not.toContain("system");
