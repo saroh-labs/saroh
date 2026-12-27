@@ -437,7 +437,7 @@ describe("the batches look of a timetable (DEC-315)", () => {
             press("Join this batch");
             const days = await screen.findByRole("group", { name: "Days" });
             const on = days.querySelectorAll('[aria-pressed="true"]').length;
-            const text = days.textContent ?? "";
+            const text = days.textContent;
             const first = days.querySelector("button");
             if (first) fireEvent.click(first);
             const after = days.querySelectorAll('[aria-pressed="true"]').length;

@@ -77,6 +77,8 @@ const REACHED_BY_HOLD_AWARE: Record<string, string> = {
         "Every write runs in `inEraseTx`, which reads the hold under the business's row lock (checked below).",
     "customer-workspace/privacy-removal-writes.ts":
         "`removeDetailsInTx`: the eraser calls it inside `inEraseTx`; the privacy removal refuses a held business before it and again under the row lock.",
+    "communications/email-stop.ts":
+        "`scrambleStopsInTx`, called only by `removeDetailsInTx`: inside the eraser's `inEraseTx`, or after the privacy removal's own locked hold check.",
     "media/media.service.ts":
         "`removeAllForDeletedBusiness` asks the eraser's hold check before every batch (`mayErase`).",
     "domains/domains.service.ts":
