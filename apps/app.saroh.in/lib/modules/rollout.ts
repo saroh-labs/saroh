@@ -15,6 +15,17 @@ import type { ModuleView } from "./schema";
 /** The API's gate code for a module Saroh hasn't rolled out. */
 export const ROLLOUT_DISABLED = "ROLLOUT_DISABLED";
 
+/**
+ * Modules newer than some API or business may know: with no answer about
+ * one, it is hidden, where an older module is shown.
+ */
+const HIDDEN_UNLESS_TOLD: ReadonlySet<string> = new Set(["EMAILS", "MESSAGES"]);
+
+/** May this module be shown when its state couldn't be read? */
+export function shownWhenUnknown(key: string): boolean {
+    return !HIDDEN_UNLESS_TOLD.has(key);
+}
+
 type Node = Pick<ModuleView, "key" | "blockers"> &
     Partial<Pick<ModuleView, "lifecycle" | "dependencies">>;
 

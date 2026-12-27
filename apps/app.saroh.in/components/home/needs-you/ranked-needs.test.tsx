@@ -11,7 +11,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ranked, ROWS } from "@/lib/home/cards.fixture";
-import type { HomeNeedGroup } from "@/lib/home/service";
+import type { HomeChequesWaiting, HomeNeedGroup } from "@/lib/home/service";
 
 import { RankedNeeds } from "./ranked-needs";
 import type { InlineActions } from "./use-inline-actions";
@@ -169,5 +169,24 @@ describe("RankedNeeds", () => {
         draw({ rows: [] });
         expect(host.textContent).toContain("Nothing needs you.");
         expect(host.textContent).toContain("Enjoy the quiet.");
+    });
+
+    it("counts the cheques line in the chips it is listed under", () => {
+        const cheques = {
+            count: 2,
+            href: "/billing/invoices?view=cheques",
+        } as HomeChequesWaiting;
+        draw({ cheques });
+        expect(host.textContent).toContain("8 things");
+        expect(chip("ALL")?.textContent).toBe("All8");
+        expect(chip("BILLS")?.textContent).toBe("Bills5");
+        // On a phone the line sits with the groups below: counted, not
+        // drawn, unless it is the only thing.
+        draw({ cheques, chequesBelow: true, layout: "phone" });
+        expect(host.textContent).toContain("8 things");
+        expect(host.textContent).not.toMatch(/cheque/i);
+        draw({ rows: [], cheques, chequesBelow: true, layout: "phone" });
+        expect(host.textContent).toMatch(/cheque/i);
+        expect(host.textContent).not.toContain("Nothing needs you");
     });
 });

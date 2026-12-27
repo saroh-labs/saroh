@@ -10,11 +10,10 @@ import { useId, useState } from "react";
 
 import { useArrivals } from "@/components/shared/live-refresh/use-arrivals";
 import { count } from "@/lib/format/plural";
-import { totalWithCheques } from "@/lib/home/cheques";
 import { groupsCountLabel, onItsWayLabel } from "@/lib/home/group-words";
-import { openTotal } from "@/lib/home/inline-actions";
 import { formatList, IN_PROGRESS_HREF } from "@/lib/home/needs";
 import {
+    CHEQUE_KINDS,
     foldLabel,
     foldSections,
     KIND_ROW,
@@ -62,6 +61,7 @@ export function RankedNeeds({
     fresh = false,
     inProgress = 0,
     cheques = null,
+    chequesBelow = false,
     remindAll,
     layout = "desk",
     after = null,
@@ -80,6 +80,8 @@ export function RankedNeeds({
     inProgress?: number;
     /** Cheques not in the bank (U18); null while none waits. */
     cheques?: HomeChequesWaiting | null;
+    /** Its line is with the groups under this list: counted, not drawn. */
+    chequesBelow?: boolean;
     /** The bills group's Remind all, when it isn't on Owed to you. */
     remindAll?: (group: HomeNeedGroup) => ReactNode;
     layout?: "desk" | "phone";
@@ -92,19 +94,13 @@ export function RankedNeeds({
     const [kind, setKind] = useState<HomeNeedKind | "ALL">("ALL");
     const [unfolded, setUnfolded] = useState(false);
     const arrivals = useArrivals(rows.map((r) => r.id));
-    const chips = kindChips(rows);
+    const chips = kindChips(rows, { cheques, done: actions.done });
     // A kind whose rows were all done keeps "All" honest.
     const chosen = chips.some((c) => c.kind === kind) ? kind : "ALL";
-    const { sections, notUrgent } = rankedSections(rows, chosen);
+    const { sections, notUrgent } = rankedSections(rows, chosen, actions.done);
     const partial = unavailable.length > 0;
-    const doneHere = rows
-        .filter((r) => !r.notUrgent && r.id in actions.done)
-        .reduce((n, r) => n + r.things, 0);
     const said = groupsCountLabel(
-        openTotal(
-            totalWithCheques(rankedCounts(rows).total, cheques),
-            doneHere,
-        ),
+        rankedCounts(rows, { cheques, done: actions.done }).total,
         partial,
     );
     const onItsWay = onItsWayLabel(inProgress);
@@ -117,8 +113,9 @@ export function RankedNeeds({
         actionsKind === null || actionsKind === "ALL"
             ? null
             : (groups?.find((g) => g.kind === actionsKind) ?? null);
+    // Drawn below the list on a phone, unless it is all there is.
     const showsCheques =
-        chosen === "ALL" || chosen === "BILLS" || chosen === "PAYMENTS";
+        CHEQUE_KINDS.includes(chosen) && !(chequesBelow && rows.length > 0);
     // The cheques line and setup's line are rows too: twelve in all before
     // the fold.
     const folded = foldSections(

@@ -10,7 +10,7 @@ import {
     rankedSections,
     telHref,
 } from "./ranked";
-import type { HomeMoneyWeek } from "./service";
+import type { HomeChequesWaiting, HomeMoneyWeek, HomeWeek } from "./service";
 
 describe("the ranked list", () => {
     it("offers All and a chip per kind with its things, advice left out", () => {
@@ -49,6 +49,34 @@ describe("the ranked list", () => {
         expect(rankedCounts(ROWS)).toEqual({ total: 7, today: 2 });
     });
 
+    it("counts the cheques line, and leaves out what was done or snoozed here", () => {
+        const cheques = { count: 2 } as HomeChequesWaiting;
+        const marks = { done: { b1: {} }, snoozed: new Set(["e1"]) };
+        expect(rankedCounts(ROWS, { cheques })).toEqual({ total: 8, today: 2 });
+        expect(rankedCounts(ROWS, { cheques, ...marks })).toEqual({
+            total: 6,
+            today: 0,
+        });
+        // The chips, the sections and the header say the same.
+        const chips = kindChips(ROWS, { cheques, done: marks.done });
+        expect(chips[0].count).toBe(7);
+        expect(chips.find((c) => c.kind === "BILLS")?.count).toBe(4);
+        expect(
+            rankedSections(ROWS, "ALL", marks.done).sections.map(
+                (s) => s.things,
+            ),
+        ).toEqual([1, 4, 1]);
+        expect(
+            greetingSummary(
+                {
+                    needsRanked: ROWS,
+                    week: { chequesWaiting: cheques } as HomeWeek,
+                },
+                marks,
+            ),
+        ).toBe("6 things need you.");
+    });
+
     it("dials the number as written, without spaces", () => {
         expect(telHref("+91 98765 43210")).toBe("tel:+919876543210");
     });
@@ -85,6 +113,16 @@ describe("the greeting's line", () => {
         );
         expect(greetingSummary({})).toBeNull();
         expect(greetingSummary({ money: null })).toBeNull();
+    });
+
+    it("never says nothing needs them when a part couldn't be read", () => {
+        const unavailable = [{ moduleKey: "PAYMENTS", label: "Bills" }];
+        expect(greetingSummary({ needsRanked: [], unavailable })).toBe(
+            "Nothing we could check needs you.",
+        );
+        expect(
+            greetingSummary({ needsRanked: [ranked("x")], unavailable }),
+        ).toBe("At least 1 thing needs you, all of it today.");
     });
 
     it("says when nothing needs them, and one thing today", () => {

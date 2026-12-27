@@ -1,6 +1,7 @@
 "use client";
 
 import type { SiteLookId } from "@saroh/block-contract";
+import { isGymLook } from "@saroh/block-contract";
 import { isOfferedForNewSites } from "@saroh/templates";
 import { Button } from "@saroh/ui/button";
 import { Checkbox } from "@saroh/ui/checkbox";
@@ -266,6 +267,8 @@ function TemplateConfirm({
         { paid: true } | { paid: false; error: string } | null
     >(null);
     const plan = templatePlanFor(template.id, pages);
+    // A gym look's template brings its look with its pages (DEC-317).
+    const nextLook = isGymLook(template.id) ? template.id : look;
     const colourway =
         template.colourways?.find((c) => c.id === styleId) ??
         template.colourways?.[0];
@@ -300,6 +303,12 @@ function TemplateConfirm({
             {plan ? (
                 <p className="text-sm">{templateConfirmText(plan, pages)}</p>
             ) : null}
+            {nextLook !== look ? (
+                <p className="text-sm">
+                    Your site also changes to the {lookName(nextLook)} look, on
+                    every page.
+                </p>
+            ) : null}
             <p className="text-xs text-muted-foreground">
                 Your current pages stay in Previous versions, to go back to.
                 Nothing goes live until you publish.
@@ -325,7 +334,7 @@ function TemplateConfirm({
                 ) : null}
             </div>
             {failure?.paid ? (
-                <PaidRefusal name={lookName(look)} />
+                <PaidRefusal name={lookName(nextLook)} />
             ) : failure ? (
                 <p role="alert" className="text-xs text-destructive">
                     {failure.error}

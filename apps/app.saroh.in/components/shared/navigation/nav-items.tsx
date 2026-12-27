@@ -34,6 +34,7 @@ import {
 
 import { askAiOn } from "@/lib/ask-ai/ask-ai-switch";
 import { mayAddWebsite } from "@/lib/business-limits";
+import { shownWhenUnknown } from "@/lib/modules/rollout";
 import { kindOf } from "@/lib/organizations/kind";
 import { isLocationScopedRole } from "@/lib/organizations/storefront-team";
 import { freeNoteShown } from "@/lib/saroh-billing/global-free";
@@ -907,11 +908,20 @@ export function filterNavGroups(
     availableModuleKeys: readonly string[] | null,
 ): NavGroup[] {
     if (availableModuleKeys === null) {
-        // Unknown: every module's own rows are shown, so a row standing in
-        // for one of them while it is off is not.
+        // Unknown: every module's own rows are shown (but the newest,
+        // `shownWhenUnknown`), so a row standing in for one of them while
+        // it is off is not.
+        const shown = (row: { moduleKey?: string }) =>
+            !row.moduleKey || shownWhenUnknown(row.moduleKey);
         return groups.map((group) => ({
             ...group,
-            items: group.items.filter((item) => !item.unlessModule),
+            items: group.items
+                .filter((item) => !item.unlessModule && shown(item))
+                .map((item) =>
+                    item.children
+                        ? { ...item, children: item.children.filter(shown) }
+                        : item,
+                ),
         }));
     }
     const available = new Set(availableModuleKeys);
