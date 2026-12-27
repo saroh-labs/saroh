@@ -159,6 +159,22 @@ export function inPageTargetShown(
     return target.childElementCount > 0 || target.textContent.trim() !== "";
 }
 
+/** Whether the page's own section `id` is there and draws something. */
+export function useInPageTargetShown(id: string | null): boolean {
+    usePathname();
+    return useSyncExternalStore(
+        subscribeTargets,
+        () =>
+            id !== null &&
+            inPageTargetShown(
+                `${window.location.pathname}#${id}`,
+                document,
+                window.location.pathname,
+            ),
+        () => id !== null,
+    );
+}
+
 /** The entries to draw: less each jump to a section that shows nothing. */
 export function useShownInPageItems<T extends SiteNavItem>(items: T[]): T[] {
     // Re-read on a client navigation, as `useCurrentPath` does.

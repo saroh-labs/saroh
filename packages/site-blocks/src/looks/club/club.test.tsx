@@ -81,7 +81,7 @@ describe("Club draws its board's sections (DEC-317, 22 Dec)", () => {
         // The gallery's way into every photo, the lead quote's italic.
         expect(html).toContain("All photos");
         expect(html).toMatch(
-            /<\/span>and the sauna after it\.<span data-site-em-mark/,
+            /<em data-site-em[^>]*>and the sauna after it\.<\/em>/,
         );
     });
 

@@ -480,7 +480,12 @@ function withAutopay(s: AccountSubscription): AccountSubscription {
         // A charge under way (D13); anything strange reads as none.
         autopayCharging:
             isRecord(charging) && isString(charging.at)
-                ? { at: charging.at }
+                ? {
+                      at: charging.at,
+                      ...(typeof charging.stays === "boolean"
+                          ? { stays: charging.stays }
+                          : {}),
+                  }
                 : null,
         // When autopay next charges (D13B), checked the same way.
         autopayNextCharge:

@@ -7,6 +7,7 @@ import type { LookId, RenderedPacks, SiteLookId } from "@saroh/block-contract";
 import { BuyPackSheet } from "../account/buy-pack-sheet";
 import type { AccountPackOnSale } from "../account/packs-api";
 import { DEFAULT_API_URL } from "../api-url";
+import { Emphasised } from "../lib/emphasis";
 import { gstUnderWords } from "../lib/gst-price";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
@@ -332,7 +333,7 @@ function PacksFrame({
     return (
         <section className={LAYOUT_SECTION}>
             <h2 data-site-title="" className={cn(layoutH2(), "mb-8 md:mb-10")}>
-                {title}
+                <Emphasised text={title} />
             </h2>
             {children}
         </section>

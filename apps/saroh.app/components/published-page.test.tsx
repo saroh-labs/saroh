@@ -13,6 +13,7 @@ vi.mock("@saroh/site-blocks", () => ({
     PageSections: () => null,
     modulePageTopOf: () => null,
     reachOf: () => null,
+    timetablePageOf: () => null,
     townOf: () => null,
 }));
 vi.mock("@/lib/shop-checkout-shape", () => ({ enquiryPagePath: () => null }));

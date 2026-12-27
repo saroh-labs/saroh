@@ -1,9 +1,15 @@
 "use client";
 
 import { EditableText } from "../../editable-text";
-import { SiteLink } from "../../site-link";
+import { HeroLink } from "../classes-link";
 import type { LookHeroProps } from "../ironworks/hero";
-import { Arrow, IwImg, photoOf, said } from "../ironworks/parts";
+import {
+    Arrow,
+    headlineLength,
+    IwImg,
+    photoOf,
+    said,
+} from "../ironworks/parts";
 
 /**
  * Club's opening (board 1): the photo edge to edge under the board's wash,
@@ -28,7 +34,10 @@ export function ClubHero({ content, level, priority }: LookHeroProps) {
             ) : null}
             <div className="cl-wash" aria-hidden="true" />
             <div className="cl-hero-body">
-                <Heading className="cl-hero-h">
+                <Heading
+                    className="cl-hero-h"
+                    data-len={headlineLength(content.heading)}
+                >
                     <EditableText field="heading">
                         {content.heading}
                     </EditableText>
@@ -44,22 +53,22 @@ export function ClubHero({ content, level, priority }: LookHeroProps) {
                         </p>
                         <div className="cl-hero-go">
                             {cta ? (
-                                <SiteLink
+                                <HeroLink
                                     href={cta.href}
                                     className="cl-btn"
                                     data-site-primary=""
                                 >
                                     {cta.label}
                                     <Arrow />
-                                </SiteLink>
+                                </HeroLink>
                             ) : null}
                             {second ? (
-                                <SiteLink
+                                <HeroLink
                                     href={second.href}
                                     className="cl-btn cl-bo"
                                 >
                                     {second.label}
-                                </SiteLink>
+                                </HeroLink>
                             ) : null}
                         </div>
                     </div>

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { LookId, RenderedGallery } from "@saroh/block-contract";
 
 import { DEFAULT_API_URL } from "../api-url";
+import { Emphasised } from "../lib/emphasis";
 import { browsePriceWords } from "../lib/gst-price";
 import { productCardsOf } from "../lib/product-grid-read";
 import { siteImage } from "../lib/site-image";
@@ -284,7 +285,7 @@ export default function GalleryLookbook({
                             ) : null}
                             {title ? (
                                 <span className="font-site-heading text-site-fg mt-4 text-[calc(1.125rem*var(--site-heading-scale))] font-semibold leading-snug [overflow-wrap:anywhere]">
-                                    {title}
+                                    <Emphasised text={title} />
                                 </span>
                             ) : null}
                             {line || action ? (

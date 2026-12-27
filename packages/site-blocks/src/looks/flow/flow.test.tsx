@@ -92,9 +92,9 @@ describe("Flow draws its board's sections (DEC-317, 22 Dec)", () => {
 
     it("keeps the board's line breaks and sets its starred words italic", () => {
         expect(html).toContain("Come as\nyou are.\n<em");
-        expect(html).toMatch(/Leave lighter\.<span[^>]*>\*<\/span><\/em>/);
+        expect(html).toMatch(/<em[^>]*>Leave lighter\.<\/em>/);
         // A section's title is starred as a heading is.
-        expect(html).toMatch(/The people <em[^>]*><span[^>]*>\*<\/span>in/);
+        expect(html).toMatch(/The people <em[^>]*>in/);
         expect(FLOW_CSS).toContain("white-space:pre-line");
     });
 

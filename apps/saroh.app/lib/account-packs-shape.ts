@@ -87,7 +87,7 @@ function isCheckout(v: unknown): v is AccountPackCheckout {
     );
 }
 
-const STATES = new Set(["paying", "bought", "closed"]);
+const STATES = new Set(["paying", "bought", "closed", "owed-back"]);
 
 function isAttempt(v: unknown): v is AccountPackAttempt {
     return (

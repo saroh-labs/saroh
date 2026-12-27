@@ -210,7 +210,7 @@ export function clubChrome(at: string): string {
                 --cl-foot-rule: color-mix(in srgb, hsl(var(--site-footer-fg)) 15%, hsl(var(--site-footer-bg)));
                 box-sizing: border-box;
                 width: 100%;
-                padding: 48px 20px 40px;
+                padding: 48px 20px calc(120px + env(safe-area-inset-bottom));
                 background: hsl(var(--site-footer-bg));
                 color: hsl(var(--site-footer-fg));
                 font: 400 15px/1.6 var(--site-font-body);
@@ -635,11 +635,13 @@ ${PHONE}{
 .cl .cl-head{flex-direction:column;align-items:flex-start;gap:18px}
 .cl .cl-ix-gap{margin-top:28px}
 
-.cl.cl-hero{height:780px}
+.cl.cl-hero{height:auto;min-height:780px;display:flex;align-items:flex-end}
 .cl-hero .cl-hero-img{object-position:62% 50%}
 .cl-hero .cl-wash{background:linear-gradient(to top,${WASH(88)} 0%,${WASH(54)} 40%,${WASH(10)} 68%,${WASH(50)} 100%)}
-.cl-hero .cl-hero-body{left:20px;right:20px;bottom:36px;gap:24px}
-.cl-hero .cl-hero-h{font-size:72px}
+.cl-hero .cl-hero-body{position:relative;inset:auto;flex:1;min-width:0;padding:96px 20px 36px;gap:24px}
+.cl-hero .cl-hero-h{font-size:72px;overflow-wrap:anywhere}
+/* A long headline or word is set smaller and wraps, and the opening grows: never cut off. */
+.cl-hero .cl-hero-h[data-len=l]{font-size:48px}
 .cl-hero .cl-hero-row{flex-direction:column;align-items:stretch;gap:22px;padding-top:0;border-top:0}
 .cl-hero .cl-hero-row>p{max-width:350px;font-size:16px}
 

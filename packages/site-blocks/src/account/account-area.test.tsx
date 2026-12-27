@@ -95,8 +95,37 @@ describe("the account's words", () => {
             "Paused. Nothing is charged until you resume",
         );
         expect(
-            planLine({ ...PLAN, renewsAt: null, endsAt: PLAN.renewsAt }),
+            planLine(
+                { ...PLAN, renewsAt: null, endsAt: PLAN.renewsAt },
+                new Date("2026-10-01T00:00:00.000Z"),
+            ),
         ).toBe("Ends 18 Oct 2026");
+        // Its last day has gone and it still runs.
+        expect(
+            planLine(
+                { ...PLAN, renewsAt: null, endsAt: PLAN.renewsAt },
+                new Date("2026-10-20T00:00:00.000Z"),
+            ),
+        ).toBe(
+            "Was to end 18 Oct 2026. It carries on if a payment on its way clears",
+        );
+    });
+
+    it("a paused plan set to end says both", () => {
+        const ending = {
+            ...PLAN,
+            status: "PAUSED" as const,
+            renewsAt: null,
+            endsAt: "2026-11-02T00:00:00.000Z",
+        };
+        expect(planLine(ending)).toBe(
+            "Paused. Nothing is charged, and it ends 2 Nov 2026",
+        );
+        expect(
+            planLine({ ...ending, pausedUntil: "2026-10-20T00:00:00.000Z" }),
+        ).toBe(
+            "Paused until 20 Oct 2026. Nothing is charged, and it ends 2 Nov 2026",
+        );
     });
 
     it("classes left and an order's lines", () => {

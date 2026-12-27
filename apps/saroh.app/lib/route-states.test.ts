@@ -22,6 +22,22 @@ describe("the modules a page's buttons go to (KTD-9)", () => {
         ).toEqual(["BOOK", "SHOP"]);
     });
 
+    it("asks about bookings on a gym look's page, whose coaches and classes offer Book, and for the steps' button", () => {
+        const coaches = [{ type: "person", content: {} }];
+        expect(Array.from(routeModulesOf(coaches, "flow"))).toEqual(["BOOK"]);
+        expect(routeModulesOf(coaches, "folio").size).toBe(0);
+        expect(
+            Array.from(
+                routeModulesOf([
+                    {
+                        type: "features",
+                        content: { button: { href: "/book" } },
+                    },
+                ]),
+            ),
+        ).toEqual(["BOOK"]);
+    });
+
     it("asks for nothing when no button goes to a module", () => {
         expect(
             routeModulesOf([

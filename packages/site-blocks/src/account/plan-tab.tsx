@@ -340,10 +340,13 @@ export function PlanTab({
     ) : null;
     // Under a look her plan comes first: packs and no membership put the
     // packs at the top and plans in one line under them.
+    // An ended plan keeps its own card, and hidden ones aren't spoken of.
     const packsFirst =
         look !== undefined &&
+        tab.membership !== false &&
         plans.ok &&
         plans.value.length === 0 &&
+        endedCards.length === 0 &&
         packs.ok &&
         packs.value.length > 0;
     // Side by side (board B) only while there is a plan and a pack card.

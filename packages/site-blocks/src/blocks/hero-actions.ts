@@ -30,6 +30,37 @@ export function heroWithLiveActions(
         : rest;
 }
 
+/**
+ * A section's content less its buttons to a module that is off, for every
+ * drawing of it, a gym look's own included. Null: the section is one ask
+ * (the Big button) and leaves the page.
+ */
+export function withLiveActions(
+    type: string,
+    content: unknown,
+    routes: RouteModuleStates | null | undefined,
+): unknown {
+    if (!routes || content === null || typeof content !== "object") {
+        return content;
+    }
+    if (type === "hero") {
+        return heroWithLiveActions(content as RenderedHero, routes);
+    }
+    if (type === "cta") {
+        const { href } = content as { href?: string };
+        return href && buttonRouteOff({ href }, routes) ? null : content;
+    }
+    if (type === "features") {
+        const { button, ...rest } = content as {
+            button?: { href?: string };
+        };
+        return button?.href && buttonRouteOff({ href: button.href }, routes)
+            ? rest
+            : content;
+    }
+    return content;
+}
+
 /** Whether a lone button (the Big button) goes to a module that is off. */
 export function buttonRouteOff(
     button: { href: string },

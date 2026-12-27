@@ -17,12 +17,14 @@ import { useState } from "react";
 import { Lightbox } from "../../blocks/lightbox";
 import type { PublicService } from "../../blocks/service-words";
 import { EditableText } from "../../editable-text";
+import { Emphasised, withoutStars } from "../../lib/emphasis";
 import type { OpeningHoursDay } from "../../lib/opening-hours";
 import { clockText, LONG_DAY, weekdayIn } from "../../lib/opening-hours";
 import type { PublicVisit } from "../../lib/public-visit";
 import { usePublicVisit } from "../../lib/use-public-visit";
 import type { BusinessReach } from "../../reach-links";
 import { SiteLink } from "../../site-link";
+import { ClassesTile, useClassesHrefs } from "../classes-link";
 import { cx } from "../kit";
 import { Round, useKit } from "../kit-scope";
 import type { LookWords } from "../words";
@@ -115,7 +117,7 @@ export function IronworksNumbers({ content }: { content: RenderedFeatures }) {
     return (
         <section
             className={cx(kit, "iw iw-pad iw-numbers")}
-            aria-label={said(content.heading) ?? "In numbers"}
+            aria-label={withoutStars(said(content.heading) ?? "In numbers")}
         >
             <ul className={cx(kit, "iw-in iw-ngrid")}>
                 {content.items.map((item, i) => (
@@ -153,6 +155,7 @@ export function IronworksClasses({
     apiUrl,
 }: LookClassesProps) {
     const kit = useKit();
+    const { classes } = useClassesHrefs();
     const { read, photos } = useClassCards({
         content,
         services,
@@ -177,9 +180,8 @@ export function IronworksClasses({
                         {read.data.map((s) => {
                             const photo = photos.get(s.id);
                             return (
-                                <a
+                                <ClassesTile
                                     key={s.id}
-                                    href="#timetable"
                                     className={cx(kit, "iw-tile")}
                                 >
                                     {photo ? (
@@ -206,13 +208,15 @@ export function IronworksClasses({
                                                 {s.description}
                                             </span>
                                         ) : null}
-                                        <span className={cx(kit, "iw-go")}>
-                                            {said(content.buttonLabel) ??
-                                                kit.words.seeClasses}
-                                            <Arrow size={16} />
-                                        </span>
+                                        {classes ? (
+                                            <span className={cx(kit, "iw-go")}>
+                                                {said(content.buttonLabel) ??
+                                                    kit.words.seeClasses}
+                                                <Arrow size={16} />
+                                            </span>
+                                        ) : null}
                                     </span>
-                                </a>
+                                </ClassesTile>
                             );
                         })}
                     </div>
@@ -283,6 +287,7 @@ export interface LookCoachesProps {
 
 export function IronworksCoaches({ content, bookHref }: LookCoachesProps) {
     const kit = useKit();
+    const { classes } = useClassesHrefs();
     const coaches = coachesOf(content);
     const [shown, setShown] = useState(0);
     if (coaches.length === 0) return null;
@@ -297,9 +302,10 @@ export function IronworksCoaches({ content, bookHref }: LookCoachesProps) {
                 <div className={cx(kit, "iw-lbhead")}>
                     <h2 className={cx(kit, "iw-lbh")}>
                         <span className="lb">
-                            <EditableText field="title">
-                                {said(content.title) ?? "The coaches"}
-                            </EditableText>
+                            <StarText
+                                field="title"
+                                text={said(content.title) ?? "The coaches"}
+                            />
                         </span>
                     </h2>
                 </div>
@@ -364,12 +370,15 @@ export function IronworksCoaches({ content, bookHref }: LookCoachesProps) {
                                 >
                                     {kit.words.coachesBook}
                                 </SiteLink>
-                                <a
-                                    href="#timetable"
-                                    className={cx(kit, "iw-btn iw-bo")}
-                                >
-                                    {kit.words.coachesSee}
-                                </a>
+                                {/* Not a second button to the same page. */}
+                                {classes && classes !== bookHref ? (
+                                    <SiteLink
+                                        href={classes}
+                                        className={cx(kit, "iw-btn iw-bo")}
+                                    >
+                                        {kit.words.coachesSee}
+                                    </SiteLink>
+                                ) : null}
                             </div>
                         ) : null}
                     </div>
@@ -457,7 +466,7 @@ export function IronworksMembers({
                 <blockquote>
                     <p className={cx(kit, "d iw-lead")}>
                         <span>“</span>
-                        {lead.quote}
+                        <Emphasised text={lead.quote} />
                         <span>”</span>
                     </p>
                     <footer>
@@ -484,7 +493,9 @@ export function IronworksMembers({
                     <div className={cx(kit, "iw-mgrid")}>
                         {rest.slice(0, 2).map((q, i) => (
                             <blockquote key={i}>
-                                <p>{`“${q.quote}”`}</p>
+                                <p>
+                                    <Emphasised text={`“${q.quote}”`} />
+                                </p>
                                 <footer>
                                     {q.name}{" "}
                                     {q.role ? (

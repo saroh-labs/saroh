@@ -4,6 +4,7 @@ import type { LookId } from "@saroh/block-contract";
 
 import { useBrowserNow } from "../lib/browser-now";
 import { clockWords } from "../lib/clock";
+import { Emphasised } from "../lib/emphasis";
 import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
 import { dayLabel, sessionHref } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
@@ -181,7 +182,7 @@ export function TimetableToday({
                     <div className="grid min-w-0 gap-2">
                         <LookEyebrow content={content} look={look} />
                         <h2 data-site-title="" className={FRONT_TYPE[look].h2}>
-                            {title}
+                            <Emphasised text={title} />
                         </h2>
                         {lede ? (
                             <p className="text-site-body max-w-[60ch] text-[15px] leading-relaxed">
@@ -344,7 +345,7 @@ function ClassicToday({
         >
             <div className="grid content-start justify-items-start gap-3">
                 <h2 data-site-title="" className={layoutH2()}>
-                    {title}
+                    <Emphasised text={title} />
                 </h2>
                 {lede ? (
                     <p className="text-site-body max-w-[40ch] text-[16px] leading-relaxed md:text-[17px]">

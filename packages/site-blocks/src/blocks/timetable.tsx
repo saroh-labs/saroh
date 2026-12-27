@@ -14,6 +14,7 @@ import { BatchesSection } from "../batches/batches-section";
 import type { BatchActions, PublicBatches } from "../batches/model";
 import type { CreditFor } from "../booking-flow/api";
 import { useBrowserNow } from "../lib/browser-now";
+import { Emphasised } from "../lib/emphasis";
 import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
 import {
     isPublicTimetable,
@@ -604,7 +605,7 @@ function Frame({
     return (
         <section className={cn(LAYOUT_SECTION, "text-site-fg")}>
             <h2 data-site-title="" className={layoutH2()}>
-                {title}
+                <Emphasised text={title} />
             </h2>
             {lede || range || legend ? (
                 <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">

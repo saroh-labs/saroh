@@ -145,7 +145,10 @@ describe("planTabResult", () => {
                 value: [
                     {
                         ...SUB,
-                        autopayCharging: { at: "2026-10-02T10:00:00.000Z" },
+                        autopayCharging: {
+                            at: "2026-10-02T10:00:00.000Z",
+                            stays: false,
+                        },
                     },
                     { ...SUB, ref: "sub_2", autopayCharging: { at: 7 } },
                 ],
@@ -154,6 +157,7 @@ describe("planTabResult", () => {
         const subs = tab?.subscriptions;
         expect(subs?.ok && subs.value[0].autopayCharging).toEqual({
             at: "2026-10-02T10:00:00.000Z",
+            stays: false,
         });
         expect(subs?.ok && subs.value[1].autopayCharging).toBeNull();
     });

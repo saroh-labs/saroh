@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { SignedInCustomer } from "../account/api";
+import { CheckoutStopped, ConfirmingPayment } from "../account/checkout-states";
 import { accountMoney } from "../account/model";
 import { Sheet, sheetAltButton, sheetButton } from "../account/sheet";
 import { destructiveAlertClasses } from "../alert";
@@ -69,7 +70,7 @@ type Phase =
     | { kind: "confirming"; started: PlanJoinStarted; tries: number }
     /** Joined; now authorising eMandate autopay (D12). */
     | { kind: "authorising" }
-    | { kind: "closed" };
+    | { kind: "closed" | "owed-back" };
 
 export interface JoinSheetProps {
     /** The plan to join; null keeps the sheet closed. */
@@ -294,8 +295,10 @@ function Join({
                             return;
                         }
                         setPhase(
-                            result?.ok && result.data.state === "closed"
-                                ? { kind: "closed" }
+                            result?.ok &&
+                                (result.data.state === "closed" ||
+                                    result.data.state === "owed-back")
+                                ? { kind: result.data.state }
                                 : {
                                       kind: "confirming",
                                       started,
@@ -347,52 +350,37 @@ function Join({
     if (phase.kind === "confirming") {
         const late = phase.tries >= JOIN_POLL_TRIES;
         return (
-            <div className="mt-3">
-                <p
-                    role="status"
-                    className="text-site-fg text-[15px] font-semibold"
-                >
-                    Confirming your payment
-                </p>
-                <p className="text-site-body mt-1 text-sm leading-normal">
-                    {late
-                        ? "This is taking longer than usual. You can close this. Your plan shows in your account as soon as the payment is confirmed."
-                        : "Hold on a moment while we confirm it with the payment provider."}
-                </p>
-                <p className="text-site-muted mt-3 text-sm">
-                    {plan.name} · {money}
-                </p>
-                {late ? (
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className={sheetButton(false)}
-                    >
-                        Close
-                    </button>
-                ) : null}
-            </div>
+            <ConfirmingPayment
+                late={late}
+                lateWords="Your plan shows in your account as soon as the payment is confirmed."
+                paying={`${plan.name} · ${money}`}
+                onClose={onClose}
+            />
+        );
+    }
+
+    if (phase.kind === "owed-back") {
+        return (
+            <CheckoutStopped action="Close" onAction={onClose}>
+                We got your payment, but you couldn&apos;t be added to{" "}
+                {plan.name}. {businessName} owes you the money back. Don&apos;t
+                pay again: get in touch with them.
+            </CheckoutStopped>
         );
     }
 
     if (phase.kind === "closed") {
         return (
-            <>
-                <p role="alert" className={cn(destructiveAlertClasses, "mt-3")}>
-                    This payment has closed, so you haven&apos;t joined. Start
-                    again to join.
-                </p>
-                <button
-                    type="button"
-                    onClick={() => {
-                        key.current = priceKey("join");
-                        setPhase({ kind: "ready" });
-                    }}
-                    className={sheetButton(false)}
-                >
-                    Start again
-                </button>
-            </>
+            <CheckoutStopped
+                action="Start again"
+                onAction={() => {
+                    key.current = priceKey("join");
+                    setPhase({ kind: "ready" });
+                }}
+            >
+                This payment has closed, so you haven&apos;t joined. Start again
+                to join.
+            </CheckoutStopped>
         );
     }
 

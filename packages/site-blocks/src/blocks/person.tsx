@@ -99,7 +99,7 @@ function Credentials({
                             <LookIcon name="check" size={20} />
                         </span>
                         <span className="min-w-0 [overflow-wrap:anywhere]">
-                            {c.title}
+                            <Emphasised text={c.title} />
                             {c.detail ? (
                                 <span className="text-site-muted block text-[15px]">
                                     {c.detail}

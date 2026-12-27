@@ -27,11 +27,31 @@ export interface BookingLinkApi {
 type Open = "move" | "cancel" | null;
 
 /** The cancel sheet as FD-VG3-2A words it on this page. */
-const LINK_CANCEL_WORDS = {
-    title: "Cancel your place?",
-    confirm: "Cancel my place",
-    keep: "Keep my place",
-};
+function cancelWords(place: "place" | "booking") {
+    return {
+        title: `Cancel your ${place}?`,
+        confirm: `Cancel my ${place}`,
+        keep: `Keep my ${place}`,
+    };
+}
+
+/** " To ask about it, call …", where the business shows a phone. */
+function askThem(link: BookingLink): string {
+    return link.phone ? ` To ask about it, call ${link.phone}.` : "";
+}
+
+/** Who cancelled it and when, never put on the customer unless they did. */
+function cancelledWords(link: BookingLink, place: string): string {
+    const on = link.cancelledAt
+        ? ` on ${bookingWhen(link.cancelledAt, link.booking.timezone).split(",")[0]}`
+        : "";
+    if (link.cancelledBy === "BUSINESS") {
+        return `${link.business || "The business"} cancelled this ${place}${on}.${askThem(link)}`;
+    }
+    return link.cancelledBy === "CUSTOMER"
+        ? `You cancelled this ${place}${on}. Nothing more to do.`
+        : `This ${place} was cancelled${on}. Nothing more to do.`;
+}
 
 /**
  * The reminder's Move and Cancel page (DEC-314, board FD-VG3-2A), at
@@ -58,6 +78,9 @@ export function BookingLinkPage({
     initial?: Open;
 }) {
     const row = link.booking;
+    const isClass = row.kind === "class";
+    // What they hold: a place in a class, or a booking of their own.
+    const place = isClass ? "place" : "booking";
     const late = row.cancel?.late ?? row.move === "call";
     const canMove = row.move === "sheet" || row.move === "page";
     const canCancel =
@@ -86,7 +109,7 @@ export function BookingLinkPage({
         <>
             This link opens only this booking. To see all your bookings,{" "}
             <Link href="/account" className="underline">
-                sign in with a code we email you
+                sign in with a code
             </Link>
             .
         </>
@@ -113,20 +136,31 @@ export function BookingLinkPage({
     if (link.state !== "open") {
         const ended = {
             started: {
-                title: "This class has started",
-                body: "Links in a reminder work until the class starts. To book another, see the timetable.",
-                action: { href: "/book", label: "See the timetable" },
+                title: isClass
+                    ? "This class has started"
+                    : "This booking has started",
+                body: isClass
+                    ? "Links in a reminder work until the class starts. To book another, see the timetable."
+                    : "Links in a reminder work until the booking starts. To book again, see the free times.",
+                action: {
+                    href: "/book",
+                    label: isClass ? "See the timetable" : "See free times",
+                },
             },
             cancelled: {
-                title: "Already cancelled",
-                body: link.cancelledAt
-                    ? `You cancelled this place on ${bookingWhen(link.cancelledAt, row.timezone).split(",")[0]}. Nothing more to do.`
-                    : "This place is cancelled. Nothing more to do.",
-                action: { href: "/book", label: "Book another class" },
+                title:
+                    link.cancelledBy === "BUSINESS"
+                        ? `Your ${place} is cancelled`
+                        : "Already cancelled",
+                body: cancelledWords(link, place),
+                action: {
+                    href: "/book",
+                    label: isClass ? "Book another class" : "Book again",
+                },
             },
             "class-cancelled": {
-                title: "This class is off",
-                body: `${link.business} cancelled ${row.service} on ${bookingWhen(row.startAt, row.timezone).split(",")[0]}. We emailed you what happens to your place.`,
+                title: isClass ? "This class is off" : "This booking is off",
+                body: `${link.business} cancelled ${row.service} on ${bookingWhen(row.startAt, row.timezone).split(",")[0]}.${askThem(link)}`,
                 action: { href: "/book", label: "Pick another time" },
             },
         }[link.state];
@@ -150,13 +184,18 @@ export function BookingLinkPage({
         );
     }
 
+    const lateConfirm = isClass
+        ? "Free up my place anyway"
+        : "Cancel my booking anyway";
     const freeUntil = row.cancel?.freeUntil
         ? bookingWhen(row.cancel.freeUntil, row.timezone)
         : null;
     const rule = late
         ? link.afterFreeCancel === "HIDE"
             ? "The free-cancel time has passed. If you can't come, send the business a message."
-            : "The free-cancel time has passed, so the class counts as used either way. If you can't come, freeing your place lets someone waiting in."
+            : isClass
+              ? "The free-cancel time has passed, so the class counts as used either way. If you can't come, freeing your place lets someone waiting in."
+              : "The free-cancel time has passed. If you can't come, cancelling lets someone else have the time."
         : freeUntil
           ? `Free to move or cancel until ${freeUntil}. A move keeps that time.`
           : null;
@@ -180,7 +219,7 @@ export function BookingLinkPage({
                                 data-site-primary=""
                                 className={primary}
                             >
-                                Keep my place
+                                {`Keep my ${place}`}
                             </Link>
                             {canCancel ? (
                                 <button
@@ -188,7 +227,7 @@ export function BookingLinkPage({
                                     className={secondary}
                                     onClick={() => setOpen("cancel")}
                                 >
-                                    Free up my place anyway
+                                    {lateConfirm}
                                 </button>
                             ) : null}
                         </>
@@ -210,7 +249,7 @@ export function BookingLinkPage({
                                     className={canMove ? secondary : primary}
                                     onClick={() => setOpen("cancel")}
                                 >
-                                    Cancel my place
+                                    {`Cancel my ${place}`}
                                 </button>
                             ) : null}
                         </>
@@ -236,7 +275,7 @@ export function BookingLinkPage({
                 onDone={(label) =>
                     setDone({
                         kind: "moved",
-                        words: `Your place is now ${label}. We've emailed you the new time, and your old place is free for someone else.`,
+                        words: `Your ${place} is now ${label}. Your old ${isClass ? "place" : "time"} is free for someone else.`,
                     })
                 }
                 onClose={() => setOpen(null)}
@@ -249,17 +288,14 @@ export function BookingLinkPage({
                     setDone({
                         kind: "cancelled",
                         // The heading already says "Cancelled.".
-                        words: `Your place is free for someone else. ${cancelledText(result).replace(/^Cancelled\.\s*/, "")}`.trim(),
+                        words: `Your ${isClass ? "place" : "time"} is free for someone else. ${cancelledText(result).replace(/^Cancelled\.\s*/, "")}`.trim(),
                     })
                 }
                 onClose={() => setOpen(null)}
                 words={
                     late
-                        ? {
-                              ...LINK_CANCEL_WORDS,
-                              confirm: "Free up my place anyway",
-                          }
-                        : LINK_CANCEL_WORDS
+                        ? { ...cancelWords(place), confirm: lateConfirm }
+                        : cancelWords(place)
                 }
                 onMove={canMove && !late ? () => setOpen("move") : null}
             />

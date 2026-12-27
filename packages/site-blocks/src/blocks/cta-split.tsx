@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { Emphasised } from "../lib/emphasis";
+
 /**
  * The Big button's `split` layout (U4, board FTT-Cta B, recommended): the
  * words on the band's left edge and a larger button on its right, on the
@@ -27,7 +29,7 @@ export function CtaSplit({
             <div className="mx-auto grid w-full max-w-screen-xl items-center gap-7 px-5 sm:px-[var(--site-page-margin)] md:grid-cols-[minmax(0,1fr)_auto] md:gap-12">
                 <div className="min-w-0">
                     <h2 className="font-site-heading text-balance text-[calc(clamp(2.125rem,3.6vw_+_1rem,3.25rem)*var(--site-heading-scale))] font-semibold leading-[1.05] tracking-[-0.02em] [overflow-wrap:anywhere]">
-                        {heading}
+                        <Emphasised text={heading} />
                     </h2>
                     {text ? (
                         <p className="text-site-cta-fg/80 mt-3 max-w-[52ch] text-pretty text-[17px] leading-relaxed md:text-[20px]">

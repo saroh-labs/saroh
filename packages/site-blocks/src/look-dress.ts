@@ -598,8 +598,7 @@ ${
               )
             : "";
 
-    // A heading's starred words (`lib/emphasis.tsx`): the stars hidden,
-    // the words set as the board sets them.
+    // A heading's starred words (`lib/emphasis.tsx`), set as the board sets them.
     const em =
         display.emphasis === "outline"
             ? `
@@ -613,9 +612,6 @@ ${
               : `
                 font-style: italic;`;
     const emphasis = `
-            ${at} [data-site-em-mark] {
-                display: none;
-            }
             ${at} em[data-site-em] {${em}
             }
             ${at} :is([data-hero-look], [data-cta-layout="photo"]) em[data-site-em] {

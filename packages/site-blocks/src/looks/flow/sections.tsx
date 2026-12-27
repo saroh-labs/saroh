@@ -14,12 +14,13 @@ import { useState } from "react";
 import { Lightbox } from "../../blocks/lightbox";
 import type { PublicService } from "../../blocks/service-words";
 import { EditableText } from "../../editable-text";
-import { Emphasised } from "../../lib/emphasis";
+import { Emphasised, withoutStars } from "../../lib/emphasis";
 import type { PublicTimetable } from "../../lib/timetable-read";
 import { isPublicTimetable } from "../../lib/timetable-read";
 import { cn } from "../../lib/utils";
 import { useLiveRead } from "../../live/use-live-read";
 import { SiteLink } from "../../site-link";
+import { ClassesTile, useClassesHrefs } from "../classes-link";
 import { hoursRuns } from "../hours";
 import { clockWords, useServices } from "../ironworks/data";
 import type { LookFaqProps, LookVisitProps } from "../ironworks/sections";
@@ -118,7 +119,7 @@ export function FlowNumbers({ content }: { content: RenderedFeatures }) {
     return (
         <section
             className="fl fl-s fl-clay fl-numbers"
-            aria-label={said(content.heading) ?? "In numbers"}
+            aria-label={withoutStars(said(content.heading) ?? "In numbers")}
         >
             <ul style={cols(content.items.length, 4)}>
                 {content.items.map((item, i) => (
@@ -181,6 +182,7 @@ export function FlowClasses({
     apiUrl: string;
     now?: Date;
 }) {
+    const { classes } = useClassesHrefs();
     const read = useServices({
         ids: content.serviceIds,
         given: services,
@@ -208,10 +210,12 @@ export function FlowClasses({
                     field="heading"
                     heading={said(content.heading)}
                 />
-                <a href="#timetable" className="fl-ul fl-more">
-                    See every class
-                    <Arrow size={16} />
-                </a>
+                {classes ? (
+                    <SiteLink href={classes} className="fl-ul fl-more">
+                        See every class
+                        <Arrow size={16} />
+                    </SiteLink>
+                ) : null}
             </div>
             {read.status === "ready" ? (
                 <div className="fl-tiles" style={cols(read.data.length, 4)}>
@@ -223,11 +227,7 @@ export function FlowClasses({
                             now,
                         );
                         return (
-                            <a
-                                key={s.id}
-                                href="#timetable"
-                                className="fl-tile fl-lift"
-                            >
+                            <ClassesTile key={s.id} className="fl-tile fl-lift">
                                 <div className="fl-zm">
                                     {photo ? (
                                         <FlImg
@@ -239,12 +239,17 @@ export function FlowClasses({
                                     ) : (
                                         <span className="fl-arch fl-blank" />
                                     )}
-                                    <span className="fl-rvl" aria-hidden="true">
-                                        <span>
-                                            {go}
-                                            <Arrow size={14} />
+                                    {classes ? (
+                                        <span
+                                            className="fl-rvl"
+                                            aria-hidden="true"
+                                        >
+                                            <span>
+                                                {go}
+                                                <Arrow size={14} />
+                                            </span>
                                         </span>
-                                    </span>
+                                    ) : null}
                                 </div>
                                 <div>
                                     <h3 className="fr">{s.name}</h3>
@@ -255,7 +260,7 @@ export function FlowClasses({
                                         <p className="fl-nx">{`Next: ${next}`}</p>
                                     ) : null}
                                 </div>
-                            </a>
+                            </ClassesTile>
                         );
                     })}
                 </div>
@@ -287,6 +292,7 @@ export function FlowClasses({
 /* 7 — The people in the room (Person) ---------------------------------- */
 
 export function FlowTeachers({ content }: { content: RenderedPerson }) {
+    const { classes } = useClassesHrefs();
     const teachers = coachesOf(content);
     const [open, setOpen] = useState<number | null>(null);
     if (teachers.length === 0) return null;
@@ -354,10 +360,15 @@ export function FlowTeachers({ content }: { content: RenderedPerson }) {
                             <div>
                                 <h3 className="fr">{t.name}</h3>
                                 {line ? <p className="mut">{line}</p> : null}
-                                <a href="#timetable" className="fl-ul fl-with">
-                                    {`Classes with ${first}`}
-                                    <Arrow size={16} />
-                                </a>
+                                {classes ? (
+                                    <SiteLink
+                                        href={classes}
+                                        className="fl-ul fl-with"
+                                    >
+                                        {`Classes with ${first}`}
+                                        <Arrow size={16} />
+                                    </SiteLink>
+                                ) : null}
                             </div>
                         </div>
                     );
@@ -493,7 +504,9 @@ export function FlowMembers({ content }: { content: RenderedTestimonials }) {
                     <div className="fl-mside">
                         {rest.slice(0, 2).map((q, i) => (
                             <figure key={i}>
-                                <blockquote className="fr">{`“${q.quote}”`}</blockquote>
+                                <blockquote className="fr">
+                                    <Emphasised text={`“${q.quote}”`} />
+                                </blockquote>
                                 <figcaption>
                                     {q.name}
                                     {q.role ? (
