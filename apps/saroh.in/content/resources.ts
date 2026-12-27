@@ -151,7 +151,8 @@ export const LEGAL_PAGES: readonly ResourcePage[] = [
         // 6 Dec: AI apps you connect, and the AI activity log kept 90 days
         // (AI apps release, plan 2026-11-13-002 U12). 10 Dec: Google Fonts
         // on businesses' websites, served from the website itself (DEC-295).
-        publishOn: "2026-12-10",
+        // 27 Dec: an AI app's changes happen only once confirmed (DEC-308).
+        publishOn: "2026-12-27",
     },
     {
         id: "terms",
@@ -169,7 +170,8 @@ export const LEGAL_PAGES: readonly ResourcePage[] = [
         // by link, credit on a change (U14, `TOKEN_BILLING_TERMS_DAY`).
         // 6 Dec: AI apps you connect, and API keys and webhooks (AI apps
         // and API release, plan 2026-11-13-002 U12).
-        publishOn: "2026-12-06",
+        // 27 Dec: an AI app's changes happen only once confirmed (DEC-308).
+        publishOn: "2026-12-27",
     },
     {
         id: "refunds",
