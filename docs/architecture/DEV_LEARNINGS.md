@@ -12,6 +12,18 @@ mistaken for bureaucracy and removed.
 
 ---
 
+## Marketing shots — a help picture of Undo couldn't be taken after Undo got stricter
+
+**Symptom**: 27 Dec 2026, the release's Marketing shots run failed on one
+picture, `help-ask-ai-4`: it waited 30 seconds for an Undo button.
+**Cause**: Undo now shows only when the saved answer says it can be undone.
+The app stores that on every confirm; the seeded confirmed move never had it.
+That run starts only on a PR into `main`, so the batch's own checks were green.
+**Fix**: the seed stores what a confirm stores (`seed/ask-ai-conversations.ts`),
+held by a unit test beside it.
+**Rule**: when a screen starts reading a stored field, the seeds that write
+that row by hand need it too: search `packages/database/src/seed` for the model.
+
 ## Release review — the second pass found a rule each time it lived in one of two places
 
 **Symptom**: 27 Dec 2026, reviewing the first review's own fixes. A lead's page

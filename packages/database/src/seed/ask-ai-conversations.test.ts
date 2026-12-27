@@ -2,7 +2,12 @@ import { createDecipheriv } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { endOfLocalDay, sealForRow } from "./ask-ai-conversations";
+import {
+    endOfLocalDay,
+    sealForRow,
+    writeAskConversations,
+} from "./ask-ai-conversations";
+import type { Db } from "./helpers";
 
 const KEY = "ab".repeat(32);
 
@@ -44,6 +49,63 @@ describe("seeded Ask AI text", () => {
         });
         expect(sealed.ciphertext.startsWith("v2:")).toBe(true);
         expect(open(sealed)).toMatchObject({ t: "x" });
+    });
+
+    // Without it Undo never shows, and the help shot of it can't be taken.
+    it("a confirmed move says it can be undone; a waiting one has no result", async () => {
+        const bodies: unknown[] = [];
+        const none = () => Promise.resolve({});
+        const at = new Date("2026-12-27T10:00:00Z");
+        const db = {
+            aiConversation: { deleteMany: none, create: none },
+            aiMessage: { create: none, createMany: none },
+            booking: {
+                findUniqueOrThrow: () =>
+                    Promise.resolve({
+                        startAt: at,
+                        timezone: "Asia/Kolkata",
+                        status: "CONFIRMED",
+                        bookerName: "Priya",
+                        updatedAt: at,
+                        service: { name: "Haircut" },
+                    }),
+            },
+            askAiDraft: {
+                create: ({ data }: { data: Record<string, string> }) => {
+                    const sealed = open({
+                        ciphertext: data.bodyCiphertext,
+                        iv: data.bodyIv,
+                        authTag: data.bodyAuthTag,
+                    }) as { t: string };
+                    bodies.push(JSON.parse(sealed.t));
+                    return none();
+                },
+            },
+        } as unknown as Db;
+        const conversation = (status: "confirmed" | "drafted") => ({
+            id: status,
+            title: "Move",
+            at,
+            question: "Move it",
+            answer: "Here",
+            move: {
+                id: `m_${status}`,
+                turnId: `t_${status}`,
+                bookingId: "b",
+                startsAt: at,
+                status,
+                expiresAt: at,
+            },
+        });
+        await writeAskConversations(
+            db,
+            "org",
+            "user",
+            [conversation("confirmed"), conversation("drafted")],
+            { AI_TEXT_ENC_KEY: KEY },
+        );
+        expect(bodies[0]).toMatchObject({ result: { canUndo: true } });
+        expect(bodies[1]).not.toHaveProperty("result");
     });
 
     it("ends a draft's day at local midnight", () => {
