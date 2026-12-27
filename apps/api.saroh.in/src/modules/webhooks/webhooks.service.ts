@@ -28,6 +28,7 @@ import { recordOnlinePaymentInTx } from "../invoices/invoice-ledger";
 import { CAPTURED_NEEDS_REFUND } from "../invoices/invoice-state";
 import {
     creditNoteForRefund,
+    creditRefundedPeriodInTx,
     creditRestOfOrder,
     ensureOrderInvoice,
     invoiceSupersededPayment,
@@ -1287,8 +1288,9 @@ export class WebhooksService {
      * A refund of an invoice's payment settled: the refund row, and — for
      * a booking's own invoice, a deposit or price handed back on a cancel
      * in time (E8) — its credit note, now that the provider has confirmed
-     * it (DEC-023). Keyed on the refund, so never twice. Other invoices
-     * keep their status and no note, as before.
+     * it (DEC-023). Keyed on the refund, so never twice. A membership's
+     * next period handed back in full before it began is credited too.
+     * Other invoices keep their status and no note, as before.
      */
     private async applyInvoiceRefund(
         tx: Tx,
@@ -1314,6 +1316,13 @@ export class WebhooksService {
         const settled = await this.settleRefund(tx, intent, event);
         if (settled.refundId && settled.settledNow) {
             await creditNoteForRefund(tx, settled.refundId);
+            if (intent.invoiceId) {
+                await creditRefundedPeriodInTx(
+                    tx,
+                    settled.refundId,
+                    intent.invoiceId,
+                );
+            }
         }
         // Paid in full online and every rupee of it back: the treatment's
         // order is refunded, and books no more visits. A balance recorded

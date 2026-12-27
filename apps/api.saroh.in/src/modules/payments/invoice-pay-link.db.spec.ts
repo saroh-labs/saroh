@@ -371,6 +371,123 @@ describe("paying an invoice online (real database)", () => {
         ]);
     });
 
+    describe("a membership's next period, refunded before it begins", () => {
+        const DAY = 24 * 60 * 60 * 1000;
+        const soon = new Date(Date.now() + 10 * DAY);
+        const later = new Date(Date.now() + 40 * DAY);
+
+        /** A membership ending `soon`, its next period billed by `id`. */
+        async function nextPeriod(starts = soon) {
+            const id = await issued();
+            const plan = await prisma.subscriptionPlan.create({
+                data: {
+                    organizationId: owner.organizationId,
+                    name: `Monthly ${id}`,
+                    price: "1400",
+                    currency: "INR",
+                    interval: "MONTH",
+                },
+            });
+            const sub = await prisma.customerSubscription.create({
+                data: {
+                    organizationId: owner.organizationId,
+                    contactId,
+                    planId: plan.id,
+                    price: "1400",
+                    currency: "INR",
+                    interval: "MONTH",
+                    timezone: "Asia/Kolkata",
+                    anchorAt: new Date(Date.now() - 20 * DAY),
+                    status: "ACTIVE",
+                    currentPeriodStart: new Date(Date.now() - 20 * DAY),
+                    currentPeriodEnd: soon,
+                },
+            });
+            await prisma.invoice.update({
+                where: { id },
+                data: {
+                    source: "SUBSCRIPTION",
+                    subscriptionId: sub.id,
+                    periodStart: starts,
+                    periodEnd: later,
+                },
+            });
+            const { token } = await invoices.createPayLink(owner, id);
+            const now = async () => ({
+                status: (
+                    await prisma.invoice.findUniqueOrThrow({ where: { id } })
+                ).status,
+                ends: (
+                    await prisma.customerSubscription.findUniqueOrThrow({
+                        where: { id: sub.id },
+                    })
+                ).currentPeriodEnd,
+                notes: await prisma.invoice.count({
+                    where: { relatedInvoiceId: id, kind: "CREDIT_NOTE" },
+                }),
+            });
+            return { id, token, now };
+        }
+        const captured = (providerIntentId: string | null, ref: string) =>
+            webhook({
+                eventType: "payment.captured",
+                outcome: "SUCCEEDED",
+                providerIntentId,
+                providerPaymentRef: ref,
+            });
+        const back = (
+            providerIntentId: string | null,
+            ref: string,
+            refundAmountCents: number,
+        ) =>
+            webhook({
+                eventType: "refund.processed",
+                outcome: "REFUNDED",
+                providerIntentId,
+                providerRefundId: ref,
+                refundAmountCents,
+            });
+
+        it("all of it back, in two refunds: credited once, and the month comes off", async () => {
+            const t = await nextPeriod();
+            const { providerIntentId } = await startPaying(t.token, "np-1");
+            await captured(providerIntentId, "pay_np_1");
+            const paid = { status: "PAID", ends: later, notes: 0 };
+            expect(await t.now()).toEqual(paid);
+
+            await back(providerIntentId, "rfnd_np_1", 40000);
+            expect(await t.now()).toEqual(paid);
+
+            await back(providerIntentId, "rfnd_np_2", 100000);
+            const off = { status: "CREDITED", ends: soon, notes: 1 };
+            expect(await t.now()).toEqual(off);
+            // The provider says it twice: nothing more happens.
+            await back(providerIntentId, "rfnd_np_2", 100000);
+            expect(await t.now()).toEqual(off);
+        });
+
+        it("a second payment refunded leaves the month that was paid for", async () => {
+            const t = await nextPeriod();
+            const { providerIntentId } = await startPaying(t.token, "np-2");
+            await invoices.recordPayment(owner, t.id, { method: "CASH" });
+            await captured(providerIntentId, "pay_np_2");
+            await back(providerIntentId, "rfnd_np_3", 140000);
+            expect(await t.now()).toEqual({
+                status: "PAID",
+                ends: later,
+                notes: 0,
+            });
+        });
+
+        it("a period already begun is left to the desk", async () => {
+            const t = await nextPeriod(new Date(Date.now() - DAY));
+            const { providerIntentId } = await startPaying(t.token, "np-3");
+            await captured(providerIntentId, "pay_np_3");
+            await back(providerIntentId, "rfnd_np_4", 140000);
+            expect(await t.now()).toMatchObject({ status: "PAID", notes: 0 });
+        });
+    });
+
     it("a failure touches only the intent", async () => {
         const id = await issued();
         const { token } = await invoices.createPayLink(owner, id);
