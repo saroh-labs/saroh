@@ -1089,6 +1089,9 @@ fi
 # and a sleep in a database spec (24 Dec 2026) passed here and failed CI.
 # After test_deps: they import built packages, and a build empties dist first.
 bg_step route-lists pnpm run check:route-lists
+# The same on the workspace's side: every vitest spec that scans the source
+# tree. Two of them failed unseen behind an ALL PASS (27 Dec 2026).
+bg_step disk-tests pnpm run check:disk-tests
 # lint and typecheck over the affected packages, as CI's static job.
 bg_step lint $GATE_TURBO lint --only --filter="...[$MB]"
 bg_step typecheck $GATE_TURBO typecheck --only --filter="...[$MB]"

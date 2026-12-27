@@ -4141,3 +4141,28 @@ yearly offer price
 - **Prices and limits come from the published catalogue** (`gyms/plans.ts`), never from the words. With no catalogue the section is left out.
 - **It waits behind `NEXT_PUBLIC_GYMS_PAGE`** until check-in, class reminders and batches are released. Off, the page before it is served; that page's files stay.
 - On Global, joining a plan and plans that bill themselves say "Coming soon" while `subscriptions` is in `NOT_ON_GLOBAL_YET` (`apps/saroh.tech/lib/plans.ts`); taking it out of that set changes the words too.
+
+## DEC-324 What the release review settled: packs, memberships, batches, check-in and email choices
+
+**Status: Accepted — 2026-12-26** · owner ("yes begin fixing all these", 26 Dec 2026, to the first four rules below); the rest were settled while fixing the review's findings and are recorded here so the owner can change any · amends DEC-313, DEC-315 and DEC-316
+
+- **Agreed by the owner:**
+    - A class pack sold at the desk for cash, UPI, card or bank transfer is paid on its invoice in the same step. With no way of paying chosen, the invoice stays unpaid.
+    - A pack's invoice credited in full, or voided, ends the classes nobody has used. Used and booked ones stay. A part credit, or writing the invoice again to correct it, ends nothing.
+    - Stopping a batch, or taking a day off it, stops the weekly times the batch added itself (`AvailabilityRule.madeByBatch`). Times the business had before stay.
+    - "Offers and news" off stops offers only (`Consent` channel `EMAIL_MARKETING`). "All emails" (`EMAIL`) still stops everything, and every stop made before this is one of those, so nobody who opted out hears again. Anything that sends an email offer asks `offersByEmail`.
+- **Memberships and money:**
+    - "Ends on" is the day paid up to, on every screen, email and calendar (`paidUpTo`).
+    - A paid Renew now first keeps a membership that was set to end, then moves its end. Undoing that payment sets it to end again.
+    - No pause while the next period is part paid or its payment is on its way. A pause with an end date gives its days back even on a membership set to end.
+    - No autopay offer on a membership that is ending. Autopay that stood aside for an open checkout comes back when that checkout closes.
+    - An early bill is never due before its period starts, and a bill for a period that never ran gets no automatic reminder.
+    - An order's pay link still opens after paying online, read only, with the way back to the business. It never takes money again.
+    - Added 27 Dec 2026: a membership set to end waits, with its access, while a bank payment for its next period clears: two weeks at most. If the payment fails, it ends on its original day.
+    - Added 27 Dec 2026: a pack that has ended is sold again, never billed again.
+- **Batches:** closed days and the coach's time off are skipped and spend no credit. A member whose pack or plan ran out moves to what they hold now; a paused plan, or one with its month used up, never falls back to a pack. A join that needs approval tells the team, and the member hears yes or no. Two places held by one customer after a merge become the stronger one. A day taken off and put back later does not return to members' days.
+    - Added 27 Dec 2026: an owner or admin can take a joined person out of a batch. It works as leaving does: this week's classes stay booked, later ones are cancelled with their credits back, the person is told once in words that suit both cases, and the place goes to the next in line. Nobody is taken out on their own when a membership or pack ends.
+    - Added 27 Dec 2026: deleting a contact, or removing a customer's details, ends their batch places and cancels their coming batch classes.
+    - Added 27 Dec 2026: nobody is approved into a stopped batch; a request there can only be declined.
+- **Check-in:** a class already paid for is never refused or flagged. One gym visit a day added by hand. Staff who may check people in can add a member to a class on their membership; a pack still needs `pack:sell` (DEC-039). Undoing that cancels the booking and returns the credit.
+- **Email that could not go:** a bounce belongs to the address, not the person, so correcting the address lets mail through; their own opt-out stays. A message is retried for about two and a half hours, and one no longer true by then is dropped: a bill since settled or sent again, a 2-hour reminder an hour old.
