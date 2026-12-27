@@ -1036,7 +1036,7 @@ function JoinSheet({
     const zone = data.timezone;
     const now = pinned ?? new Date();
     const starts = startChoices(zone, now);
-    const [days, setDays] = useState<number[]>(batch.days);
+    const [chosen, setChosen] = useState<number[] | null>(null);
     const [startsOn, setStartsOn] = useState(starts[0].date);
     const [payIndex, setPayIndex] = useState(0);
     const [one, setOne] = useState<string | null>(null);
@@ -1052,6 +1052,11 @@ function JoinSheet({
     const pays = mine?.pays ?? [];
     const pay: OfferedCredit | null = pays.at(payIndex) ?? pays.at(0) ?? null;
     const allowance = pay?.kind === "MEMBERSHIP" ? pay.allowance : null;
+    // Every day to start with, unless the membership covers fewer: then the
+    // member picks theirs, rather than undo the rest.
+    const fits = allowance === null ? 7 : daysThatFit(allowance);
+    const mustPick = batch.pickDays && fits > 0 && fits < batch.days.length;
+    const days = chosen ?? (mustPick ? [] : batch.days);
     const singles = batch.singles.filter((s) => s.placesLeft > 0);
     const lead = [timeText(batch.startMinute), batch.staffName]
         .filter(Boolean)
@@ -1157,8 +1162,8 @@ function JoinSheet({
         oneCredit && oneCredit.credit !== "checking" ? oneCredit.credit : null;
 
     const toggle = (d: number) =>
-        setDays((was) =>
-            was.includes(d) ? was.filter((x) => x !== d) : [...was, d],
+        setChosen(
+            days.includes(d) ? days.filter((x) => x !== d) : [...days, d],
         );
     const label = joinLabel(days, startsOn, allowance, batch.pickDays);
     const cap = capWords(days.length, allowance, batch.pickDays);
@@ -1640,6 +1645,10 @@ function JoinSheet({
                             )}
                         >
                             {cap.text}
+                        </p>
+                    ) : mustPick ? (
+                        <p className="mt-2 text-[14px]">
+                            {`Your membership covers up to ${fits} ${fits === 1 ? "day" : "days"} a week. Pick ${fits === 1 ? "yours" : "which"}.`}
                         </p>
                     ) : null}
                 </fieldset>
