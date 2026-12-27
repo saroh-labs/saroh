@@ -106,8 +106,9 @@ describe("remembered", () => {
             "me",
             () => new Promise((_, reject) => (fail = reject)),
         );
-        const b = remembered("org_a", "me", read);
+        // Under way before the second asks: either could hash its key first.
         await vi.waitFor(() => expect(fail).toBeTypeOf("function"));
+        const b = remembered("org_a", "me", read);
         fail(new Error("cancelled"));
         await expect(a).rejects.toThrow("cancelled");
         expect(await b).toEqual({ n: 1 });
