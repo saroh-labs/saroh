@@ -11,7 +11,7 @@ import { formatDay } from "@/lib/format/day";
  * pages (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-12-10";
+export const UPDATED = "2026-12-26";
 
 /**
  * The changelog (plan U4, design "Saroh Resources - Changelog" 1a): its
@@ -173,7 +173,7 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
             },
             {
                 name: "Nothing saved without you",
-                body: "Ask it to add or change something and it fills in a card for you to check. Nothing is saved until you confirm. It never deletes, cancels or refunds.",
+                body: "Ask it to add or change something and it fills in a card for you to check. Nothing is saved until you confirm. It never deletes anything.",
             },
         ],
         signoff: "Team Saroh",

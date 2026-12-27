@@ -290,16 +290,13 @@ export const FOOTER_COLUMNS: { title: string; links: MenuLink[] }[] = [
     },
     SOLUTIONS_COLUMN,
     { title: "Tools", links: [...TOOLS.slice(0, 5), ALL_TOOLS] },
-    // As saroh.in's footer: the gallery's first four, then all of them.
+    // The footer adds the gallery's first four, from the templates that have
+    // a page (`components/shared/footer.tsx`).
     ...(WEBSITE_TEMPLATES
         ? [
               {
                   title: NAV_WORDS.templates,
                   links: [
-                      { name: "Bakery", href: "/website-templates/bakery" },
-                      { name: "Salon", href: "/website-templates/salon" },
-                      { name: "Gym", href: "/website-templates/gym" },
-                      { name: "Clinic", href: "/website-templates/clinic" },
                       { name: "All templates", href: "/website-templates" },
                   ],
               },

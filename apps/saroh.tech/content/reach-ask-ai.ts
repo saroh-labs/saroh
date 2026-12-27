@@ -314,7 +314,7 @@ export function askAiWords({
         acts: {
             id: "acts",
             title: "It acts, after you confirm.",
-            lead: "Ask it to book, add or change something and it fills in a card, checked by the same rules as the form. Nothing is saved until you press the button. Then Undo works until the end of the day.",
+            lead: "Ask it to book, add or change something and it fills in a card, checked by the same rules as the form. Nothing is saved until you press the button. Then Undo works until the end of the day, except on a cancelled booking or an email that has gone.",
             steps: [
                 { at: "10:42", title: "The answer, with a way to act" },
                 { at: "10:42", title: "A card for you to check" },
@@ -355,8 +355,15 @@ export function askAiWords({
                 ["Mark orders ready, create an order", "From the answer"],
                 ["Update a customer's details", "Notes, phone, flags"],
                 ["Undo any of these the same day", "From the card"],
+                [
+                    "Cancel a booking, or email someone about a payment",
+                    "You confirm. No Undo",
+                ],
             ],
-            never: ["Delete, cancel or refund", "Never. Do those yourself."],
+            never: [
+                "Delete anything, or choose a refund",
+                "Never. Do those yourself.",
+            ],
             listMore: "What it can change, and what it never does",
         },
 
@@ -419,7 +426,7 @@ export function askAiWords({
             },
             {
                 q: "Can it change things without me?",
-                a: "No. Every change is a card you confirm, and you can undo it the same day. It never deletes, cancels or refunds.",
+                a: "No. Every change is a card you confirm. You can undo most the same day, but not a cancelled booking or an email that has gone. It never deletes anything, and a refund only follows your cancellation policy.",
             },
             {
                 q: "Is it on Free?",

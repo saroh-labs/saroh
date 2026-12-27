@@ -30,7 +30,7 @@ import type {
 } from "@saroh/marketing/how-it-works/words";
 
 /** The day these words last changed (`pnpm check:content-dates`). */
-export const UPDATED = "2026-12-09";
+export const UPDATED = "2026-12-26";
 
 // The shapes live with the shared page (`@saroh/marketing/how-it-works`).
 export type {
@@ -314,13 +314,13 @@ export const HOW_IT_WORKS = {
                 {
                     title: "Get the answer, and the rows behind it.",
                     body: {
-                        text: "Ask it to add or change something and it fills a card you confirm. Undo it the same day.",
+                        text: "Ask it to add or change something and it fills a card you confirm. Undo an edit the same day.",
                     },
                 },
                 {
                     title: "Or use your own assistant.",
                     body: {
-                        text: "Connect Claude, ChatGPT or another AI app. It works as you, with your role, and can't refund or cancel.",
+                        text: "Connect Claude, ChatGPT or another AI app. It works as you, with your role, and asks before it changes anything.",
                     },
                 },
             ],
@@ -652,7 +652,7 @@ export const HOW_IT_WORKS = {
                     tails: [
                         {
                             release: "ai-apps",
-                            text: " An assistant you connect works as you, and can't refund or cancel.",
+                            text: " An assistant you connect works as you, and asks before it changes anything.",
                         },
                     ],
                 },

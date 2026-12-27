@@ -97,7 +97,7 @@ export const ALL_CHANGELOG: ChangelogEntry[] = [
             },
             {
                 name: "Nothing saved without you",
-                body: "A change comes as a card you confirm, with Undo the same day. It never deletes, cancels or refunds.",
+                body: "A change comes as a card you confirm, with Undo the same day. It never deletes anything.",
             },
         ],
         try: { label: "See Ask AI", href: "/features/ask-ai" },

@@ -508,11 +508,11 @@ export const ALL_HELP: readonly HelpArticle[] = [
             },
             {
                 title: "Ask it to add or change something",
-                text: "Ask, like \u201cMove Sam's booking to Saturday 11 am\u201d. Ask AI never saves by itself: it shows a card with what will change, the old value struck through. Press the card's button, like Move booking, or Cancel. It never deletes, cancels or refunds.",
+                text: "Ask, like \u201cMove Sam's booking to Saturday 11 am\u201d. Ask AI never saves by itself: it shows a card with what will change, the old value struck through. Press the card's button, like Move booking, or Cancel. It can also cancel a booking or email someone about a payment, always as a card you confirm. A refund follows your cancellation policy. It never deletes anything.",
             },
             {
                 title: "Undo, or look back",
-                text: "Once confirmed, the card says what happened, with Undo until the end of the day if nothing changed since. Your conversations are in the panel's history, the clock icon.",
+                text: "Once confirmed, the card says what happened, with Undo until the end of the day if nothing changed since. A cancelled booking and a sent email have no Undo, so check those cards first. Your conversations are in the panel's history, the clock icon.",
             },
         ],
         note: "Your question and the business details needed to answer it go to Anthropic, our AI provider, under its own data policy. Only you can read your conversations, and they're deleted after 90 days. Ask AI has a lock on it? It isn't part of your plan, and the lock shows the way to move up.",
@@ -649,7 +649,7 @@ export const ALL_HELP: readonly HelpArticle[] = [
             },
             {
                 title: "Use Saroh in a chat",
-                text: "In a new chat, pick Saroh from ChatGPT's tools, then ask, like “Change our Sunday hours to 8 till 2”. Hours and bookings change straight away. Website changes stay a draft until you publish them in Saroh.",
+                text: "In a new chat, pick Saroh from ChatGPT's tools, then ask, like “Change our Sunday hours to 8 till 2”. Saroh shows you the change to confirm before it's saved. Website changes stay a draft until you publish them in Saroh.",
             },
             {
                 title: "See it in Saroh",

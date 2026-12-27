@@ -19,7 +19,7 @@ import type { PlanTeaser } from "./types";
  * pages (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-12-09";
+export const UPDATED = "2026-12-26";
 
 export const home = {
     /**
@@ -142,7 +142,7 @@ export const home = {
             languages: "Ask about your business in English, Hinglish or Hindi.",
             plain: "Ask about your business in your own words.",
             rows: "Every answer shows the rows behind it.",
-            change: "It can add or change things after you confirm, and you can undo all day.",
+            change: "It can add or change things after you confirm, and you can undo an edit all day.",
             /** The 9 pm question, in Hinglish once that claim is on. */
             askHi: "Is hafte sabse zyada kya bika?",
             askEn: "What sold most this week?",
