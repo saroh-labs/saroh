@@ -11,6 +11,7 @@ import { prisma } from "@saroh/database";
 
 import type { OrganizationContext } from "../../../common/types/organization-context";
 import type { OrgAction } from "../../organizations/organization-actions";
+import { scrambleStopsInTx, stopped } from "../email-stop";
 import type { NoticeSettingsService } from "../notice-settings.service";
 import type { CommsProviderFactory } from "../providers/provider.port";
 import { CustomerEmailsService } from "./customer-emails.service";
@@ -133,6 +134,32 @@ describe("who stopped an email (real database)", () => {
         expect(view.stops).toHaveLength(STOPS_SHOWN);
         expect(view.stops?.[0]?.address).toBe("p0@example.com");
         expect(view.more).toBe(3);
+    });
+
+    it("a removed customer's stop still holds, and their address can't be read", async () => {
+        const a = await business("Rye & Co");
+        const other = await business("Pulse Fitness");
+        await stop(a, "asha@example.com", 30);
+        await stop(other, "asha@example.com", 30);
+
+        await prisma.$transaction((tx) =>
+            scrambleStopsInTx(tx, a, ["Asha@Example.com "]),
+        );
+
+        const kept = await prisma.emailStop.findMany({
+            where: { organizationId: a },
+        });
+        expect(kept).toHaveLength(1);
+        expect(kept[0].address).toMatch(/^removed:[0-9a-f]{64}$/);
+        const holds = (org: string, address: string) =>
+            stopped(prisma, org, address, "MEMBERSHIP");
+        expect(await holds(a, "asha@example.com")).toBe(true);
+        expect(await holds(a, "ben@example.com")).toBe(false);
+        // Another business's own list is not this removal's to change.
+        const theirs = await emails.stops(as(other), "MEMBERSHIP");
+        expect(theirs.stops?.[0]?.address).toBe("asha@example.com");
+        const view = await emails.stops(as(a), "MEMBERSHIP");
+        expect(view.stops?.map((s) => s.address)).toEqual(["Removed customer"]);
     });
 
     it("without contact:read, lists no one: the page shows the count only", async () => {

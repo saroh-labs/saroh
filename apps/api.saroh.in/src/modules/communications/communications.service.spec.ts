@@ -30,7 +30,7 @@ jest.mock("@saroh/database", () => {
         },
         delivery: { create: jest.fn() },
         job: { create: jest.fn() },
-        emailStop: { findUnique: jest.fn() },
+        emailStop: { findFirst: jest.fn() },
         customerNotice: { findFirst: jest.fn() },
         contact: { findUnique: jest.fn() },
         lead: { findUnique: jest.fn() },
@@ -981,7 +981,7 @@ describe("CommunicationsService.queueTransactional (D17)", () => {
     });
 
     it("a customer who stopped renewal invoices gets none: SUPPRESSED, STOPPED (DEC-305)", async () => {
-        const stopFind = prisma.emailStop.findUnique as jest.Mock;
+        const stopFind = prisma.emailStop.findFirst as jest.Mock;
         stopFind.mockResolvedValue({ id: "stop_1" });
         const link = jest.fn();
         const res = await new CommunicationsService().queueTransactional(
@@ -997,11 +997,11 @@ describe("CommunicationsService.queueTransactional (D17)", () => {
         expect(stopFind).toHaveBeenCalledWith(
             expect.objectContaining({
                 where: {
-                    organizationId_address_kind: {
-                        organizationId: "org_1",
-                        address: "asha@example.com",
-                        kind: "RENEWAL_INVOICE",
+                    organizationId: "org_1",
+                    address: {
+                        in: expect.arrayContaining(["asha@example.com"]),
                     },
+                    kind: "RENEWAL_INVOICE",
                 },
             }),
         );
@@ -1010,7 +1010,7 @@ describe("CommunicationsService.queueTransactional (D17)", () => {
     });
 
     it("a member who stopped check-in emails gets none, whatever the gym chose (DEC-321)", async () => {
-        const stopFind = prisma.emailStop.findUnique as jest.Mock;
+        const stopFind = prisma.emailStop.findFirst as jest.Mock;
         stopFind.mockResolvedValue({ id: "stop_2" });
         const res = await new CommunicationsService().queueTransactional(
             tx,
@@ -1022,11 +1022,9 @@ describe("CommunicationsService.queueTransactional (D17)", () => {
             suppressReason: "STOPPED",
         });
         expect(stopFind.mock.calls[0][0].where).toEqual({
-            organizationId_address_kind: {
-                organizationId: "org_1",
-                address: "asha@example.com",
-                kind: "CHECK_IN",
-            },
+            organizationId: "org_1",
+            address: { in: expect.arrayContaining(["asha@example.com"]) },
+            kind: "CHECK_IN",
         });
         expect(jobCreate).not.toHaveBeenCalled();
 
@@ -1043,7 +1041,7 @@ describe("CommunicationsService.queueTransactional (D17)", () => {
     });
 
     it("a switchable send not stopped goes with its kind in the job; an always-on one asks nothing", async () => {
-        const stopFind = prisma.emailStop.findUnique as jest.Mock;
+        const stopFind = prisma.emailStop.findFirst as jest.Mock;
         stopFind.mockResolvedValue(null);
         await new CommunicationsService().queueTransactional(tx, "org_1", {
             ...input(),

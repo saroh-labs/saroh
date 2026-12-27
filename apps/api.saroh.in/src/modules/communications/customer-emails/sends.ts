@@ -1,6 +1,6 @@
 import { prisma } from "@saroh/database";
 
-import { STOPPED } from "../email-stop";
+import { isRemovedStop, STOPPED } from "../email-stop";
 
 import type { EmailRowDef, MessageKey } from "./kinds";
 
@@ -389,7 +389,10 @@ export async function readStops(
                       .join(" ") || null
                 : null;
             return {
-                address: r.address,
+                // A removed customer's is kept scrambled: say who, not what.
+                address: isRemovedStop(r.address)
+                    ? "Removed customer"
+                    : r.address,
                 name,
                 contactId: c?.id ?? null,
                 at: r.createdAt,

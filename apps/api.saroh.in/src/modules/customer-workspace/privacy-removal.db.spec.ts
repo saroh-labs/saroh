@@ -599,8 +599,26 @@ describe("removing a customer's details (DEC-042)", () => {
                 error: "550 asha@example.in: mailbox full",
             },
         });
+        const { email } = await prisma.contact.findUniqueOrThrow({
+            where: { id: asha },
+        });
+        await prisma.emailStop.create({
+            data: {
+                organizationId: ctx.organizationId,
+                address: email.toLowerCase(),
+                kind: "MEMBERSHIP",
+            },
+        });
 
         await removals.remove(ctx, asha);
+
+        // What they stopped is kept, their address only scrambled.
+        const stops = await prisma.emailStop.findMany({
+            where: { organizationId: ctx.organizationId },
+        });
+        expect(stops.map((s) => s.address)).toEqual([
+            expect.stringMatching(/^removed:[0-9a-f]{64}$/),
+        ]);
 
         const sent = await prisma.message.findUniqueOrThrow({
             where: { id: message.id },

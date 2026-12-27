@@ -150,6 +150,69 @@ export function stopAddress(address: string): string {
     return address.trim().toLowerCase();
 }
 
+/** What a removed customer's stop is kept under, instead of the address. */
+const REMOVED_STOP = "removed:";
+
+export function isRemovedStop(address: string): boolean {
+    return address.startsWith(REMOVED_STOP);
+}
+
+function removedStop(
+    key: string,
+    organizationId: string,
+    address: string,
+): string {
+    const mac = createHmac("sha256", key)
+        .update(`email-stop-removed:${organizationId}:${stopAddress(address)}`)
+        .digest("hex");
+    return `${REMOVED_STOP}${mac}`;
+}
+
+/** Every way this address may be stored: as it is, or scrambled. */
+export function stopAddresses(
+    organizationId: string,
+    address: string,
+): string[] {
+    return [
+        stopAddress(address),
+        ...emailStopSecrets().map((key) =>
+            removedStop(key, organizationId, address),
+        ),
+    ];
+}
+
+/**
+ * A customer's details are removed: their stops stay, so nothing they
+ * stopped starts again, but the address is kept only scrambled under the
+ * server's own key (owner, 27 Dec 2026). It can be matched, never read.
+ */
+export async function scrambleStopsInTx(
+    tx: Pick<Prisma.TransactionClient, "emailStop">,
+    organizationId: string,
+    addresses: readonly string[],
+): Promise<void> {
+    const plain = [...new Set(addresses.map(stopAddress))].filter(Boolean);
+    const rows = await tx.emailStop.findMany({
+        where: { organizationId, address: { in: plain } },
+        select: { address: true, kind: true, createdAt: true },
+    });
+    if (rows.length === 0) return;
+    const key = emailStopSecret();
+    if (!key) throw new Error("No key to scramble a stopped address with");
+    await tx.emailStop.createMany({
+        data: rows.map((r) => ({
+            organizationId,
+            address: removedStop(key, organizationId, r.address),
+            kind: r.kind,
+            createdAt: r.createdAt,
+        })),
+        skipDuplicates: true,
+    });
+    await tx.emailStop.deleteMany({
+        where: { organizationId, address: { in: plain } },
+    });
+}
+
 /** Whether this address stopped this kind from this business. */
 export async function stopped(
     db: Pick<Prisma.TransactionClient, "emailStop">,
@@ -157,13 +220,11 @@ export async function stopped(
     address: string,
     kind: StopKind,
 ): Promise<boolean> {
-    const row = await db.emailStop.findUnique({
+    const row = await db.emailStop.findFirst({
         where: {
-            organizationId_address_kind: {
-                organizationId,
-                address: stopAddress(address),
-                kind,
-            },
+            organizationId,
+            address: { in: stopAddresses(organizationId, address) },
+            kind,
         },
         select: { id: true },
     });

@@ -11,7 +11,12 @@ import type { WindowLimiter } from "../rate-limits/shared-window";
 import { SharedRateLimiter } from "../rate-limits/shared-window";
 import { parseSiteStyle, siteStyleVariables } from "../sites/site-style";
 import type { StopKind } from "./email-stop";
-import { emailStopSecrets, readStopToken, stopAddress } from "./email-stop";
+import {
+    emailStopSecrets,
+    readStopToken,
+    stopAddress,
+    stopAddresses,
+} from "./email-stop";
 
 /** What a customer calls each switchable kind: "Stop ‹these› from ‹business›?" */
 export const STOP_WORDS: Record<StopKind, string> = {
@@ -118,7 +123,7 @@ export class EmailStopsService {
             prisma.emailStop.deleteMany({
                 where: {
                     organizationId: t.organizationId,
-                    address: t.address,
+                    address: { in: stopAddresses(t.organizationId, t.address) },
                     kind: t.kind,
                 },
             }),
@@ -127,13 +132,11 @@ export class EmailStopsService {
     }
 
     private row(t: { organizationId: string; address: string; kind: string }) {
-        return prisma.emailStop.findUnique({
+        return prisma.emailStop.findFirst({
             where: {
-                organizationId_address_kind: {
-                    organizationId: t.organizationId,
-                    address: t.address,
-                    kind: t.kind,
-                },
+                organizationId: t.organizationId,
+                address: { in: stopAddresses(t.organizationId, t.address) },
+                kind: t.kind,
             },
             select: { id: true },
         });

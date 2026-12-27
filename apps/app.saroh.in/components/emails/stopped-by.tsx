@@ -50,9 +50,9 @@ export function StopsList({ stops }: { stops: EmailStops }) {
     return (
         <>
             <ul className="flex flex-col gap-1">
-                {stops.stops.map((s) => (
+                {stops.stops.map((s, i) => (
                     <li
-                        key={s.address}
+                        key={`${s.address}:${i}`}
                         className="flex flex-wrap items-baseline justify-between gap-x-3"
                     >
                         <span data-ph-mask="" className="min-w-0 truncate">

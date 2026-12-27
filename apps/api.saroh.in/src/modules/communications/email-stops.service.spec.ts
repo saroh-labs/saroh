@@ -10,7 +10,7 @@ jest.mock("@saroh/database", () => ({
         },
         site: { findFirst: jest.fn().mockResolvedValue(null) },
         emailStop: {
-            findUnique: jest.fn().mockResolvedValue(null),
+            findFirst: jest.fn().mockResolvedValue(null),
             createMany: jest.fn(),
             deleteMany: jest.fn(),
         },
@@ -84,7 +84,9 @@ describe("EmailStopsService (DEC-305)", () => {
         expect(deleteMany).toHaveBeenCalledWith({
             where: {
                 organizationId: "org_1",
-                address: "meera@example.com",
+                address: {
+                    in: expect.arrayContaining(["meera@example.com"]),
+                },
                 kind: "BACK_IN_STOCK",
             },
         });
