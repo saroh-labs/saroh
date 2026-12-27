@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 
 import { paymentsOn } from "../invoices/payments-on";
 import type { PauseSubscriptionDto } from "./dto";
+import { pausedDays } from "./paid-up-to";
 import type {
     SubscriptionEventData,
     SubscriptionEventLog,
@@ -20,7 +21,9 @@ import { JOB, subscriptionEventLog } from "./subscription-events";
  * hold, judged by the end date rather than the hour the job runs: ending on
  * or before the paid period's end, the period moves later by the days
  * paused; ending after it, a new period starts on the end date with its
- * invoice. That second one bills, so
+ * invoice. One already set to end never bills
+ * again: whenever its pause ends, the days it had left are given back and
+ * it ends after them. The second one bills, so
  * with Payments off it is refused: the job leaves it paused, writes one
  * RESUME_REFUSED for this pause, and Home raises it until Payments is back
  * on, when the next run resumes it.
@@ -66,26 +69,6 @@ export function pauseEnd(
 /** What a PAUSED event says about how long: `until`, or null for open-ended. */
 export function pausedEventData(until: Date | null): SubscriptionEventData {
     return { until: until?.toISOString() ?? null };
-}
-
-/**
- * The days a pause with an end date took, as calendar days in the
- * subscription's zone: from the day it was paused to the day it resumes.
- * A 4-week pause from 1 Oct is 28 days, whatever hour it was paused at or
- * the job ran at.
- */
-export function pausedDays(
-    pausedAt: Date,
-    pausedUntil: Date,
-    timezone: string,
-): number {
-    const from = DateTime.fromJSDate(pausedAt, { zone: timezone }).startOf(
-        "day",
-    );
-    const to = DateTime.fromJSDate(pausedUntil, { zone: timezone }).startOf(
-        "day",
-    );
-    return Math.max(0, Math.round(to.diff(from, "days").days));
 }
 
 /**

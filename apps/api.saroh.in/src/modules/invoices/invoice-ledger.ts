@@ -9,7 +9,6 @@ import type { Prisma } from "@saroh/database";
 import { toMinor } from "../../common/money";
 import {
     extendPaidAheadInTx,
-    keepPaidRenewalInTx,
     retractPaidAheadInTx,
 } from "../subscriptions/renew-paid";
 import type { LedgerActor } from "./invoice-payment-events";
@@ -347,14 +346,9 @@ export async function recordLedgerPaymentInTx(
             where: { id: invoice.id },
             select: { subscriptionId: true },
         });
-        // A member's Renew now, paid: the membership is kept (DEC-316).
+        // Paid before the period began: it runs to the end of it, and a
+        // member's Renew now is kept (DEC-316).
         if (subscriptionId) {
-            await keepPaidRenewalInTx(
-                tx,
-                invoice.organizationId,
-                subscriptionId,
-            );
-            // Paid before the period began: it runs to the end of it.
             await extendPaidAheadInTx(
                 tx,
                 invoice.organizationId,

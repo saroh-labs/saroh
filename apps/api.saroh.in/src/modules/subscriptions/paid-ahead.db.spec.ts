@@ -24,6 +24,10 @@ import {
     recordLedgerPaymentInTx,
 } from "../invoices/invoice-ledger";
 import { InvoicePaymentsService } from "../invoices/invoice-payments.service";
+import { readPlan } from "../site-accounts/account-home-reads";
+import { AccountPlanService } from "../site-accounts/account-plan.service";
+import { membershipNotice } from "../site-accounts/notices/membership";
+import { queueEndingNotice } from "./membership-ending.handler";
 import { SubscriptionRenewHandler } from "./subscription-renew.handler";
 
 const h = renewalHarness();
@@ -276,6 +280,80 @@ describe("a next period paid early on a plan change booked for it", () => {
         expect(await t.runAt(t.paidUntil)).toBe("ended");
     });
 
+    it("cancelled after paying: every screen and email says the same end", async () => {
+        const t = await renewedNow({ before: "PLAN_CHANGE" });
+        const { organizationId } = t.biz.owner;
+        await t.pay();
+        const until = t.paidUntil.toISOString();
+        // Said before the cancel too: the desk names the day it would end.
+        expect(
+            (await h.subscriptions.get(t.biz.owner, t.who.subscriptionId))
+                .paidUpTo,
+        ).toBe(until);
+        const view = await h.subscriptions.cancel(
+            t.biz.owner,
+            t.who.subscriptionId,
+            { when: "periodEnd" },
+        );
+        expect(view.endsAt).toBe(until);
+        const list = await h.subscriptions.list(t.biz.owner, {} as never);
+        expect(JSON.stringify(list)).toContain(`"endsAt":"${until}"`);
+
+        const member = {
+            organizationId,
+            contactId: t.who.contactId,
+            accountId: "none",
+        };
+        expect((await readPlan(member))?.endsAt).toBe(until);
+        const tab = await new AccountPlanService(h.subscriptions).tab(member);
+        if (!tab.subscriptions.ok) throw new Error("no plans");
+        expect(tab.subscriptions.value[0]).toMatchObject({
+            endsAt: until,
+            canRenew: false,
+        });
+        await expect(
+            h.subscriptions.renewForCustomer(member, t.who.subscriptionId),
+        ).rejects.toThrow("already paid");
+
+        // A day before the old end is not a week before it ends.
+        const week = new Date(t.who.renewal.getTime() - 24 * HOUR);
+        expect(
+            await prisma.$transaction((tx) =>
+                queueEndingNotice(
+                    tx,
+                    organizationId,
+                    t.who.subscriptionId,
+                    week,
+                ),
+            ),
+        ).toBe("not_due");
+
+        // The new plan starts: it still ends, and says so.
+        await t.runAt(t.who.renewal);
+        const moved = await prisma.subscriptionEvent.findFirstOrThrow({
+            where: {
+                subscriptionId: t.who.subscriptionId,
+                kind: "PLAN_CHANGED",
+            },
+        });
+        const said = await prisma.$transaction((tx) =>
+            membershipNotice.load(
+                tx,
+                organizationId,
+                {
+                    kind: "MEMBERSHIP_PLAN_CHANGED",
+                    eventKey: "x",
+                    subscriptionEventId: moved.id,
+                } as never,
+                new Date(),
+            ),
+        );
+        if (!said) throw new Error("nothing said");
+        const words = membershipNotice.sentence(said.vars);
+        expect(words).toContain("It ends on");
+        expect(words).not.toContain("renews");
+    });
+
     it("can't be paused or moved to another plan until the paid one starts", async () => {
         const t = await renewedNow({ before: "PLAN_CHANGE" });
         await t.pay();
@@ -291,6 +369,43 @@ describe("a next period paid early on a plan change booked for it", () => {
 });
 
 describe("a next period invoiced early and not paid, with autopay on", () => {
+    it("a checkout open on it at the renewal: autopay takes it once that closes", async () => {
+        const t = await renewedNow({ autopay: true });
+        const { organizationId } = t.biz.owner;
+        const at = new Date(t.who.renewal.getTime() + HOUR);
+        const intent = await prisma.paymentIntent.create({
+            data: {
+                organizationId,
+                invoiceId: t.invoiceId,
+                provider: "RAZORPAY",
+                amountCents: 120_000,
+                currency: "INR",
+                status: "REQUIRES_PAYMENT",
+                idempotencyKey: `open-${t.invoiceId}`,
+                createdAt: t.who.renewal,
+            },
+        });
+        expect(await t.runAt(t.who.renewal)).toBe("advanced");
+        const [resume] = await h.jobsAbout(
+            organizationId,
+            "subscription.charge",
+            t.invoiceId,
+        );
+        expect(resume.payload).toMatchObject({ step: "PREPARE", resume: true });
+        expect(resume.runAt.getTime()).toBeGreaterThan(at.getTime());
+        await prisma.paymentIntent.update({
+            where: { id: intent.id },
+            data: { status: "CANCELLED" },
+        });
+        h.clock.now = resume.runAt;
+        await h.runCharges(organizationId, t.invoiceId);
+        expect(
+            await prisma.paymentIntent.count({
+                where: { invoiceId: t.invoiceId, viaMandateId: { not: null } },
+            }),
+        ).toBe(1);
+    });
+
     it("autopay takes it on the renewal day, once", async () => {
         const t = await renewedNow({ autopay: true });
         const charges = () =>
@@ -303,4 +418,136 @@ describe("a next period invoiced early and not paid, with autopay on", () => {
         expect(await charges()).toBe(1);
         expect(await t.billed()).toHaveLength(2);
     });
+});
+
+describe("a next period part paid", () => {
+    it("can't be paused: no day is ever billed twice", async () => {
+        const t = await renewedNow();
+        await prisma.$transaction(async (tx) => {
+            const invoice = await lockInvoiceForLedger(
+                tx,
+                t.biz.owner.organizationId,
+                t.invoiceId,
+            );
+            if (!invoice) throw new Error("no invoice");
+            await recordLedgerPaymentInTx(tx, invoice, {
+                amountCents: 50_000,
+                method: "UPI",
+                receivedAt: new Date(),
+                actor: { userId: t.biz.owner.userId },
+            });
+        });
+        await expect(
+            h.subscriptions.pause(t.biz.owner, t.who.subscriptionId, {
+                weeks: 2,
+            }),
+        ).rejects.toThrow("part paid");
+        expect((await t.sub()).status).toBe("ACTIVE");
+        await t.runAt(t.who.renewal);
+        expect(await t.billed()).toHaveLength(2);
+    });
+});
+
+describe("an autopay payment already on its way", () => {
+    it.each([
+        ["PAUSED", "MEMBERSHIP_PAUSED"],
+        ["CANCEL_SCHEDULED", "MEMBERSHIP_CANCELLED"],
+    ])("the %s email says it is still taken", async (event, kind) => {
+        const biz = await h.business();
+        const who = await h.autopayMember(biz);
+        await h.renew(who);
+        const id = who.subscriptionId;
+        if (event === "PAUSED") {
+            await h.subscriptions.pause(biz.owner, id, { weeks: 2 });
+        } else {
+            await h.subscriptions.cancel(biz.owner, id, { when: "periodEnd" });
+        }
+        const logged = await prisma.subscriptionEvent.findFirstOrThrow({
+            where: { subscriptionId: id, kind: event },
+        });
+        const said = await prisma.$transaction((tx) =>
+            membershipNotice.load(
+                tx,
+                biz.owner.organizationId,
+                {
+                    kind,
+                    eventKey: "x",
+                    subscriptionEventId: logged.id,
+                } as never,
+                new Date(),
+            ),
+        );
+        if (!said) throw new Error("nothing said");
+        expect(membershipNotice.sentence(said.vars)).toContain(
+            "already on its way will still be taken",
+        );
+    });
+});
+
+describe("pausing a membership already set to end", () => {
+    async function endingAndPaused(weeks: 2 | 8) {
+        const biz = await h.business();
+        const who = await h.member(biz);
+        await h.subscriptions.cancel(biz.owner, who.subscriptionId, {
+            when: "periodEnd",
+        });
+        await h.subscriptions.pause(biz.owner, who.subscriptionId, { weeks });
+        const sub = () =>
+            prisma.customerSubscription.findUniqueOrThrow({
+                where: { id: who.subscriptionId },
+            });
+        return { biz, who, sub };
+    }
+
+    it.each([2, 8] as const)(
+        "paused %i weeks: the days left are kept, then it ends, and nothing is billed",
+        async (weeks) => {
+            const { biz, who, sub } = await endingAndPaused(weeks);
+            const { pausedUntil } = await sub();
+            if (!pausedUntil) throw new Error("no pause end");
+            // Its old last day passes while it is paused: it doesn't end.
+            if (weeks === 8) {
+                expect((await h.renew(who)).outcome).toBe("skipped");
+            }
+            const desk = await h.subscriptions.get(
+                biz.owner,
+                who.subscriptionId,
+            );
+            const said = (
+                await readPlan({
+                    organizationId: biz.owner.organizationId,
+                    contactId: who.contactId,
+                })
+            )?.endsAt;
+            expect(desk.endsAt).toBe(said);
+            expect(
+                await h.subscriptions.renewOne(
+                    who.subscriptionId,
+                    new Date(pausedUntil.getTime() + HOUR),
+                ),
+            ).toBe("resumed");
+            const back = await sub();
+            expect(back).toMatchObject({
+                status: "ACTIVE",
+                cancelAtPeriodEnd: true,
+            });
+            expect(back.currentPeriodEnd.toISOString()).toBe(said);
+            const days = Math.round(
+                (back.currentPeriodEnd.getTime() - who.renewal.getTime()) /
+                    (24 * HOUR),
+            );
+            expect(days).toBe(weeks * 7);
+            expect(
+                await h.subscriptions.renewOne(
+                    who.subscriptionId,
+                    new Date(back.currentPeriodEnd.getTime() + HOUR),
+                ),
+            ).toBe("ended");
+            expect(
+                await prisma.invoice.count({
+                    where: { subscriptionId: who.subscriptionId },
+                }),
+            ).toBe(1);
+        },
+    );
 });

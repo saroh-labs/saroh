@@ -29,6 +29,8 @@ import {
     chargeHref,
     chargeRow,
     collectionRows,
+    endingNote,
+    endsLine,
     failWhy,
     initials,
     keepsLine,
@@ -192,21 +194,22 @@ function Body({
     const nextLine =
         tab === "active"
             ? sub.endsAt
-                ? `Ends ${formatDate(sub.endsAt, tz, { now })}. What's paid for still happens. Nothing more is charged.`
+                ? endsLine({ ...sub, endsAt: sub.endsAt }, now)
                 : sub.startsAt
                   ? `Starts ${formatDate(sub.startsAt, tz, { now })}. Nothing is charged before then.`
                   : sub.nextRenewalAt
                     ? `On ${formatDate(sub.nextRenewalAt, tz, { now })} · invoiced with a payment link`
                     : "Nothing is due to renew."
             : tab === "failed"
-              ? sub.failedCharge?.dueAt
-                  ? Date.parse(sub.failedCharge.dueAt) > now.getTime()
-                      ? // Autopay didn't collect it before its due date (D13).
-                        `Autopay didn't collect it · due ${formatDate(sub.failedCharge.dueAt, tz, { now })}`
-                      : `Was due ${formatDate(sub.failedCharge.dueAt, tz, { now })} · not paid yet`
-                  : "Not paid yet"
+              ? (sub.failedCharge?.dueAt
+                    ? Date.parse(sub.failedCharge.dueAt) > now.getTime()
+                        ? // Autopay didn't collect it before its due date (D13).
+                          `Autopay didn't collect it · due ${formatDate(sub.failedCharge.dueAt, tz, { now })}`
+                        : `Was due ${formatDate(sub.failedCharge.dueAt, tz, { now })} · not paid yet`
+                    : "Not paid yet") +
+                (sub.endsAt ? ` ·${endingNote(sub, now)}` : "")
               : tab === "paused"
-                ? `${pausedText(sub, now)}. Nothing is charged while paused.`
+                ? `${pausedText(sub, now)}. Nothing is charged while paused.${endingNote(sub, now)}`
                 : `Ended${sub.cancelledAt ? ` ${formatDate(sub.cancelledAt, tz, { now })}` : ""}. Nothing more is charged.`;
     const upcoming = collectionRows(sub, now).slice(0, 3);
     const mine = charges.state === "ok" ? (charges.data[sub.id] ?? []) : [];

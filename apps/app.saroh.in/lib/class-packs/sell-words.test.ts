@@ -140,6 +140,19 @@ describe("the note and the button", () => {
         expect(sellNote(ten, false)).not.toMatch(/invoice/i);
     });
 
+    it("says money taken now is on the invoice already, never to mark it paid", () => {
+        const taken = sellNote(ten, true, null, "UPI");
+        expect(taken).toContain("invoice ₹1,500, marked paid.");
+        expect(taken).not.toMatch(/mark it paid/);
+        expect(sellNote(ten, true, null, "NONE")).toMatch(/mark it paid\.$/);
+        expect(soldMessage("Asha Rao", ten, NOW, true, "CASH")).toMatch(
+            /The invoice is issued and marked paid\.$/,
+        );
+        expect(soldMessage("Asha Rao", ten, NOW, true, "NONE")).toMatch(
+            /The invoice is issued\.$/,
+        );
+    });
+
     it("takes the price when the desk took money, else sells", () => {
         expect(sellLabel(ten, "UPI", false)).toBe("Take ₹1,500");
         expect(sellLabel(ten, "NONE", false)).toBe("Sell");

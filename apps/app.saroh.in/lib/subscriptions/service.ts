@@ -139,7 +139,10 @@ export interface Subscription {
     nextRenewalAt: string | null;
     /** A start still ahead: nothing is billed until then. */
     startsAt: string | null;
+    /** When it stops, if it is set to run out; a paused one too. */
     endsAt: string | null;
+    /** The day paid up to: when a cancel would end it. Absent from an older API. */
+    paidUpTo?: string;
     pausedAt: string | null;
     /** When a pause resumes on its own (D8); null until someone resumes it. */
     pausedUntil: string | null;
@@ -869,6 +872,8 @@ export function renewSubscription(id: string) {
         subscriptionId: string;
         invoiceId: string | null;
         already: boolean;
+        /** Its invoice goes to them by itself; absent from an older API. */
+        onItsWay?: boolean;
     }>(
         `${sub(id)}/renew`,
         "POST",

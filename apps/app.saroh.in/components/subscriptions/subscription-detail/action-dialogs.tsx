@@ -69,6 +69,8 @@ export function ActionDialog({
         /** Ends with the period (Undo keeps it), or only today is possible. */
         canWaitForPeriodEnd: boolean;
         periodEndText: string;
+        /** The next period is paid too, so it ends after that one. */
+        nextPeriodPaid: boolean;
         /** The day they have paid up to, when ending today cuts it short. */
         paidUpToText: string | null;
         /** The unpaid charge a failed renewal could void too. */
@@ -212,6 +214,7 @@ function SwitchBody({
 function CancelBody({
     canWaitForPeriodEnd,
     periodEndText,
+    nextPeriodPaid,
     paidUpToText,
     unpaid,
     failed,
@@ -219,6 +222,7 @@ function CancelBody({
 }: {
     canWaitForPeriodEnd: boolean;
     periodEndText: string;
+    nextPeriodPaid: boolean;
     paidUpToText: string | null;
     unpaid: { id: string; label: string } | null;
     failed: boolean;
@@ -240,7 +244,7 @@ function CancelBody({
             ? [
                   {
                       value: "periodEnd" as const,
-                      label: `At the end of this period · ${periodEndText}`,
+                      label: `At the end of ${nextPeriodPaid ? "the next period, already paid" : "this period"} · ${periodEndText}`,
                   },
               ]
             : []),

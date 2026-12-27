@@ -175,6 +175,7 @@ export class PublicOrderPayService {
                 where: { id: found.id, organizationId: found.organizationId },
                 select: {
                     ...PAY_LINK_ORDER_SELECT,
+                    payLinkCreatedAt: true,
                     orderId: true,
                     organization: { select: { name: true } },
                     customer: { select: { firstName: true } },
@@ -196,6 +197,10 @@ export class PublicOrderPayService {
                 },
             });
             if (!order?.organization) notFound();
+            const status = payLinkStanding(order);
+            // The link it was paid through only ever says so: a balance
+            // owed since, or an order undone, has no page here.
+            if (!order.payLinkCreatedAt && status !== "PAID") notFound();
             const [site, payOnline] = await Promise.all([
                 prisma.site.findFirst({
                     where: {
@@ -208,7 +213,6 @@ export class PublicOrderPayService {
                 }),
                 orderPayOnline(prisma, found.organizationId, order.storeId),
             ]);
-            const status = payLinkStanding(order);
             const payInstructions =
                 status === "DUE"
                     ? await businessPayInstructionsOf(found.organizationId)
@@ -276,9 +280,12 @@ export class PublicOrderPayService {
         return runInOrgContext(found.organizationId, async () => {
             const order = await prisma.order.findFirst({
                 where: { id: found.id, organizationId: found.organizationId },
-                select: PAY_LINK_ORDER_SELECT,
+                select: { ...PAY_LINK_ORDER_SELECT, payLinkCreatedAt: true },
             });
             if (!order?.organizationId) notFound();
+            if (!order.payLinkCreatedAt) {
+                throw new ConflictException("This order is already paid.");
+            }
             // Paid at the counter meanwhile, or no longer payable: no
             // intent is made.
             const refusal = payLinkRefusal(order);

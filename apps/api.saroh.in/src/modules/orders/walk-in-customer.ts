@@ -184,6 +184,7 @@ async function storeCustomerWithPhone(
     tx: Tx,
     storeId: string,
     key: string,
+    bareIsIndian = true,
 ): Promise<StoreCustomer | null> {
     const rows = await tx.$queryRaw<StoreCustomer[]>(
         Prisma.sql`
@@ -191,7 +192,7 @@ async function storeCustomerWithPhone(
         FROM "Customer" cu
         WHERE cu."storeId" = ${storeId}
           AND lower(cu.email) NOT LIKE 'removed+%@removed.invalid'
-          AND ${phoneOf(`cu."phone"`)} = ${key}
+          AND ${phoneOf(`cu."phone"`, bareIsIndian)} = ${key}
           AND NOT EXISTS (
               SELECT 1 FROM "CustomerIdentityLink" l
               JOIN "Contact" c ON c.id = l."contactId"
@@ -236,9 +237,16 @@ export async function storeCustomerByPhone(
         key: string;
         name: string | null;
         phone: string;
+        /** How `key` was made (`normalisePhone`). */
+        bareIsIndian?: boolean;
     },
 ): Promise<StoreCustomer & { made: boolean }> {
-    const found = await storeCustomerWithPhone(tx, input.storeId, input.key);
+    const found = await storeCustomerWithPhone(
+        tx,
+        input.storeId,
+        input.key,
+        input.bareIsIndian,
+    );
     if (found) return { ...found, made: false };
     const made = await tx.customer.create({
         data: {

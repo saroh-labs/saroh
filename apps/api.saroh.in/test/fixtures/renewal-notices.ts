@@ -64,6 +64,8 @@ export function renewalHarness() {
         invoices,
         undefined,
         charges,
+        undefined,
+        new InvoiceSendService(invoices, comms),
     );
     const chargeHandler = new SubscriptionChargeHandler(charges);
     const renewals = new SubscriptionRenewHandler(subscriptions);

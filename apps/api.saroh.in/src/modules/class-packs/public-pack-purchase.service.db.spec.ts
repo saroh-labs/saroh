@@ -812,6 +812,11 @@ describe("an intro pack (E13's first pack only)", () => {
                 status: "CAPTURED_NEEDS_REFUND",
             },
         });
+        const standing = await call("GET", `${PACKS}/payments/${draft.id}`, {
+            host: s.host,
+            token,
+        });
+        expect(standing.body.state).toBe("owed-back");
     });
 });
 

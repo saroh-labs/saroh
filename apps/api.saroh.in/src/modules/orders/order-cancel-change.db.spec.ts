@@ -529,13 +529,17 @@ describe("a site checkout's order that costs more since it was paid (B9)", () =>
         });
         expect(supplementary.status).toBe("PAID");
         expect((await kitchen.read(owner, id)).money?.due).toBe("0.00");
-        // Nothing left to take: the link stops working.
+        // Nothing left to take: the link takes no money again.
         expect(
             await prisma.order.findUniqueOrThrow({
                 where: { id },
-                select: { payTokenHash: true },
+                select: { payTokenHash: true, payLinkCreatedAt: true },
             }),
-        ).toEqual({ payTokenHash: null });
+            // Spent, not dead: it opens the paid order, read only (DEC-324).
+        ).toEqual({
+            payTokenHash: expect.any(String),
+            payLinkCreatedAt: null,
+        });
         const settled = await prisma.order.findUniqueOrThrow({
             where: { id },
             select: PAY_LINK_ORDER_SELECT,

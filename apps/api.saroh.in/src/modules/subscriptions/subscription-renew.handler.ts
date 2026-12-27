@@ -118,11 +118,21 @@ export class SubscriptionRenewHandler {
                             },
                         },
                         // Ending bills nothing, so it goes ahead with Payments
-                        // off, and for a paused one set to end.
+                        // off, and for one paused until someone resumes it.
+                        // A pause with an end date gives its days back first.
                         {
                             currentPeriodEnd: { lte: now },
-                            status: { in: ["ACTIVE", "PAUSED"] },
                             cancelAtPeriodEnd: true,
+                            OR: [
+                                { status: "ACTIVE" },
+                                {
+                                    status: "PAUSED",
+                                    OR: [
+                                        { pausedUntil: null },
+                                        { pausedUntil: { lte: now } },
+                                    ],
+                                },
+                            ],
                         },
                         // A pause whose end date has come resumes (D8) —
                         // with Payments off too, which may refuse it once.
@@ -191,7 +201,7 @@ export class SubscriptionRenewHandler {
               AND i."periodStart" > ${now}
               AND i."periodEnd" IS NOT NULL
               AND s.status IN ('ACTIVE', 'PAUSED')
-              AND s."pendingPlanId" IS NULL
+              AND (s."pendingPlanId" IS NULL OR s."cancelAtPeriodEnd")
               AND s."currentPeriodStart" < s."currentPeriodEnd"
             ORDER BY s."currentPeriodEnd" ASC
             LIMIT ${RENEW_BATCH * RENEW_ROUNDS}`;

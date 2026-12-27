@@ -507,6 +507,7 @@ export class PublicInvoicesService {
                     select: {
                         id: true,
                         status: true,
+                        cancelAtPeriodEnd: true,
                         plan: { select: { name: true } },
                     },
                 },
@@ -514,7 +515,8 @@ export class PublicInvoicesService {
         });
         const sub = invoice?.subscription;
         if (invoice?.source !== "SUBSCRIPTION" || !sub) return null;
-        if (sub.status === "CANCELLED") return null;
+        // Ended, or ending: there is no renewal for autopay to take.
+        if (sub.status === "CANCELLED" || sub.cancelAtPeriodEnd) return null;
         const [methods, line, checks] = await Promise.all([
             this.autopay.offer(found.organizationId).catch(() => []),
             this.autopay.line(found.organizationId, sub.id),

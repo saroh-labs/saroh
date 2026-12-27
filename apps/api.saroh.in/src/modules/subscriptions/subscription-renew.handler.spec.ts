@@ -88,8 +88,18 @@ describe("subscription.renew", () => {
                         },
                         {
                             currentPeriodEnd: { lte: now },
-                            status: { in: ["ACTIVE", "PAUSED"] },
                             cancelAtPeriodEnd: true,
+                            // One paused to a date gets its days back first.
+                            OR: [
+                                { status: "ACTIVE" },
+                                {
+                                    status: "PAUSED",
+                                    OR: [
+                                        { pausedUntil: null },
+                                        { pausedUntil: { lte: now } },
+                                    ],
+                                },
+                            ],
                         },
                         // D8: a pause whose end date has come.
                         {

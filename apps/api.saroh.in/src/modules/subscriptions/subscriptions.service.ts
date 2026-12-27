@@ -13,11 +13,17 @@ import { toMoneyString } from "../../common/money";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { billingMayChargeFor } from "../billing/business-closing";
 import { assertPlanStartsSubscriptions } from "../billing/online-payments-plan";
+import { noticeOn } from "../communications/notice-settings";
 import { resolveContact } from "../customer-workspace/resolve-contact";
 import { assertBusinessDetails } from "../invoices/business-details";
 import type { GstOnPrice, PriceTerms } from "../invoices/gst-price";
 import { assertSaleRated } from "../invoices/gst-rate-required";
-import { isPastDue, leftToPayCents } from "../invoices/invoice-state";
+import { InvoiceSendService } from "../invoices/invoice-send.service";
+import {
+    DEFAULT_DUE_DAYS,
+    isPastDue,
+    leftToPayCents,
+} from "../invoices/invoice-state";
 import { InvoicesService } from "../invoices/invoices.service";
 import { daysLate } from "../invoices/overdue-bills";
 import { assertPaymentsOn, paymentsOn } from "../invoices/payments-on";
@@ -44,6 +50,7 @@ import { cancelMandatesInTx } from "../payments/mandate-cancel-job";
 import { MandateChargesService } from "../payments/mandate-charges.service";
 import type { AutopayChargeTiming } from "./autopay-timing";
 import { earlyIssueAt, effectiveChargeTiming } from "./autopay-timing";
+import { standAsideInTx } from "./charge-stand-aside";
 import { allowanceData } from "./classes-allowance";
 import type { UpcomingCollection } from "./collections";
 import {
@@ -76,6 +83,7 @@ import type {
 import type { EarlyDropReason } from "./early-renewal";
 import { dropEarlyRenewalInTx } from "./early-renewal";
 import { overdueInvoiceOf, takesPaymentOnline } from "./member-invoices";
+import { addDays, paidUpTo } from "./paid-up-to";
 import type { PauseEnded } from "./pause-until";
 import {
     pausedEventData,
@@ -107,6 +115,8 @@ import {
     extendPaidAheadInTx,
     keepPaidRenewalInTx,
     paidAhead,
+    renewalClearing,
+    renewalThatKeeps,
 } from "./renew-paid";
 import { sendRenewalUnlessCharged } from "./renewal-send";
 import type {
@@ -139,6 +149,8 @@ import {
 type Tx = Prisma.TransactionClient;
 
 const LIST_LIMIT = 500;
+/** A member who pressed Renew now themselves has this long to pay first. */
+const OWN_RENEWAL_SEND_MS = 60 * 60 * 1000;
 
 function fieldError(message: string, field: string): never {
     throw new BadRequestException({ message, details: { field } });
@@ -221,8 +233,10 @@ export interface SubscriptionView {
     nextRenewalAt: string | null;
     /** A start still ahead: nothing is billed until then. */
     startsAt: string | null;
-    /** When it stops, if it was cancelled to run out at period end. */
+    /** When it stops, if it is set to run out; a paused one too. */
     endsAt: string | null;
+    /** The day paid up to: when a cancel at period end would end it. */
+    paidUpTo: string;
     pausedAt: string | null;
     /** When a pause resumes on its own (D8); null while it runs until resumed. */
     pausedUntil: string | null;
@@ -522,6 +536,8 @@ export class SubscriptionsService {
         // Subscription Detail's autopay card (D14); absent where a test
         // builds the service by hand.
         @Optional() private readonly autopayStaff?: SubscriptionAutopayService,
+        // Whether a renewal's invoice can reach them, for Renew now's answer.
+        @Optional() private readonly sends?: InvoiceSendService,
     ) {}
 
     // — Plans ——————————————————————————————————————————————————————
@@ -678,7 +694,8 @@ export class SubscriptionsService {
             select: SUBSCRIPTION_SELECT,
         });
         const ids = rows.map((r) => r.id);
-        const [invoices, skips, badges, terms] = await Promise.all([
+        const [ends, invoices, skips, badges, terms] = await Promise.all([
+            paidUpTo(prisma, ctx.organizationId, rows),
             this.invoicesFor(ctx.organizationId, ids),
             this.skipsFor(ctx.organizationId, ids),
             // "UPI Autopay · …" on the row (D14).
@@ -687,7 +704,14 @@ export class SubscriptionsService {
         ]);
         const now = new Date();
         const views = rows.map((r) => ({
-            ...this.view(r, invoices.get(r.id), skips.get(r.id), now, terms),
+            ...this.view(
+                r,
+                endOf(ends, r),
+                invoices.get(r.id),
+                skips.get(r.id),
+                now,
+                terms,
+            ),
             autopayOn: badges.get(r.id) ?? null,
         }));
         return needYouFirst(views, now).map((v) => forViewer(ctx, v));
@@ -950,6 +974,7 @@ export class SubscriptionsService {
         });
         await log("PAUSED", { data: pausedEventData(pausedUntil) });
         await this.dropEarly(tx, sub, "PAUSED", log, now);
+        await this.assertNextPeriodSettled(tx, sub, now);
         return pausedUntil;
     }
 
@@ -988,7 +1013,13 @@ export class SubscriptionsService {
     async resumeForCustomer(
         member: CustomerScope,
         id: string,
-    ): Promise<{ restarted: boolean; renewsAt: Date; timezone: string }> {
+    ): Promise<{
+        restarted: boolean;
+        renewsAt: Date;
+        /** Still set to end: `renewsAt` is the day it does. */
+        ends: boolean;
+        timezone: string;
+    }> {
         return prisma.$transaction(async (tx) => {
             const sub = await this.lock(
                 tx,
@@ -1018,6 +1049,7 @@ export class SubscriptionsService {
             return {
                 restarted: restarts,
                 renewsAt: after.currentPeriodEnd,
+                ends: sub.cancelAtPeriodEnd,
                 timezone: sub.timezone,
             };
         });
@@ -1055,7 +1087,12 @@ export class SubscriptionsService {
         // A resume, by hand or on its own, ends the pause and its end date.
         const resumed = { pausedAt: null, pausedUntil: null };
 
-        if (ended ? ended.extends : now < sub.currentPeriodEnd) {
+        // Set to end, nothing restarts: a pause that had an end date gives
+        // back the days left, however far past the period it ran.
+        const givesBack =
+            sub.cancelAtPeriodEnd &&
+            (ended !== undefined || sub.pausedUntil !== null);
+        if (givesBack || (ended ? ended.extends : now < sub.currentPeriodEnd)) {
             // Calendar days in its own zone, so a pause across a clock
             // change is not a day short.
             const days =
@@ -1070,11 +1107,7 @@ export class SubscriptionsService {
                 );
             const end =
                 days > 0
-                    ? DateTime.fromJSDate(sub.currentPeriodEnd, {
-                          zone: sub.timezone,
-                      })
-                          .plus({ days })
-                          .toJSDate()
+                    ? addDays(sub.currentPeriodEnd, days, sub.timezone)
                     : sub.currentPeriodEnd;
             await tx.customerSubscription.update({
                 where: { id },
@@ -1328,7 +1361,7 @@ export class SubscriptionsService {
     async renewNow(
         ctx: OrganizationContext,
         id: string,
-    ): Promise<RenewDone & { view: SubscriptionView }> {
+    ): Promise<RenewDone & { onItsWay: boolean; view: SubscriptionView }> {
         authorize(ctx, "subscription:write");
         authorize(ctx, "invoice:write");
         const done = await this.renewInTx(
@@ -1337,7 +1370,27 @@ export class SubscriptionsService {
             subscriptionActor(ctx),
             ctx.userId,
         );
-        return { ...done, view: await this.read(ctx, done.subscriptionId) };
+        const view = await this.read(ctx, done.subscriptionId);
+        return { ...done, onItsWay: await this.goesOut(ctx, done), view };
+    }
+
+    /**
+     * Whether the renewal's invoice goes to them by itself: the desk sends
+     * it by hand when not. Renewed either way, so a failed read says no.
+     */
+    private async goesOut(
+        { organizationId }: OrganizationContext,
+        done: RenewDone,
+    ): Promise<boolean> {
+        if (done.already || !done.invoiceId || !this.sends) return false;
+        try {
+            return (
+                (await noticeOn(prisma, organizationId, "RENEWAL_INVOICE")) &&
+                (await this.sends.reaches(organizationId, done.invoiceId))
+            );
+        } catch {
+            return false;
+        }
     }
 
     /** The member's own Renew now (their account's Plan tab). */
@@ -1527,7 +1580,7 @@ export class SubscriptionsService {
                             periodStart: t.period.start,
                             status: { notIn: ["VOID", "CREDITED"] },
                         },
-                        select: { id: true },
+                        select: { id: true, status: true },
                     });
                     const log = subscriptionEventLog(
                         tx,
@@ -1543,6 +1596,17 @@ export class SubscriptionsService {
                             "Your membership renews on its own. Renew now is for one that's ending.",
                         );
                     }
+                    // Paid already and still ending: paying again keeps
+                    // nothing, so it never says it was renewed.
+                    if (
+                        scope.contactId &&
+                        sub.cancelAtPeriodEnd &&
+                        live?.status === "PAID"
+                    ) {
+                        throw new ConflictException(
+                            "Your next period is already paid. To carry on after it, ask the business.",
+                        );
+                    }
                     // The member's own press keeps it only once that invoice
                     // is paid (`renew-paid.ts`): opening the pay page and
                     // leaving never undoes an end the business booked.
@@ -1555,7 +1619,27 @@ export class SubscriptionsService {
                         });
                         await log("KEPT");
                     }
+                    const pressed = {
+                        periodStart: t.period.start.toISOString(),
+                        periodEnd: t.period.end.toISOString(),
+                        early: true,
+                        renewNow: true,
+                        ...(keepsWhenPaid ? { keepsWhenPaid } : {}),
+                    };
                     if (live) {
+                        // Invoiced before (part paid at the desk, say):
+                        // from this press, paying it keeps them too.
+                        if (
+                            keepsWhenPaid &&
+                            sub.cancelAtPeriodEnd &&
+                            (await renewalThatKeeps(tx, organizationId, id))
+                                ?.invoiceId !== live.id
+                        ) {
+                            await log("INVOICED", {
+                                invoiceId: live.id,
+                                data: pressed,
+                            });
+                        }
                         return {
                             subscriptionId: id,
                             invoiceId: live.id,
@@ -1576,13 +1660,7 @@ export class SubscriptionsService {
                     });
                     await log("INVOICED", {
                         invoiceId,
-                        data: {
-                            periodStart: t.period.start.toISOString(),
-                            periodEnd: t.period.end.toISOString(),
-                            early: true,
-                            renewNow: true,
-                            ...(keepsWhenPaid ? { keepsWhenPaid } : {}),
-                        },
+                        data: pressed,
                     });
                     await sendRenewalUnlessCharged(
                         tx,
@@ -1590,7 +1668,11 @@ export class SubscriptionsService {
                         invoiceId,
                         {
                             charge: undefined,
-                            now,
+                            // The member is on its pay page: a send makes a
+                            // new link and stops theirs, so it waits.
+                            now: scope.contactId
+                                ? new Date(now.getTime() + OWN_RENEWAL_SEND_MS)
+                                : now,
                         },
                     );
                     return { subscriptionId: id, invoiceId, already: false };
@@ -2357,8 +2439,12 @@ export class SubscriptionsService {
                     }),
                 );
             }
-            // A paused subscription only ends — when it was set to.
-            const ends = sub?.status === "PAUSED" && sub.cancelAtPeriodEnd;
+            // A paused subscription only ends, when it was set to and nothing
+            // says when the pause does: a dated one resumes first (above).
+            const ends =
+                sub?.status === "PAUSED" &&
+                sub.cancelAtPeriodEnd &&
+                sub.pausedUntil === null;
             if (
                 !sub ||
                 (sub.status !== "ACTIVE" && !ends) ||
@@ -2374,6 +2460,9 @@ export class SubscriptionsService {
                 !(await keepPaidRenewalInTx(tx, sub.organizationId, id)) &&
                 !(await paidAhead(tx, sub))
             ) {
+                // A bank payment for it still clearing: a later run ends
+                // it or carries it on, once that settles.
+                if (await renewalClearing(tx, sub, now)) return "skipped";
                 await tx.customerSubscription.update({
                     where: { id },
                     data: {
@@ -2484,7 +2573,22 @@ export class SubscriptionsService {
                         data: { path: ["renewNow"], equals: true },
                     },
                 });
-                if (byHand > 0) await queueCharge(live.id);
+                if (byHand > 0) {
+                    const charge = await queueCharge(live.id);
+                    // They have its checkout open: autopay comes back when
+                    // that closes, as the charge job's own does.
+                    if (charge?.status === "CHECKOUT_OPEN") {
+                        await standAsideInTx(
+                            tx,
+                            sub.organizationId,
+                            {
+                                invoiceId: live.id,
+                                mandateId: charge.mandateId,
+                            },
+                            now,
+                        );
+                    }
+                }
                 return "advanced";
             }
             if (await this.allSkipped(tx, sub, period)) {
@@ -2659,7 +2763,7 @@ export class SubscriptionsService {
 
     /** When a cancel at period end ends it: after a next period it has paid. */
     private async endsOn(tx: Tx, sub: SubscriptionRow): Promise<Date> {
-        return (await paidAhead(tx, sub))?.end ?? sub.currentPeriodEnd;
+        return endOf(await paidUpTo(tx, sub.organizationId, [sub]), sub);
     }
 
     /**
@@ -2678,6 +2782,38 @@ export class SubscriptionsService {
         }).toFormat("d LLL yyyy");
         throw new ConflictException(
             `The move to ${sub.pendingPlan.name} is already paid. It can be ${doing} once that starts on ${on}.`,
+        );
+    }
+
+    /**
+     * A pause moves the end, so an invoice for the next period that is part
+     * paid, or being paid, would be left behind on days billed again. It is
+     * numbered, so it can't move with the end: the pause waits for it.
+     */
+    private async assertNextPeriodSettled(
+        tx: Tx,
+        sub: SubscriptionRow,
+        now: Date,
+    ): Promise<void> {
+        if (
+            sub.currentPeriodEnd <= now &&
+            !(await renewalClearing(tx, sub, now))
+        ) {
+            return;
+        }
+        const open = await tx.invoice.count({
+            where: {
+                organizationId: sub.organizationId,
+                subscriptionId: sub.id,
+                kind: "INVOICE",
+                source: "SUBSCRIPTION",
+                status: "ISSUED",
+                periodStart: sub.currentPeriodEnd,
+            },
+        });
+        if (open === 0) return;
+        throw new ConflictException(
+            "The next payment is part paid or on its way, so this can't be paused yet. Pause once that payment is complete.",
         );
     }
 
@@ -2933,6 +3069,14 @@ export class SubscriptionsService {
         );
         const issued = await this.invoices.issueInTx(tx, input.organizationId, {
             ...(input.issuedAt ? { issuedAt: input.issuedAt } : {}),
+            // Never due before the period it is for has begun.
+            dueAt: new Date(
+                Math.max(
+                    (input.issuedAt ?? new Date()).getTime() +
+                        DEFAULT_DUE_DAYS * 24 * 60 * 60 * 1000,
+                    input.period.start.getTime(),
+                ),
+            ),
             contactId: input.contactId,
             currency: input.currency,
             lines: [
@@ -3072,14 +3216,22 @@ export class SubscriptionsService {
             select: SUBSCRIPTION_SELECT,
         });
         if (!row) notFound("Subscription");
-        const [invoices, skips, terms] = await Promise.all([
+        const [ends, invoices, skips, terms] = await Promise.all([
+            paidUpTo(prisma, organizationId, [row]),
             this.invoicesFor(organizationId, [id]),
             this.skipsFor(organizationId, [id]),
             viewTerms(organizationId, [row]),
         ]);
         return forViewer(
             ctx,
-            this.view(row, invoices.get(id), skips.get(id), new Date(), terms),
+            this.view(
+                row,
+                endOf(ends, row),
+                invoices.get(id),
+                skips.get(id),
+                new Date(),
+                terms,
+            ),
         );
     }
 
@@ -3163,6 +3315,8 @@ export class SubscriptionsService {
 
     private view(
         row: SubscriptionRow,
+        /** The day it is paid up to: when it ends, if it is set to. */
+        end: Date,
         invoices: SubscriptionInvoices | undefined,
         skips: ReadonlySet<string> | undefined,
         now: Date,
@@ -3214,10 +3368,12 @@ export class SubscriptionsService {
                     row.currentPeriodEnd.getTime()
                     ? row.currentPeriodStart.toISOString()
                     : null,
+            // Paused too: it ends once the days it had left are used.
             endsAt:
-                row.status === "ACTIVE" && row.cancelAtPeriodEnd
-                    ? row.currentPeriodEnd.toISOString()
+                row.status !== "CANCELLED" && row.cancelAtPeriodEnd
+                    ? end.toISOString()
                     : null,
+            paidUpTo: end.toISOString(),
             pausedAt: row.pausedAt?.toISOString() ?? null,
             pausedUntil:
                 row.status === "PAUSED"
@@ -3257,7 +3413,7 @@ export class SubscriptionsService {
                       total: toMoneyString(failed.total),
                   }
                 : null,
-            collection: this.collectionView(row, skips, now),
+            collection: this.collectionView(row, end, skips, now),
             pendingPlan:
                 row.pendingPlan && next && row.status !== "CANCELLED"
                     ? {
@@ -3289,6 +3445,7 @@ export class SubscriptionsService {
      */
     private collectionView(
         row: SubscriptionRow,
+        end: Date,
         skips: ReadonlySet<string> | undefined,
         now: Date,
     ): SubscriptionView["collection"] {
@@ -3304,7 +3461,7 @@ export class SubscriptionsService {
                           weekday: row.collectionWeekday,
                           from: start > today ? start : today,
                           until: row.cancelAtPeriodEnd
-                              ? localDate(row.currentPeriodEnd, row.timezone)
+                              ? localDate(end, row.timezone)
                               : null,
                           today,
                           skipped: skips ?? new Set(),
@@ -3312,6 +3469,14 @@ export class SubscriptionsService {
                     : [],
         };
     }
+}
+
+/** The day `paidUpTo` found for this one. */
+function endOf(
+    ends: ReadonlyMap<string, Date>,
+    sub: { id: string; currentPeriodEnd: Date },
+): Date {
+    return ends.get(sub.id) ?? sub.currentPeriodEnd;
 }
 
 /** A charge was declined on this renewal since it was issued (DEC-270). */

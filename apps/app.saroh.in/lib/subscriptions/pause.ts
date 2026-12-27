@@ -64,12 +64,19 @@ export function pauseOptions(
  */
 export function pauseNote(
     option: PauseOption | undefined,
-    sub: Pick<Subscription, "timezone" | "contact" | "currentPeriodEnd">,
+    sub: Pick<Subscription, "timezone" | "contact" | "currentPeriodEnd"> &
+        Partial<Pick<Subscription, "endsAt">>,
     now: Date,
 ): string {
     const first = sub.contact.name.split(" ")[0] || sub.contact.name;
     const tz = sub.timezone;
     const periodEnd = formatDate(sub.currentPeriodEnd, tz, { now });
+    // Set to end: it never renews, so no new period is spoken of.
+    if (sub.endsAt) {
+        return option?.until
+            ? `Nothing is charged or collected until ${formatDate(option.until, tz, { now })}. It restarts on its own with the days ${first} had left, then ends as already set.`
+            : `Nothing is charged or collected until you resume it. It is set to end on ${formatDate(sub.endsAt, tz, { now })} and still ends then, unless you resume it before: the days it's paused are then added.`;
+    }
     const added = `The days it's paused are added to the period ${first} has paid for.`;
     if (!option?.until) {
         return `Nothing is charged or collected until you resume it. Resume before ${periodEnd} and the days it's paused are added to the period ${first} has paid for. Later, a new period starts with its invoice.`;

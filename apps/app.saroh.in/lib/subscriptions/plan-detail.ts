@@ -15,6 +15,7 @@ import type {
 import type { Tone } from "./view";
 import {
     classesText,
+    endsText,
     listTab,
     olderPrice,
     recurringPrice,
@@ -374,11 +375,13 @@ export function subscriberRows(
                         ? `Ended ${d(s.cancelledAt)}`
                         : "Ended"
                     : tab === "paused"
-                      ? "Paused"
+                      ? s.endsAt
+                          ? `Paused · ends ${d(s.endsAt)}`
+                          : "Paused"
                       : s.startsAt
                         ? `Starts ${d(s.startsAt)}`
                         : s.endsAt
-                          ? `Ends ${d(s.endsAt)}`
+                          ? endsText({ ...s, endsAt: s.endsAt }, now)
                           : s.nextRenewalAt
                             ? `Next ${d(s.nextRenewalAt)}`
                             : "";

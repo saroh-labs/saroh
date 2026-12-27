@@ -423,6 +423,25 @@ export class InvoiceSendService {
         return reachOf(row, send, emailOn, to, consent?.status ?? null);
     }
 
+    /** Whether a send of this invoice would get to its customer now. */
+    async reaches(organizationId: string, invoiceId: string): Promise<boolean> {
+        const row = await prisma.invoice.findFirst({
+            where: { id: invoiceId, organizationId },
+            select: SEND_SELECT,
+        });
+        if (!row) return false;
+        const reach = await this.channelsFor(
+            prisma,
+            organizationId,
+            row,
+            new Date(),
+        );
+        return (
+            reach.send.channels.includes("thread") ||
+            (reach.send.channels.includes("email") && reach.emailTo !== null)
+        );
+    }
+
     /** The business-wide part of {@link channelsFor}, read once (review #17). */
     async readShared(db: Db, organizationId: string): Promise<ReachShared> {
         const [emailOn, threadOn] = await Promise.all([

@@ -265,8 +265,7 @@ describe("WebhooksService signature verification", () => {
             where: { id: "order_1" },
             data: {
                 paymentStatus: "PAID",
-                // Paid or refunded: the order's pay link is cleared (B11).
-                payTokenHash: null,
+                // Paid: its link takes nothing more, and still opens it.
                 payLinkCreatedAt: null,
             },
         });

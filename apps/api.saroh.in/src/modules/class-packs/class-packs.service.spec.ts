@@ -28,6 +28,15 @@ jest.mock("../invoices/business-details", () => ({
     assertBusinessDetails: jest.fn().mockResolvedValue(undefined),
 }));
 
+// The ledger has its own specs: here, only that the sale is put on it.
+const mockRecordPayment = jest.fn();
+jest.mock("../invoices/invoice-ledger", () => ({
+    ledgerLeftCents: () => 450000,
+    lockInvoiceForLedgerOr404: (_tx: unknown, _org: string, id: string) =>
+        Promise.resolve({ id }),
+    recordLedgerPaymentInTx: (...args: unknown[]) => mockRecordPayment(...args),
+}));
+
 jest.mock("@saroh/database", () => {
     const actual = jest.requireActual("@saroh/database");
     const tx = {
@@ -183,6 +192,7 @@ beforeEach(() => {
     tx.service!.findFirst!.mockResolvedValue({ id: "svc_1", capacity: 20 });
     db.service!.findFirst!.mockResolvedValue({ id: "svc_1", capacity: 20 });
     tx.packPurchase!.create!.mockResolvedValue({ id: "pp_1" });
+    issueInTx.mockResolvedValue({ id: "inv_1" });
     tx.organizationModule!.findFirst!.mockResolvedValue(null);
     db.organizationModule!.findFirst!.mockResolvedValue(null);
 });
@@ -834,6 +844,13 @@ describe("kind, first pack only, paid by and the reads (E13)", () => {
         });
         expect(tx.packPurchase!.create!.mock.calls[0]![0].data.paidBy).toBe(
             "UPI",
+        );
+        // The money is on the invoice with the sale, once (DEC-324).
+        expect(mockRecordPayment).toHaveBeenCalledTimes(1);
+        expect(mockRecordPayment).toHaveBeenCalledWith(
+            tx,
+            { id: "inv_1" },
+            expect.objectContaining({ amountCents: 450000, method: "UPI" }),
         );
         expect(tx.packEvent!.create).toHaveBeenCalledWith({
             data: expect.objectContaining({

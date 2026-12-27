@@ -59,6 +59,7 @@ export const INVOICE_SELECT = {
     periodEnd: true,
     courseEnrollmentId: true,
     packPurchaseId: true,
+    packPurchase: { select: { expiresAt: true } },
     reissuedFromId: true,
     reissues: { select: { id: true }, take: 1 },
     createdByUserId: true,
@@ -211,6 +212,7 @@ export interface InvoiceRow {
     periodEnd: Date | null;
     courseEnrollmentId: string | null;
     packPurchaseId: string | null;
+    packPurchase?: { expiresAt: Date } | null;
     reissuedFromId: string | null;
     reissues: { id: string }[];
     createdByUserId: string | null;
@@ -470,6 +472,8 @@ export interface InvoiceViewModel {
     periodEnd: string | null;
     courseEnrollmentId: string | null;
     packPurchaseId: string | null;
+    /** The pack it billed has ended: it is sold again, not billed again. */
+    packEnded: boolean;
     reissuedFromId: string | null;
     /** The draft that replaced this one, when it was voided and reissued. */
     reissuedAsId: string | null;
@@ -733,6 +737,7 @@ export function serializeInvoice(
         periodEnd: iso(row.periodEnd),
         courseEnrollmentId: row.courseEnrollmentId,
         packPurchaseId: row.packPurchaseId,
+        packEnded: !!row.packPurchase && row.packPurchase.expiresAt <= now,
         reissuedFromId: row.reissuedFromId,
         reissuedAsId: row.reissues[0]?.id ?? null,
         issuedAutomatically:

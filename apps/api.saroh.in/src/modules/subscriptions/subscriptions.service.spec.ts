@@ -73,7 +73,12 @@ jest.mock("@saroh/database", () => {
             delete: jest.fn(),
             deleteMany: jest.fn(),
         },
-        invoice: { findFirst: jest.fn(), findMany: jest.fn() },
+        invoice: {
+            findFirst: jest.fn(),
+            findMany: jest.fn(),
+            // No bill for the next period is part paid or being paid.
+            count: jest.fn().mockResolvedValue(0),
+        },
         organizationModule: { findFirst: jest.fn() },
         // D20: a subscription's autopay ends with it.
         paymentMandate: { findMany: jest.fn(), updateMany: jest.fn() },
@@ -860,9 +865,13 @@ describe("what a subscription owes", () => {
             }),
         );
         // Paid invoices are not owed.
-        expect(db.invoice!.findMany!.mock.calls[0]![0].where.status).toEqual({
-            in: ["ISSUED", "PAID"],
-        });
+        expect(db.invoice!.findMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({
+                    status: { in: ["ISSUED", "PAID"] },
+                }),
+            }),
+        );
     });
 
     it("tells a role without invoices what is owed, but not which invoices", async () => {
@@ -2760,7 +2769,7 @@ describe("pause with an end date (D8)", () => {
             expect(events()).toEqual([]);
         });
 
-        it("ends one set to end whose period ran out while paused, even with Payments off", async () => {
+        it("gives one set to end its unused days back, then lets it end, even with Payments off", async () => {
             tx.organizationModule!.findFirst!.mockResolvedValue({ id: "m_1" });
             tx.customerSubscription!.findUnique!.mockResolvedValue(
                 pausedFourWeeks({
@@ -2771,8 +2780,13 @@ describe("pause with an end date (D8)", () => {
             await service.renewOne("sub_1", on29Oct);
             expect(
                 tx.customerSubscription!.update!.mock.calls[0]![0].data,
-            ).toMatchObject({ status: "CANCELLED", pausedUntil: null });
-            expect(events().map((e) => e.kind)).toEqual(["ENDED"]);
+            ).toMatchObject({
+                status: "ACTIVE",
+                pausedUntil: null,
+                // Paused 28 days: 15 Oct moves to 12 Nov, still set to end.
+                currentPeriodEnd: at("2026-11-12T00:00:00Z"),
+            });
+            expect(events().map((e) => e.kind)).toEqual(["RESUMED"]);
             expect(issueInTx).not.toHaveBeenCalled();
         });
     });
@@ -3285,7 +3299,11 @@ describe("GST on a plan", () => {
             // And nothing wrote to an invoice: this transaction's client
             // can only read them, and the invoices service was asked for
             // nothing but the one new issue.
-            expect(Object.keys(tx.invoice!)).toEqual(["findFirst", "findMany"]);
+            expect(Object.keys(tx.invoice!)).toEqual([
+                "findFirst",
+                "findMany",
+                "count",
+            ]);
             expect(createPayLinkInTx).not.toHaveBeenCalled();
         });
 

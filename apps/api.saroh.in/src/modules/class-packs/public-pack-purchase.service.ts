@@ -23,6 +23,7 @@ import { contactFullName } from "../invoices/serialize";
 import { toCents } from "../invoices/totals";
 import { siteTakingOrders, withPause } from "../orders/checkout-paused";
 import { assertOrganizationOpen } from "../organizations/organization-lifecycle.gate";
+import { CAPTURE_OWED_BACK_WHERE } from "../payments/intent-state";
 import { PaymentsService } from "../payments/payments.service";
 import { OPENS_CHECKOUT } from "../payments/public-key";
 import type { CustomerContext } from "../site-accounts/customer-context.decorator";
@@ -334,6 +335,11 @@ export class PublicPackPurchaseService {
                 status: true,
                 packTerms: true,
                 packPurchase: { select: { expiresAt: true } },
+                paymentIntents: {
+                    where: CAPTURE_OWED_BACK_WHERE,
+                    select: { id: true },
+                    take: 1,
+                },
             },
         });
         const terms = readPackTerms(row?.packTerms);
@@ -345,6 +351,7 @@ export class PublicPackPurchaseService {
             status: row.status,
             terms,
             expiresAt: row.packPurchase?.expiresAt ?? null,
+            owedBack: row.paymentIntents.length > 0,
         });
     }
 }

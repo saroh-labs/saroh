@@ -285,6 +285,26 @@ describe("an invoice's history (real database)", () => {
         });
     });
 
+    it("an email dropped because the bill was settled first reads as cancelled, not sent", async () => {
+        const id = await issued(pulse, pulseContact);
+        await sending.send(pulse, id);
+        const message = await prisma.message.findFirstOrThrow({
+            where: { invoiceId: id },
+        });
+        await invoices.voidInvoice(pulse, id, { reason: "Billed twice" });
+        const provider = new FakeCommsProvider("EMAIL");
+        await new MessageSendHandler(
+            new FakeCommsProviderFactory(provider),
+        ).handle(await jobFor(message.id));
+
+        const read = await sending.readFor(pulse.organizationId, id);
+        expect(read.sent[0]?.status).toBe("CANCELLED");
+        expect(read.events.find((e) => e.kind === "SENT")).toMatchObject({
+            messageId: message.id,
+            status: "CANCELLED",
+        });
+    });
+
     it("writes nothing for a failed email that isn't an invoice's", async () => {
         const id = await issued(pulse, pulseContact);
         const message = await prisma.message.create({

@@ -89,6 +89,17 @@ describe("pause lengths (D8)", () => {
         ).toMatch(/until 16 Oct\. It restarts on its own\. The days/);
     });
 
+    it("never says a membership set to end renews after its pause", () => {
+        const [, four, , open] = pauseOptions(SUB, NOW);
+        const ending = { ...SUB, endsAt: SUB.currentPeriodEnd };
+        expect(pauseNote(four, ending, NOW)).toBe(
+            "Nothing is charged or collected until 17 Oct. It restarts on its own with the days Meera had left, then ends as already set.",
+        );
+        expect(pauseNote(open, ending, NOW)).toBe(
+            "Nothing is charged or collected until you resume it. It is set to end on 16 Oct and still ends then, unless you resume it before: the days it's paused are then added.",
+        );
+    });
+
     it("puts the same pause back when a resume is undone", () => {
         expect(
             pauseAgain(

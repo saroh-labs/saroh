@@ -63,7 +63,8 @@ export interface OverdueRunCounts {
  * Which invoices: the overdue bills (`overdueBillsWhere`, the one
  * definition: issued, past due, not an order's or a credit note, not a
  * live subscription's latest period invoice, so never one autopay will
- * charge, not a cancelled booking's paid link) with something left to pay.
+ * charge, not a cancelled booking's paid link) with something left to pay,
+ * and never a period its membership ended before.
  *
  * Each reminder goes through `InvoiceSendService.remindAutomatic`, the
  * same path as Send reminder: the business's own email provider (never
@@ -179,9 +180,19 @@ export class OverdueRemindHandler {
                 },
                 orderBy: [{ dueAt: "asc" }, { id: "asc" }],
                 take: INVOICES_PER_BUSINESS,
-                select: { id: true, dueAt: true, total: true, paidCents: true },
+                select: {
+                    id: true,
+                    dueAt: true,
+                    total: true,
+                    paidCents: true,
+                    periodStart: true,
+                    subscription: {
+                        select: { status: true, cancelledAt: true },
+                    },
+                },
             });
             const due = rows.flatMap((row) => {
+                if (periodNeverRan(row)) return [];
                 const stage = row.dueAt
                     ? overdueStage(row.dueAt, now, zone, timing)
                     : null;
@@ -292,6 +303,23 @@ export class OverdueRemindHandler {
             );
         }
     }
+}
+
+/**
+ * A membership ended before this period began (one part paid early, say):
+ * Saroh never chases the rest by itself. The invoice stays for the desk.
+ */
+function periodNeverRan(row: {
+    periodStart: Date | null;
+    subscription: { status: string; cancelledAt: Date | null } | null;
+}): boolean {
+    const ended = row.subscription?.cancelledAt;
+    return (
+        row.subscription?.status === "CANCELLED" &&
+        !!ended &&
+        !!row.periodStart &&
+        row.periodStart >= ended
+    );
 }
 
 /** An error's name, never its message (it may carry a customer's details). */

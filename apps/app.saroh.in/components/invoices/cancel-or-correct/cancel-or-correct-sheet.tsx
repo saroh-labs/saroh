@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 import type { InvoiceRef } from "@/components/invoices/details/invoice-actions";
+import { PACK_ENDS_TOO } from "@/components/invoices/details/invoice-actions";
 import { runAction } from "@/lib/api/run-action";
 import { formatMoneyMajor } from "@/lib/format/money";
 import {
@@ -78,7 +79,7 @@ export function creditExpectOf(i: {
 export function cancelTargetOf(
     i: Pick<Invoice, "id" | "number" | "standing" | "currency" | "total"> &
         Pick<Invoice, "contact" | "billTo"> &
-        Partial<Pick<Invoice, "partlyPaid" | "paidSoFar">>,
+        Partial<Pick<Invoice, "partlyPaid" | "paidSoFar" | "source">>,
 ): CancelOrCorrectInvoice {
     return {
         id: i.id,
@@ -86,6 +87,7 @@ export function cancelTargetOf(
         standing: i.standing,
         who: billedTo(i).name,
         total: formatMoneyMajor(i.total, i.currency),
+        ...(i.source === "PACK" ? { pack: true } : {}),
         partlyPaid: i.partlyPaid === true,
         paidSoFar:
             i.paidSoFar !== undefined
@@ -358,6 +360,10 @@ export function CancelOrCorrectSheet({
                         onChange={setChoice}
                         disabled={busy}
                     />
+                    {invoice.pack &&
+                    (choice === "credit" || choice === "void") ? (
+                        <Notice tone="warning">{PACK_ENDS_TOO}</Notice>
+                    ) : null}
                     <div className="grid gap-1.5">
                         <Label htmlFor={ids.why}>Why</Label>
                         <Input

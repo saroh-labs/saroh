@@ -43,6 +43,7 @@ import {
     dueCentsOf,
     PAY_LINK_ORDER_SELECT,
     RETIRED_PAY_LINK,
+    SPENT_PAY_LINK,
 } from "../orders/order-pay-link";
 import { assertPaymentTransition } from "../orders/order-state";
 import { orderMoneyIntents } from "../orders/treatment-ledger";
@@ -965,7 +966,7 @@ export class WebhooksService {
             await settleSupplementaryInvoices(tx, orderId);
             await tx.order.updateMany({
                 where: { id: orderId, payTokenHash: { not: null } },
-                data: RETIRED_PAY_LINK,
+                data: SPENT_PAY_LINK,
             });
         }
 
@@ -1847,11 +1848,10 @@ export class WebhooksService {
             where: { id: orderId },
             data: {
                 paymentStatus: target,
-                // Paid or refunded: its pay link has nothing left to take
-                // (plan B, B11).
-                ...(target === "PAID" || target === "REFUNDED"
-                    ? RETIRED_PAY_LINK
-                    : {}),
+                // Paid: its pay link takes nothing more, and still opens the
+                // paid order. Refunded: it stops (plan B, B11).
+                ...(target === "PAID" ? SPENT_PAY_LINK : {}),
+                ...(target === "REFUNDED" ? RETIRED_PAY_LINK : {}),
             },
         });
         // Insights' orders figure (#867), in the payment's transaction:

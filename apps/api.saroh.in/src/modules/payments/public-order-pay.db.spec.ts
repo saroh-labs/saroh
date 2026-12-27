@@ -2,7 +2,7 @@
  * An order's pay link end to end against a real Postgres (plan B, B11): the
  * link made and replaced, the customer's page (an allow-list), a payment
  * started for what is due and settled by the success webhook (the order
- * paid, its invoice written, the link cleared), an order paid at the
+ * paid, its invoice written, the link read-only), an order paid at the
  * counter meanwhile (its link voided, DEC-067), an order cancelled
  * meanwhile (the capture recorded as
  * owed back), and the refusals — no provider, a Razorpay connection with
@@ -337,7 +337,7 @@ describe("making an order's pay link (real database)", () => {
 });
 
 describe("paying from an order's pay link (real database)", () => {
-    it("shows an allow-list, charges what is due, and the success webhook pays the order and clears the link", async () => {
+    it("shows an allow-list, charges what is due, and once paid the link opens the paid order and takes nothing more", async () => {
         const id = await unpaidOrder();
         const { token } = await payLinks.make(owner, id);
 
@@ -406,7 +406,7 @@ describe("paying from an order's pay link (real database)", () => {
 
         const after = await stored(id);
         expect(after.paymentStatus).toBe("PAID");
-        expect(after.payTokenHash).toBeNull();
+        // No live link for the team; the customer's still opens.
         expect(after.payLinkCreatedAt).toBeNull();
         // The order's invoice, written by the usual reconciliation.
         const invoice = await prisma.invoice.findFirstOrThrow({
@@ -414,10 +414,27 @@ describe("paying from an order's pay link (real database)", () => {
             select: { status: true, payTokenHash: true },
         });
         expect(invoice).toEqual({ status: "PAID", payTokenHash: null });
-        // The link no longer works.
+        expect(await publicPay.read(token)).toMatchObject({
+            status: "PAID",
+            due: "0.00",
+            siteUrl: null,
+        });
+        await expect(
+            publicPay.createIntent(token, { idempotencyKey: "tab-2" }),
+        ).rejects.toThrow("This order is already paid.");
+
+        // The order changed since and owes more: that is a new link's to
+        // take, never this one's.
+        await prisma.order.update({
+            where: { id },
+            data: { total: "700.00" },
+        });
         await expect(publicPay.read(token)).rejects.toBeInstanceOf(
             NotFoundException,
         );
+        await expect(
+            publicPay.createIntent(token, { idempotencyKey: "tab-3" }),
+        ).rejects.toBeInstanceOf(ConflictException);
     });
 
     it("paying at the counter voids the link, so nobody can pay twice (DEC-067)", async () => {

@@ -30,6 +30,19 @@ export interface ChargeUnderWay {
     intentId: string;
     /** When the debit is (or was) asked for: its `debitAfter`, else when it began. */
     at: Date;
+    /** Its debit was asked for: nothing takes it back. */
+    asked: boolean;
+}
+
+/** A charge under way on a subscription. */
+export interface SubscriptionChargeUnderWay extends ChargeUnderWay {
+    invoiceId: string;
+    /**
+     * Still taken if the member cancels or pauses now. One not asked for
+     * yet is let go when its period is still to come (`early-renewal.ts`),
+     * or when a paused plan is cancelled, which ends it and its autopay.
+     */
+    stays: boolean;
 }
 
 type Db = Pick<Prisma.TransactionClient, "paymentIntent">;
@@ -65,6 +78,7 @@ export async function chargesUnderWay(
         select: {
             id: true,
             invoiceId: true,
+            status: true,
             debitAfter: true,
             createdAt: true,
         },
@@ -74,6 +88,7 @@ export async function chargesUnderWay(
         byInvoice.set(row.invoiceId, {
             intentId: row.id,
             at: row.debitAfter ?? row.createdAt,
+            asked: row.status === "PROCESSING",
         });
     }
     return byInvoice;
@@ -98,11 +113,9 @@ export async function subscriptionChargesUnderWay(
     db: Pick<Prisma.TransactionClient, "paymentIntent" | "invoice">,
     organizationId: string,
     subscriptionIds: readonly string[],
-): Promise<Map<string, ChargeUnderWay & { invoiceId: string }>> {
-    const bySubscription = new Map<
-        string,
-        ChargeUnderWay & { invoiceId: string }
-    >();
+    now: Date = new Date(),
+): Promise<Map<string, SubscriptionChargeUnderWay>> {
+    const bySubscription = new Map<string, SubscriptionChargeUnderWay>();
     if (subscriptionIds.length === 0) return bySubscription;
     const unpaid = await db.invoice.findMany({
         where: {
@@ -117,7 +130,12 @@ export async function subscriptionChargesUnderWay(
                 },
             },
         },
-        select: { id: true, subscriptionId: true },
+        select: {
+            id: true,
+            subscriptionId: true,
+            periodStart: true,
+            subscription: { select: { status: true } },
+        },
     });
     const charges = await chargesUnderWay(
         db,
@@ -128,12 +146,17 @@ export async function subscriptionChargesUnderWay(
         const charge = charges.get(inv.id);
         if (!charge || !inv.subscriptionId) continue;
         const had = bySubscription.get(inv.subscriptionId);
-        if (!had || charge.at < had.at) {
-            bySubscription.set(inv.subscriptionId, {
-                ...charge,
-                invoiceId: inv.id,
-            });
-        }
+        const begun = !inv.periodStart || inv.periodStart <= now;
+        const stays =
+            had?.stays === true ||
+            charge.asked ||
+            (begun && inv.subscription?.status === "ACTIVE");
+        bySubscription.set(inv.subscriptionId, {
+            ...(had && had.at <= charge.at
+                ? had
+                : { ...charge, invoiceId: inv.id }),
+            stays,
+        });
     }
     return bySubscription;
 }
