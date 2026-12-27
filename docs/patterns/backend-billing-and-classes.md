@@ -1562,7 +1562,9 @@ options, items, more }` and a sentence with the count, the first
   Success on one already PAID or VOID, or for more than is left (part was
   paid by hand while the checkout was open: `MORE_THAN_LEFT`), is
   `CAPTURED_NEEDS_REFUND`, raised on Home until the provider's refund webhook
-  clears it. A refund never changes an invoice's status.
+  clears it. A refund never changes an invoice's status,
+  but for a membership's next period refunded in full before it begins,
+  which is credited (`creditRefundedPeriodInTx`) so the month comes off.
 - **The page says what was paid, and only that** (DEC-173, U16 #1128). The
   pay read's `payments` (`payments/pay-link-payments.ts`, the newest 20,
   oldest first) is its own allow-list: amount, method, `receivedAt`, and a

@@ -17,6 +17,7 @@ jest.mock("../../env", () => ({
 jest.mock("../invoices/order-invoicing", () => ({
     ensureOrderInvoice: jest.fn().mockResolvedValue(null),
     creditNoteForRefund: jest.fn().mockResolvedValue(null),
+    creditRefundedPeriodInTx: jest.fn().mockResolvedValue(undefined),
     creditRestOfOrder: jest.fn().mockResolvedValue(undefined),
     invoiceSupersededPayment: jest.fn().mockResolvedValue(null),
     settleSupplementaryInvoices: jest.fn().mockResolvedValue(0),

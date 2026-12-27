@@ -162,13 +162,13 @@ describe("the Terms' 9 Oct additions (rev 46)", () => {
         }
     });
 
-    it("moved the page's Last updated to 10 Oct, DEC-161 to 14 Oct, early access to 6 Nov, and AI apps to 6 Dec", () => {
+    it("moved the page's Last updated to 10 Oct, DEC-161 to 14 Oct, early access to 6 Nov, AI apps to 6 Dec, and their confirm to 27 Dec", () => {
         // 10 Oct for these additions (and the DPDP alignment); 14 Oct for
         // the autopay and price-change sentences (DEC-161); 6 Nov for
         // "Saroh is in early access." (owner); 6 Dec for AI apps and API
-        // keys and webhooks (U12).
+        // keys and webhooks (U12); 27 Dec, an app's changes once confirmed.
         expect(LEGAL_PAGES.find((p) => p.id === "terms")?.publishOn).toBe(
-            "2026-12-06",
+            "2026-12-27",
         );
     });
 });

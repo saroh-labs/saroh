@@ -405,6 +405,55 @@ describe("the batches look of a timetable (DEC-315)", () => {
         expect(screen.queryByText(/took back|left this batch/)).toBeNull();
     });
 
+    it("a membership that covers fewer days starts with none picked", async () => {
+        const capped = (allowance: number | null) =>
+            actions({
+                standing: vi.fn().mockResolvedValue({
+                    ok: true,
+                    value: {
+                        batches: SAMPLE_BATCHES.batches.map((b) => ({
+                            batchId: b.id,
+                            pays: [
+                                {
+                                    kind: "MEMBERSHIP",
+                                    id: "sub",
+                                    name: "Two a week",
+                                    left: null,
+                                    allowance,
+                                    resetsOn: "2027-01-01",
+                                },
+                            ],
+                            joined: null,
+                            position: null,
+                        })),
+                        ended: null,
+                        plans: [],
+                    },
+                }),
+            });
+        const picked = async (allowance: number | null) => {
+            const { unmount } = draw(capped(allowance));
+            fireEvent.click(await screen.findByText("Morning strength"));
+            press("Join this batch");
+            const days = await screen.findByRole("group", { name: "Days" });
+            const on = days.querySelectorAll('[aria-pressed="true"]').length;
+            const text = days.textContent;
+            const first = days.querySelector("button");
+            if (first) fireEvent.click(first);
+            const after = days.querySelectorAll('[aria-pressed="true"]').length;
+            unmount();
+            window.history.replaceState(null, "", "/");
+            return { on, after, text };
+        };
+        const all = SAMPLE_BATCHES.batches[0].days.length;
+        expect(await picked(null)).toMatchObject({ on: all, after: all - 1 });
+        const two = await picked(9);
+        expect(two).toMatchObject({ on: 0, after: 1 });
+        expect(two.text).toContain(
+            "Your membership covers up to 2 days a week.",
+        );
+    });
+
     it("says the business's own free-cancel rule for one class", async () => {
         const one = async (over: Partial<typeof SAMPLE_BATCHES>) => {
             const { unmount } = draw(actions(), { ...SAMPLE_BATCHES, ...over });

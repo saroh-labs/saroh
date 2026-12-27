@@ -9,7 +9,7 @@ import { planWords } from "./plan-words";
  * lib/tools/draft-store.ts. Who handles data is the code's: the billing provider
  * isn't here, because a Global business has no billing profile (DEC-203).
  */
-export const LEGAL_UPDATED = "2026-12-14";
+export const LEGAL_UPDATED = "2026-12-27";
 
 const COMPANY = `Virashi Softwares LLP, ${REGISTERED_OFFICE.join(", ")}`;
 
@@ -180,7 +180,7 @@ export const termsFor = (on: boolean): readonly LegalSection[] => [
     {
         title: "AI apps you connect",
         paragraphs: [
-            "You can connect an AI app, such as Claude or ChatGPT, to your business. What it does there counts as done by the person who connected it, and you're responsible for what you ask it to do. Website changes it makes stay a draft until someone on your team publishes them in Saroh; other changes, like a new booking, happen at once. What the app receives is handled by its provider under its own terms. You can disconnect it at any time in Settings › API and AI apps.",
+            "You can connect an AI app, such as Claude or ChatGPT, to your business. What it does there counts as done by the person who connected it, and you're responsible for what you ask it to do. Website changes it makes stay a draft until someone on your team publishes them in Saroh; other changes, like a new booking, happen only after you confirm them. What the app receives is handled by its provider under its own terms. You can disconnect it at any time in Settings › API and AI apps.",
         ],
     },
     {
@@ -385,7 +385,7 @@ export const PRIVACY: readonly LegalSection[] = [
         title: "Services you connect with your own account",
         paragraphs: [
             "Some services you connect yourself, with your own account: Stripe for your customers' payments, your own email provider (Resend) and your own WhatsApp Business number on Meta. What they receive is your customers' data, sent for your business, under that company's terms with you.",
-            "You can also connect an AI app, such as Claude or ChatGPT, to your business. That's your choice, and the app isn't one of our sub-processors: what it receives is handled by its provider under its own terms with you. Once you allow it, it can read your business's data and make changes, but only what the person who connected it can see and do in Saroh. Website changes stay a draft until someone on your team publishes them; other changes, like a new booking, happen at once and show in your AI activity. You can disconnect it at any time in Settings › API and AI apps.",
+            "You can also connect an AI app, such as Claude or ChatGPT, to your business. That's your choice, and the app isn't one of our sub-processors: what it receives is handled by its provider under its own terms with you. Once you allow it, it can read your business's data and make changes, but only what the person who connected it can see and do in Saroh. Website changes stay a draft until someone on your team publishes them; other changes, like a new booking, happen only after you confirm them, and show in your AI activity. You can disconnect it at any time in Settings › API and AI apps.",
         ],
     },
     {

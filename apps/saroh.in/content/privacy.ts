@@ -142,7 +142,7 @@ If you connected Facebook, Instagram or Threads to Saroh, you can have us delete
 
 You can connect an AI app, such as Claude or ChatGPT, to your business. That's your choice, and the app isn't one of our sub-processors: what it receives is handled by its provider under its own terms with you.
 
-Once you allow it, the app can read your business's data and make changes, but only what the person who connected it can see and do in Saroh. Website changes stay a draft until someone on your team publishes them in Saroh. Other changes, like a new booking, happen at once and show in your AI activity. You can disconnect an app at any time in Settings › API and AI apps.
+Once you allow it, the app can read your business's data and make changes, but only what the person who connected it can see and do in Saroh. Website changes stay a draft until someone on your team publishes them in Saroh. Other changes, like a new booking, happen only after you confirm them, and show in your AI activity. You can disconnect an app at any time in Settings › API and AI apps.
 
 ## Where it's stored
 
