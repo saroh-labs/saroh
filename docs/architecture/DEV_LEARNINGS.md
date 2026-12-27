@@ -56,6 +56,16 @@ it (about 20 seconds), as `route-lists` does for the API.
 **Rule**: a spec that scans the tree uses `readdirSync` or `globSync`, and is
 picked up without being listed anywhere.
 
+## Tests — the permission suite lost Orders and Products
+
+**Symptom**: 27 Dec 2026, in CI only. Seven permission specs found "not found"
+where Orders, Products and New customer should open.
+**Cause**: the app now hides a module the API doesn't name, and the suite's
+pretend API (`e2e/fixtures/permissions-api.mjs`) named only some of them.
+**Fix**: it names Sell too, as the real API always does (`MODULE_KEYS`).
+**Rule**: a change to how the app reads a missing answer is checked against
+the fixtures in `e2e/fixtures` as well as the API.
+
 ## Lists — a search said "No subscriptions match" for a real member
 
 **Symptom**: 27 Dec 2026, found by looking. Memberships opens on "Need you",
