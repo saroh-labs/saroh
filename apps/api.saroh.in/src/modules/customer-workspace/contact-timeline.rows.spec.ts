@@ -2,10 +2,12 @@ import {
     amountWords,
     bookingEventRow,
     bookingRow,
+    invoiceSentRow,
     itemsWords,
     newestFirst,
     orderRow,
     ordinal,
+    packRow,
     parseKinds,
     subscriptionEventRow,
     visitRow,
@@ -154,6 +156,74 @@ describe("contact timeline rows (DEC-316)", () => {
         expect(orderRow({ ...o, placedOnline: true }, ZONE, true).title).toBe(
             "Order #1042 · 2 × Protein bar and Shaker",
         );
+    });
+
+    it("says a pack is paid only when it was", () => {
+        const p = {
+            id: "p",
+            createdAt: at("2026-12-01T05:00:00Z"),
+            pack: "10 classes",
+            credits: 10,
+            expiresAt: at("2027-03-01T05:00:00Z"),
+            price: "5000.00",
+            currency: "INR",
+            by: "Rahul",
+        };
+        const result = (paidBy: string | null, invoice: string | null) =>
+            packRow({ ...p, paidBy, invoice }, ZONE, true).result;
+        expect(result("CASH", null)).toBe("Paid");
+        expect(result("CASH", "PAID")).toBe("Paid");
+        expect(result("NONE", null)).toBe("Unpaid");
+        expect(result("NONE", "ISSUED")).toBe("Unpaid");
+        // Paid later, on its invoice.
+        expect(result("NONE", "PAID")).toBe("Paid");
+        expect(result("ONLINE", "CREDITED")).toBe("Cancelled");
+        // Sold before the way it was paid was kept.
+        expect(result(null, null)).toBeNull();
+    });
+
+    it("says an order's money went back, wherever the order had got to", () => {
+        const o = {
+            id: "o",
+            number: "1042",
+            createdAt: at("2026-12-19T03:22:00Z"),
+            placedOnline: false,
+            status: "COMPLETED",
+            stage: "NEW",
+            paymentStatus: "REFUNDED",
+            total: "240.00",
+            currency: "INR",
+            items: [],
+            linkReason: null,
+        };
+        expect(orderRow(o, ZONE, true).result).toBe("Refunded");
+        expect(orderRow({ ...o, stage: "COLLECTED" }, ZONE, true).result).toBe(
+            "Refunded",
+        );
+        expect(
+            orderRow({ ...o, paymentStatus: "PARTIALLY_REFUNDED" }, ZONE, true)
+                .result,
+        ).toBe("Part refunded");
+        expect(
+            orderRow({ ...o, paymentStatus: "UNPAID" }, ZONE, true).result,
+        ).toBe("Unpaid");
+    });
+
+    it("says a credited invoice was cancelled, not sent", () => {
+        const i = {
+            id: "i",
+            number: "INV-1",
+            issuedAt: at("2026-12-01T05:00:00Z"),
+            dueAt: null,
+            what: null,
+            total: "100.00",
+            currency: "INR",
+        };
+        const result = (status: string) =>
+            invoiceSentRow({ ...i, status }, ZONE).result;
+        expect(result("CREDITED")).toBe("Cancelled");
+        expect(result("VOID")).toBe("Void");
+        expect(result("ISSUED")).toBe("Sent");
     });
 
     it("lists up to three items, then a count", () => {

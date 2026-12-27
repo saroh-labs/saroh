@@ -72,23 +72,18 @@ function hrefOf(row: TimelineRow): string | null {
 const NOTE_MAX = 500;
 
 /**
- * One customer page's timeline (DEC-316, FD-VG9-2A-Feed): the note box,
- * Coming up (on the phone; the desk has it in the side panel), then a
+ * One customer page's timeline (DEC-316, FD-VG9-2A-Feed): Coming up (on the phone; the desk has it in the side panel), then a
  * heading per day, a month a page, with Show earlier. A source that failed
  * says one line and the rest stand; the whole read failing says so with
  * Try again while the rest of the page works.
  */
 export function PersonFeed({
     contactId,
-    canWrite,
-    noteRef,
     now,
     kind = null,
     seeAll = null,
 }: {
     contactId: string;
-    canWrite: boolean;
-    noteRef: RefObject<HTMLTextAreaElement | null>;
     now: Date;
     /** A chip's kind: only its rows; null for All. */
     kind?: TimelineKind | null;
@@ -134,9 +129,6 @@ export function PersonFeed({
 
     return (
         <div className="min-w-0">
-            {canWrite ? (
-                <NoteBox contactId={contactId} noteRef={noteRef} />
-            ) : null}
             {seeAll}
             {failed ? (
                 <Notice
@@ -413,7 +405,7 @@ function DeleteNote({
  * "Add a note for the team…": grows on focus, saves with Ctrl or Cmd +
  * Enter, lands in the feed with Undo. A failed save keeps the words.
  */
-function NoteBox({
+export function NoteBox({
     contactId,
     noteRef,
 }: {

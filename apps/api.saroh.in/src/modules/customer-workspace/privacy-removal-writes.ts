@@ -1,6 +1,7 @@
 import type { Prisma } from "@saroh/database";
 
 import { AuditAction } from "../audit/audit.service";
+import { endPlacesInTx } from "../batches/batch-offer";
 import { removeWaitlistInTx } from "../bookings/waitlist-merge";
 import { queueCalendarSyncInTx } from "../calendar-sync/queue-sync";
 import { reservedRemovedEmail } from "../contacts/contact-email";
@@ -149,6 +150,9 @@ export async function removeDetailsInTx(
             }),
             gstin: null,
             notes: null,
+            // No link keeps opening their order, paid or not.
+            payTokenHash: null,
+            payLinkCreatedAt: null,
         },
     });
     await tx.reviewInvitation.updateMany({
@@ -239,6 +243,8 @@ export async function removeDetailsInTx(
     });
     // Their places in line go; a place held for them passes on (A12).
     await removeWaitlistInTx(tx, { organizationId, contactId, now });
+    // Their batch places end, and each goes to the next in line (DEC-315).
+    await endPlacesInTx(tx, { organizationId, contactId }, now);
     // The thread goes with every message in it (A13).
     await tx.customerThread.deleteMany({
         where: { organizationId, contactId },

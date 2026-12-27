@@ -102,7 +102,7 @@ describe("the delete confirm's words (#869)", () => {
         expect(confirm?.title).toBe("Delete Asha Rao?");
         expect(confirm?.description).toBe(words);
         expect(confirm?.description).toContain(
-            "Their notes and 2 leads go with them. Their subscription goes too.",
+            "Their notes and 2 leads go with them. Their subscription goes too, and any class a batch booked for them is cancelled.",
         );
     });
 

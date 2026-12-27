@@ -3,8 +3,6 @@
 import { writeAsOrg, writeAsOrgIfSent } from "@/lib/api/assert-active-org";
 import { revalidatePath } from "next/cache";
 
-import { setConsent } from "@/lib/messages/service";
-
 import type { AttentionInput, SuggestionInput } from "./attention";
 import type { MergeBody, MergeColumn, MergePreviews } from "./merge";
 import { keptColumn } from "./merge";
@@ -128,12 +126,12 @@ export async function removeAttentionAction(
 }
 
 /**
- * "They asked to stop": offers by email are revoked — the one consent
- * change a merchant records for a customer. Only the customer says yes.
+ * "They asked to stop": offers by email are revoked, and nothing else:
+ * receipts, invoices and reminders still go. Only the customer says yes.
  */
 export async function stopOffersAction(contactId: string, orgId: string) {
     return writeAsOrg(orgId, () =>
-        setConsent({ contactId, channel: "EMAIL", status: "REVOKED" }),
+        putCustomerConsent(contactId, "EMAIL_MARKETING", "REVOKED"),
     );
 }
 
@@ -143,7 +141,7 @@ export async function stopOffersAction(contactId: string, orgId: string) {
  */
 export async function restoreOffersAction(contactId: string, orgId: string) {
     return writeAsOrg(orgId, () =>
-        setConsent({ contactId, channel: "EMAIL", status: "GRANTED" }),
+        putCustomerConsent(contactId, "EMAIL_MARKETING", "GRANTED"),
     );
 }
 

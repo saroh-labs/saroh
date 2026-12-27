@@ -6,6 +6,7 @@ import { prisma } from "@saroh/database";
 
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { apiBase } from "../payments/webhook-setup";
+import { EMAIL_BOUNCE } from "./email-bounce";
 import { openCommsCredentials } from "./message-send.handler";
 
 /**
@@ -21,7 +22,9 @@ import { openCommsCredentials } from "./message-send.handler";
  *   never undoes "delivered", and a replayed one changes nothing.
  * - A hard bounce or a complaint stops that business emailing the
  *   customer: their email consent is revoked (`source` says why), which
- *   every send already honours (a SUPPRESSED message, nothing sent).
+ *   every send already honours (a SUPPRESSED message, nothing sent). A
+ *   bounce is about the address, so it never replaces their own opt-out
+ *   and goes when the address is corrected (`email-bounce.ts`).
  *   shortcut: a send with no contact (a stock-watch address) is not
  *   stopped; add an address list if those bounce often.
  */
@@ -154,11 +157,11 @@ export function eventOutcome(
         case "email.bounced": {
             // Resend: "Permanent" | "Transient" | "Undetermined"; only a
             // permanent one is an address that will never take mail.
-            const hard = event.data?.bounce?.type !== "Transient";
+            const hard = event.data?.bounce?.type === "Permanent";
             return {
                 status: "BOUNCED",
                 error: hard ? "bounced:permanent" : "bounced:transient",
-                stop: hard ? "email-bounce" : null,
+                stop: hard ? EMAIL_BOUNCE : null,
             };
         }
         default:
@@ -184,15 +187,20 @@ export async function applyEmailEvent(
     );
     const delivery = await prisma.delivery.findFirst({
         where: { organizationId, providerMessageId, provider: "RESEND" },
-        select: { id: true, message: { select: { contactId: true } } },
+        select: {
+            id: true,
+            message: { select: { contactId: true, toAddress: true } },
+        },
     });
     if (!delivery) return;
     await prisma.delivery.updateMany({
         where: { id: delivery.id, organizationId, status: { in: lower } },
         data: { status: outcome.status, error: outcome.error },
     });
-    const contactId = delivery.message.contactId;
-    if (outcome.stop && contactId) {
+    const { contactId, toAddress } = delivery.message;
+    if (outcome.stop === EMAIL_BOUNCE && contactId) {
+        await stopBounced(organizationId, contactId, toAddress);
+    } else if (outcome.stop && contactId) {
         await prisma.consent.upsert({
             where: { contactId_channel: { contactId, channel: "EMAIL" } },
             create: {
@@ -208,4 +216,38 @@ export async function applyEmailEvent(
             `Email to a contact of ${organizationId} stopped after ${outcome.stop}`,
         );
     }
+}
+
+/** Stop email to an address that bounced, while it is still theirs. */
+async function stopBounced(
+    organizationId: string,
+    contactId: string,
+    address: string,
+): Promise<void> {
+    const email = { equals: address, mode: "insensitive" as const };
+    // A late report about an address since corrected stops nothing.
+    const theirs = await prisma.contact.count({
+        where: {
+            id: contactId,
+            organizationId,
+            OR: [
+                { email },
+                { customerAccounts: { some: { status: "ACTIVE", email } } },
+            ],
+        },
+    });
+    if (theirs === 0) return;
+    const answer = { organizationId, contactId, channel: "EMAIL" };
+    const stop = { status: "REVOKED", source: EMAIL_BOUNCE };
+    await prisma.consent.updateMany({
+        where: { ...answer, status: { not: "REVOKED" } },
+        data: stop,
+    });
+    await prisma.consent.createMany({
+        data: [{ ...answer, ...stop }],
+        skipDuplicates: true,
+    });
+    logger.log(
+        `Email to a contact of ${organizationId} stopped after a bounce`,
+    );
 }

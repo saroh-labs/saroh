@@ -88,6 +88,40 @@ describe("editing a customer's email and address (C8)", () => {
         expect(events.map((e) => e.title)).toContain("Details changed");
     });
 
+    it("a corrected email lets mail go again after a bounce, never after their own stop", async () => {
+        for (const [source, left] of [
+            ["email-bounce", 0],
+            ["site-account", 1],
+            ["email-complaint", 1],
+        ] as const) {
+            const who = await contact(owner.organizationId, {
+                email: `typo-${source}@example.com`,
+            });
+            await prisma.consent.create({
+                data: {
+                    organizationId: owner.organizationId,
+                    contactId: who.id,
+                    channel: "EMAIL",
+                    status: "REVOKED",
+                    source,
+                },
+            });
+
+            // Another detail: the address still bounces.
+            await contacts.update(owner, who.id, { company: "Acme" });
+            expect(
+                await prisma.consent.count({ where: { contactId: who.id } }),
+            ).toBe(1);
+
+            await contacts.update(owner, who.id, {
+                email: `right-${source}@example.com`,
+            });
+            expect(
+                await prisma.consent.count({ where: { contactId: who.id } }),
+            ).toBe(left);
+        }
+    });
+
     it("refuses an email another customer holds, naming them", async () => {
         const priya = await contact(owner.organizationId, {
             email: "priya@example.com",

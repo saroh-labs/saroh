@@ -49,6 +49,7 @@ import {
     classesAllowance,
     HAS_ALLOWANCE_WHERE,
 } from "../subscriptions/classes-allowance";
+import { paidUpTo } from "../subscriptions/paid-up-to";
 import type { AttentionEntryView } from "./attention-read";
 import {
     attentionAllergens,
@@ -64,6 +65,7 @@ import type { DetailPack } from "./customer-detail-packs";
 import { readContactPacks } from "./customer-detail-packs";
 import { spentPart } from "./customer-spent";
 import { normaliseEmail } from "./duplicates";
+import { offersByEmail } from "./merge-plan";
 import { owesRowsSql } from "./owes.sql";
 
 export type {
@@ -246,6 +248,11 @@ export interface DetailSubscription {
     cancelAtPeriodEnd: boolean;
     pausedAt: string | null;
     cancelledAt: string | null;
+    /**
+     * The plan includes classes with no limit a month: every class, or the
+     * ones chosen on it (DEC-315). Null when there is a limit, or none.
+     */
+    unlimitedClasses: "ALL" | "CHOSEN" | null;
 }
 
 export interface DetailInvoice {
@@ -263,6 +270,8 @@ export interface DetailInvoice {
     /** The plan a subscription charge is for, for "Sourdough subscription". */
     planName: string | null;
     total: string;
+    /** What is still to pay on it (DEC-173): its total less what came in. */
+    leftToPay: string;
     currency: string;
     issuedAt: string | null;
     dueAt: string | null;
@@ -1260,9 +1269,18 @@ export class CustomerDetailService {
                 currentPeriodEnd: true,
                 cancelAtPeriodEnd: true,
                 pausedAt: true,
+                pausedUntil: true,
+                timezone: true,
                 cancelledAt: true,
+                ...ALLOWANCE_SELECT,
                 plan: {
-                    select: { id: true, name: true, ...RATED_SALE_SELECT },
+                    select: {
+                        id: true,
+                        name: true,
+                        classAccess: true,
+                        classesPerMonth: true,
+                        ...RATED_SALE_SELECT,
+                    },
                 },
             },
         });
@@ -1273,6 +1291,12 @@ export class CustomerDetailService {
             organizationId,
             rows.map((s) => s.plan),
         );
+        // The day an ending one does, as every other screen says it.
+        const ends = await paidUpTo(
+            this.db,
+            organizationId,
+            rows.filter((s) => s.cancelAtPeriodEnd),
+        );
         return rows.map((s) => ({
             id: s.id,
             plan: { id: s.plan.id, name: s.plan.name },
@@ -1282,7 +1306,9 @@ export class CustomerDetailService {
             pay: saleCharge(toMinor(s.price), s.plan, terms).pay,
             currency: s.currency,
             currentPeriodStart: s.currentPeriodStart.toISOString(),
-            currentPeriodEnd: s.currentPeriodEnd.toISOString(),
+            currentPeriodEnd: (
+                ends.get(s.id) ?? s.currentPeriodEnd
+            ).toISOString(),
             nextChargeAt:
                 s.status === "ACTIVE" && !s.cancelAtPeriodEnd
                     ? s.currentPeriodEnd.toISOString()
@@ -1290,6 +1316,12 @@ export class CustomerDetailService {
             cancelAtPeriodEnd: s.cancelAtPeriodEnd,
             pausedAt: s.pausedAt?.toISOString() ?? null,
             cancelledAt: s.cancelledAt?.toISOString() ?? null,
+            unlimitedClasses:
+                (s.plan.classAccess === "ALL" ||
+                    s.plan.classAccess === "CHOSEN") &&
+                classesAllowance(s) === null
+                    ? s.plan.classAccess
+                    : null,
         }));
     }
 
@@ -1313,6 +1345,7 @@ export class CustomerDetailService {
                     kind: true,
                     orderId: true,
                     total: true,
+                    paidCents: true,
                     currency: true,
                     issuedAt: true,
                     dueAt: true,
@@ -1355,6 +1388,7 @@ export class CustomerDetailService {
                 orderNumber: i.order?.orderId ?? null,
                 planName: i.subscription?.plan.name ?? null,
                 total: toMoneyString(i.total),
+                leftToPay: fromMinor(leftToPayCents(i)),
                 currency: i.currency,
                 issuedAt: i.issuedAt?.toISOString() ?? null,
                 dueAt: i.dueAt?.toISOString() ?? null,
@@ -1443,10 +1477,21 @@ export class CustomerDetailService {
         organizationId: string,
         contactId: string,
     ): Promise<OffersConsent> {
-        const row = await this.db.consent.findFirst({
-            where: { organizationId, contactId, channel: "EMAIL" },
-            select: { status: true, source: true, updatedAt: true },
-        });
+        const row = offersByEmail(
+            await this.db.consent.findMany({
+                where: {
+                    organizationId,
+                    contactId,
+                    channel: { in: ["EMAIL", "EMAIL_MARKETING"] },
+                },
+                select: {
+                    channel: true,
+                    status: true,
+                    source: true,
+                    updatedAt: true,
+                },
+            }),
+        );
         return {
             status: row?.status ?? null,
             source: row?.source ?? null,

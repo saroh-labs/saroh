@@ -4,6 +4,7 @@ import { showError, showSuccess, showUndo } from "@saroh/ui/toast";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { withPersonTabs } from "@/lib/contacts/person";
 import { isRemovedContact } from "@/lib/crm/format";
@@ -62,6 +63,7 @@ import type { ChipKey, SheetKey } from "@/lib/customer-workspace/person-chips";
 import {
     fromTabQuery,
     headerBadges,
+    PANEL_CHIPS,
 } from "@/lib/customer-workspace/person-chips";
 import { Overview } from "./overview";
 import type { PackSale } from "./packs-tab";
@@ -101,6 +103,7 @@ export function CustomerDetailScreen({
     reviews = null,
     canReplyReviews = false,
     canSeeConsents = false,
+    whatsAppOn = false,
     packSale = null,
     canExtendPacks = false,
     nowIso,
@@ -148,6 +151,8 @@ export function CustomerDetailScreen({
     canReplyReviews?: boolean;
     /** `consent:read`: the Messages tab shows how they hear from you. */
     canSeeConsents?: boolean;
+    /** The Messages module is on: WhatsApp is named and its switches shown. */
+    whatsAppOn?: boolean;
     /** Selling them a pack (C7); null when this viewer may not. */
     packSale?: PackSale | null;
     /** `pack:write`: give one of their packs more days (E16). */
@@ -235,6 +240,14 @@ export function CustomerDetailScreen({
     const go = (key: ChipKey) => {
         setChip(key);
         keep(key);
+    };
+    // The note box is hidden under Leads, Enquiries, Courses and Reviews:
+    // All is drawn first, so there is a box to land in.
+    const addNote = () => {
+        if ((PANEL_CHIPS as readonly string[]).includes(chip)) {
+            flushSync(() => go("all"));
+        }
+        noteRef.current?.focus();
     };
     const open = (key: SheetKey | null) => {
         setSheet(key);
@@ -332,6 +345,7 @@ export function CustomerDetailScreen({
                         timeZone={d.timezone}
                         now={now}
                         canSeeConsents={canSeeConsents}
+                        whatsAppOn={whatsAppOn}
                         onAddPhone={canWrite ? more.edit : undefined}
                     />
                 ) : (
@@ -456,7 +470,7 @@ export function CustomerDetailScreen({
                             d={d}
                             acts={personActs}
                             removed={removed}
-                            noteRef={noteRef}
+                            onNote={canWrite ? addNote : null}
                         />
                     }
                 />

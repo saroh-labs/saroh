@@ -48,6 +48,46 @@ const users: Record<string, string> = {};
 const DAY = 86_400_000;
 const now = Date.now();
 
+let serviceId = "";
+
+async function person(joinedDaysAgo: number): Promise<string> {
+    const row = await prisma.contact.create({
+        data: {
+            organizationId: orgId,
+            firstName: "Sam",
+            email: `vg9-${Math.random().toString(36).slice(2)}-${tag}@example.com`,
+            createdAt: new Date(now - joinedDaysAgo * DAY),
+        },
+    });
+    return row.id;
+}
+
+function note(whose: string, body: string, daysAgo: number) {
+    return prisma.contactNote.create({
+        data: {
+            organizationId: orgId,
+            contactId: whose,
+            body,
+            createdAt: new Date(now - daysAgo * DAY),
+        },
+    });
+}
+
+function booking(whose: string, startAt: Date, status: string) {
+    return prisma.booking.create({
+        data: {
+            organizationId: orgId,
+            serviceId,
+            contactId: whose,
+            startAt,
+            endAt: new Date(startAt.getTime() + 3_600_000),
+            timezone: "UTC",
+            status,
+            snapshot: { priceCents: 0, currency: "INR" },
+        },
+    });
+}
+
 function as(key: string): OrganizationContext {
     return {
         organizationId: orgId,
@@ -99,7 +139,7 @@ beforeAll(async () => {
             },
         })
     ).id;
-    const serviceId = (
+    serviceId = (
         await prisma.service.create({
             data: {
                 organizationId: orgId,
@@ -111,7 +151,7 @@ beforeAll(async () => {
             },
         })
     ).id;
-    const booking = (startAt: Date, outcome: string | null) =>
+    const theirs = (startAt: Date, outcome: string | null) =>
         prisma.booking.create({
             data: {
                 organizationId: orgId,
@@ -124,9 +164,9 @@ beforeAll(async () => {
                 snapshot: { priceCents: 0, currency: "INR" },
             },
         });
-    await booking(new Date(now - 3 * DAY), "NO_SHOW");
-    await booking(new Date(now - 4 * DAY), null);
-    await booking(new Date(now + 2 * DAY), null);
+    await theirs(new Date(now - 3 * DAY), "NO_SHOW");
+    await theirs(new Date(now - 4 * DAY), null);
+    await theirs(new Date(now + 2 * DAY), null);
     await prisma.visit.create({
         data: {
             organizationId: orgId,
@@ -220,11 +260,84 @@ describe("the customer page's timeline (DEC-316)", () => {
         });
         expect(second.comingUp).toBeNull();
         expect(second.rows.map((r) => r.title)).toEqual(["“First visit.”"]);
-        const third = await service.read(owner, contactId, {
-            before: second.next!,
+        // Nothing older: no press that opens an empty month.
+        expect(second.next).toBeNull();
+    });
+
+    it("opens on their last month with something in it, however long ago", async () => {
+        const quiet = await person(300);
+        await note(quiet, "Asked about personal training.", 200);
+        await note(quiet, "Signed up.", 290);
+        const first = await service.read(owner, quiet);
+        expect(first.rows.map((r) => r.title)).toEqual([
+            "“Asked about personal training.”",
+        ]);
+        const second = await service.read(owner, quiet, {
+            before: first.next!,
         });
-        expect(third.rows).toEqual([]);
-        expect(third.next).toBeNull();
+        expect(second.rows.map((r) => r.title)).toEqual(["“Signed up.”"]);
+        expect(second.next).toBeNull();
+    });
+
+    it("reaches history older than the record it was merged into", async () => {
+        const kept = await person(5);
+        await note(kept, "Moved from the other record.", 120);
+        const page = await service.read(owner, kept);
+        expect(page.rows.map((r) => r.title)).toEqual([
+            "“Moved from the other record.”",
+        ]);
+    });
+
+    it("shows a request waiting for an answer in Coming up", async () => {
+        const asker = await person(5);
+        await booking(asker, new Date(now + 4 * DAY), "REQUESTED");
+        const page = await service.read(owner, asker);
+        expect(page.comingUp?.map((r) => r.result)).toEqual([
+            "Waiting for your answer",
+        ]);
+    });
+
+    it("keeps a booking in Coming up beside a pile of overdue invoices", async () => {
+        const owing = await person(5);
+        await booking(owing, new Date(now + 4 * DAY), "CONFIRMED");
+        for (let i = 0; i < 11; i++) {
+            await prisma.invoice.create({
+                data: {
+                    organizationId: orgId,
+                    contactId: owing,
+                    number: `INV-OLD-${i}-${tag}`,
+                    status: "ISSUED",
+                    kind: "INVOICE",
+                    source: "MANUAL",
+                    currency: "INR",
+                    subtotal: "10.00",
+                    total: "10.00",
+                    issuedAt: new Date(now - 40 * DAY),
+                    dueAt: new Date(now - (30 - i) * DAY),
+                },
+            });
+        }
+        const page = await service.read(owner, owing);
+        expect(page.comingUp?.some((r) => r.kind === "bookings")).toBe(true);
+    });
+
+    it("leaves an abandoned checkout out of the invoice count", async () => {
+        const left = await person(5);
+        await prisma.invoice.create({
+            data: {
+                organizationId: orgId,
+                contactId: left,
+                number: null,
+                status: "VOID",
+                kind: "INVOICE",
+                source: "PACK",
+                currency: "INR",
+                subtotal: "10.00",
+                total: "10.00",
+            },
+        });
+        const page = await service.read(owner, left);
+        expect(page.kinds?.find((k) => k.kind === "invoices")?.count).toBe(0);
     });
 
     it("filters by kind", async () => {

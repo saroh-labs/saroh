@@ -11,6 +11,7 @@ import {
     noticeDefinition,
     secretLinkLead,
 } from "../../site-accounts/notices";
+import { keptUntilWords } from "../../site-accounts/notices/batch-join";
 import type { BookingReminderVars } from "../../site-accounts/notices/booking-reminder";
 import {
     mapLink,
@@ -28,11 +29,17 @@ import {
 } from "../../site-accounts/notices/course";
 import type { MembershipNoticeKind } from "../../site-accounts/notices/membership";
 import {
+    cancelRest,
     classesWords,
+    nextLine,
     on,
+    pauseRest,
     priceWords,
 } from "../../site-accounts/notices/membership";
-import { endsOn } from "../../site-accounts/notices/membership-ending";
+import {
+    endingRest,
+    endsOn,
+} from "../../site-accounts/notices/membership-ending";
 import {
     noticeWhen,
     safeLink,
@@ -72,6 +79,7 @@ const LABELS: Record<string, string> = {
     cancelSentence: "What was cancelled",
     money: "What happens to the money",
     heldUntil: "Held until",
+    keptUntil: "The last day still booked",
     batch: "Batch",
     checkedInAt: "Checked in at",
     endedLine: "What to do about an ended membership, when it has",
@@ -103,6 +111,7 @@ const LABELS: Record<string, string> = {
     planChange: "How the plan changes",
     planSentence: "What changes in the plan",
     endsOn: "Ends on",
+    endingRest: "What is charged, and how to keep it",
     amount: "Amount",
     day: "Debit day",
     about: "What it's for",
@@ -361,6 +370,53 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
         ],
         button: { label: "Take your place before then" },
     },
+    BATCH_JOIN_APPROVED: {
+        heading: [t("You have a place")],
+        subject: [t("You have a place in "), d("batch")],
+        preview: [d("business"), t(" said yes.")],
+        sentence: [
+            d("business"),
+            t(" said yes. You have a place in "),
+            d("batch"),
+            t("."),
+        ],
+        chips: [{ label: "Batch", detail: "batch" }],
+        button: { label: "See your bookings" },
+    },
+    BATCH_JOIN_DECLINED: {
+        heading: [t("Your request was turned down")],
+        subject: [t("Your request to join "), d("batch")],
+        preview: [t("Nothing was taken from your membership or pack.")],
+        sentence: [
+            d("business"),
+            t(" turned down your request to join "),
+            d("batch"),
+            t(". Nothing was taken from your membership or pack."),
+        ],
+        chips: [{ label: "Batch", detail: "batch" }],
+        button: { label: "See your bookings" },
+    },
+    BATCH_LEFT: {
+        heading: [t("Your place in the batch has ended")],
+        subject: [t("You're no longer in "), d("batch")],
+        preview: [
+            t("Its classes after "),
+            d("keptUntil"),
+            t(" are no longer booked."),
+        ],
+        sentence: [
+            t("You're no longer in "),
+            d("batch"),
+            t(". Its classes after "),
+            d("keptUntil"),
+            t(" are no longer booked for you."),
+        ],
+        chips: [
+            { label: "Batch", detail: "batch" },
+            { label: "Booked until", detail: "keptUntil" },
+        ],
+        button: { label: "See your bookings" },
+    },
     CHECK_IN: {
         heading: [t("You're checked in")],
         subject: [t("You're checked in at "), d("business")],
@@ -565,11 +621,8 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
         heading: [t("Your "), d("plan"), t(" has started again")],
         subject: [...PLAN_AT, t(" has started again")],
         sentence: [
-            t(
-                "Your membership has started again, and your classes are back. It renews next on ",
-            ),
-            d("renewsOn"),
-            t("."),
+            t("Your membership has started again, and your classes are back."),
+            d("renewsLine"),
         ],
         chips: [...PLAN_FACTS, { label: "Renews on", detail: "renewsOn" }],
     },
@@ -596,9 +649,8 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
         sentence: [
             t("Your membership ends on "),
             d("endsOn"),
-            t(
-                ". Nothing more will be charged. To keep it, let us know before then.",
-            ),
+            t("."),
+            d("endingRest"),
         ],
         chips: [...PLAN_FACTS, { label: "Ends on", detail: "endsOn" }],
         button: { label: "Send us a message" },
@@ -924,7 +976,7 @@ function caseWords(vars: NoticeVars): Record<string, string> {
             const c = vars.checkIn;
             return {
                 checkedInAt: timeWords(c.at, c.timeZone),
-                endedLine: endedWords(c.ended),
+                endedLine: endedWords(c),
             };
         }
         case "BATCH_PLACE_OFFER": {
@@ -934,6 +986,14 @@ function caseWords(vars: NoticeVars): Record<string, string> {
                 heldUntil: noticeWhen(b.heldUntil, b.timeZone),
             };
         }
+        case "BATCH_JOIN_APPROVED":
+        case "BATCH_JOIN_DECLINED":
+            return { batch: vars.batchJoin.batch };
+        case "BATCH_LEFT":
+            return {
+                batch: vars.batchJoin.batch,
+                keptUntil: keptUntilWords(vars.batchJoin),
+            };
         case "WAITLIST_CLASS_CANCELLED": {
             const w = vars.waitlist;
             return {
@@ -1015,7 +1075,11 @@ function caseWords(vars: NoticeVars): Record<string, string> {
         case "BACK_IN_STOCK_WAITING":
             return { product: vars.stock.product };
         case "MEMBERSHIP_ENDING":
-            return { plan: vars.ending.plan, endsOn: endsOn(vars.ending) };
+            return {
+                plan: vars.ending.plan,
+                endsOn: endsOn(vars.ending),
+                endingRest: endingRest(vars.ending),
+            };
         case "AUTOPAY_FAILED":
             return { plan: vars.autopay.plan, amount: vars.autopay.amount };
         case "AUTOPAY_PRE_DEBIT":
@@ -1046,7 +1110,7 @@ function membershipWords(
     sentence: string,
 ): Record<string, string> {
     const price = priceWords(m);
-    const renews = `It renews next on ${on(m)}.`;
+    const renews = nextLine(m);
     return {
         plan: m.plan,
         atPrice: price ? `, at ${price}` : "",
@@ -1055,16 +1119,10 @@ function membershipWords(
                 ? `It starts on ${on(m)}, and nothing is charged before then.`
                 : renews,
         classesLine: classesWords(m),
-        pauseRest:
-            m.variant === "PAUSED"
-                ? ` until ${on(m)}. You won't be charged, and your classes are on hold until then. It starts again on its own.`
-                : ". You won't be charged, and your classes are on hold until it starts again.",
+        pauseRest: pauseRest(m),
         renewsOn: on(m),
         renewsLine: m.on ? ` ${renews}` : "",
-        cancelRest:
-            m.variant === "CANCELLED_NOW"
-                ? "was cancelled today, and nothing more will be charged."
-                : `is cancelled. You keep your classes until ${on(m)}, and nothing more will be charged.`,
+        cancelRest: cancelRest(m),
         planChange:
             m.variant === "PLAN_CHANGE_BOOKED"
                 ? "is changing plan"
@@ -1228,6 +1286,20 @@ export function noticeSample(kind: NoticeTemplate, s: Sample): NoticeVars {
                     firstName,
                     batch: "Morning strength",
                     heldUntil: days(s.now, 1),
+                    timeZone,
+                    link: `${SITE}/account/bookings`,
+                },
+            };
+        case "BATCH_JOIN_APPROVED":
+        case "BATCH_JOIN_DECLINED":
+        case "BATCH_LEFT":
+            return {
+                kind,
+                batchJoin: {
+                    business,
+                    firstName,
+                    batch: "Morning strength",
+                    keptUntil: kind === "BATCH_LEFT" ? days(s.now, 3) : null,
                     timeZone,
                     link: `${SITE}/account/bookings`,
                 },

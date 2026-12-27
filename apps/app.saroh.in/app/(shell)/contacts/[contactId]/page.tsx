@@ -275,6 +275,7 @@ export default async function PersonPage({
                 reviews={reviews}
                 canReplyReviews={may("product-review:write")}
                 canSeeConsents={may("consent:read")}
+                whatsAppOn={moduleOn(modules, "MESSAGES")}
                 packSale={packSale}
                 canExtendPacks={packsShown && canWritePacks(organization)}
                 nowIso={now.toISOString()}

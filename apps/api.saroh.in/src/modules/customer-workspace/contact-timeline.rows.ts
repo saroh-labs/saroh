@@ -1,4 +1,6 @@
 import { dayWords, moneyWords, timeWords } from "../../common/words-format";
+import type { PackPaidBy } from "../class-packs/pack-kind";
+import { paidAlready } from "../class-packs/pack-kind";
 
 /**
  * One customer page's timeline (DEC-316, FD-VG9-2A-Feed): the words of each
@@ -45,9 +47,17 @@ export type RefType =
     | "invoice"
     | "note";
 
-/** Ask for a page: everything before `before`, one month back. */
-export function windowOf(before: Date): { from: Date; to: Date } {
-    const from = new Date(before);
+/**
+ * Ask for a page: everything before `before`, one month back. With the
+ * `latest` row before it, the month that row is in: months with nothing in
+ * them are passed over.
+ */
+export function windowOf(
+    before: Date,
+    latest?: Date | null,
+): { from: Date; to: Date } {
+    // The row itself is inside the page.
+    const from = latest ? new Date(latest.getTime() + 1) : new Date(before);
     from.setUTCMonth(from.getUTCMonth() - 1);
     return { from, to: before };
 }
@@ -261,6 +271,9 @@ const SUB_EVENTS: Partial<
     ],
 };
 
+/** The membership events that have a row: the feed's oldest and newest reads. */
+export const SUB_EVENT_KINDS = Object.keys(SUB_EVENTS);
+
 const ACTOR_KIND: Record<string, string> = {
     JOB: "Automatically",
     OPERATOR: "By Saroh support",
@@ -304,6 +317,23 @@ export function subscriptionEventRow(
     };
 }
 
+/**
+ * Whether a pack was paid for: its invoice says, once it has one; else how
+ * the desk said it was paid. Null: sold before that was kept.
+ */
+function packResult(
+    paidBy: string | null,
+    invoice: string | null,
+): [string | null, RowTone] {
+    if (invoice === "PAID") return ["Paid", "good"];
+    if (invoice === "CREDITED" || invoice === "VOID") {
+        return ["Cancelled", "plain"];
+    }
+    if (invoice) return ["Unpaid", "due"];
+    if (paidAlready(paidBy as PackPaidBy | null)) return ["Paid", "good"];
+    return paidBy ? ["Unpaid", "due"] : [null, "plain"];
+}
+
 export function packRow(
     p: {
         id: string;
@@ -314,10 +344,14 @@ export function packRow(
         price: { toString(): string };
         currency: string;
         by: string | null;
+        paidBy: string | null;
+        /** Its invoice's status; null with none. */
+        invoice: string | null;
     },
     zone: string,
     seesMoney: boolean,
 ): TimelineRow {
+    const [result, tone] = packResult(p.paidBy, p.invoice);
     return {
         id: `pack:${p.id}`,
         at: p.createdAt.toISOString(),
@@ -330,8 +364,8 @@ export function packRow(
             amountWords(p.price, p.currency, seesMoney),
             `ends ${dayWords(p.expiresAt, zone)}`,
         ),
-        result: "Paid",
-        tone: "good",
+        result,
+        tone,
         ref: { type: "pack", id: p.id },
     };
 }
@@ -358,7 +392,12 @@ function orderResult(o: {
     paymentStatus: string;
 }): [string, RowTone] {
     if (o.status === "CANCELLED") return ["Cancelled", "plain"];
-    if (o.status === "REFUNDED") return ["Refunded", "plain"];
+    if (o.status === "REFUNDED" || o.paymentStatus === "REFUNDED") {
+        return ["Refunded", "plain"];
+    }
+    if (o.paymentStatus === "PARTIALLY_REFUNDED") {
+        return ["Part refunded", "plain"];
+    }
     switch (o.stage) {
         case "DELIVERED":
             return ["Delivered", "good"];
@@ -433,7 +472,6 @@ export function invoiceSentRow(
     zone: string,
 ): TimelineRow {
     const name = i.number ? `Invoice ${i.number}` : "Invoice";
-    const void_ = i.status === "VOID";
     return {
         id: `invoice:${i.id}`,
         at: i.issuedAt.toISOString(),
@@ -444,7 +482,12 @@ export function invoiceSentRow(
             moneyWords(i.total, i.currency),
             i.dueAt ? `due ${dayWords(i.dueAt, zone)}` : null,
         ),
-        result: void_ ? "Void" : "Sent",
+        result:
+            i.status === "VOID"
+                ? "Void"
+                : i.status === "CREDITED"
+                  ? "Cancelled"
+                  : "Sent",
         tone: "plain",
         ref: { type: "invoice", id: i.id },
     };

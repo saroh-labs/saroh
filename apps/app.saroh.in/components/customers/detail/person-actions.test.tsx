@@ -5,7 +5,7 @@
  * also sells, and Message carrying the unread count.
  */
 import type { AnchorHTMLAttributes } from "react";
-import { act, createRef } from "react";
+import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -61,7 +61,11 @@ const acts: PersonActs = {
     onSellPack: null,
 };
 
-function draw(d: Partial<CustomerDetail>, a: Partial<PersonActs> = {}) {
+function draw(
+    d: Partial<CustomerDetail>,
+    a: Partial<PersonActs> = {},
+    onNote: (() => void) | null = vi.fn(),
+) {
     act(() =>
         root.render(
             <PersonActions
@@ -74,7 +78,7 @@ function draw(d: Partial<CustomerDetail>, a: Partial<PersonActs> = {}) {
                 }
                 acts={{ ...acts, ...a }}
                 removed={false}
-                noteRef={createRef()}
+                onNote={onNote}
             />,
         ),
     );
@@ -113,5 +117,16 @@ describe("the page's actions", () => {
             (b) => b.textContent === "Take payment",
         );
         expect(take?.disabled).toBe(true);
+    });
+
+    it("grey Add note for a role that can't write one", () => {
+        const note = () =>
+            Array.from(host.querySelectorAll("button")).find(
+                (b) => b.textContent === "Add note",
+            );
+        draw({}, {}, null);
+        expect(note()?.disabled).toBe(true);
+        draw({});
+        expect(note()?.disabled).toBe(false);
     });
 });

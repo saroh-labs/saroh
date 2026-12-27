@@ -135,6 +135,11 @@ export function InvoicesTab({
                             </StatusBadge>
                             <span className="min-w-[70px] text-right font-semibold tabular-nums">
                                 {r.total}
+                                {r.left ? (
+                                    <span className="block text-[12px] font-normal text-muted-foreground">
+                                        {r.left}
+                                    </span>
+                                ) : null}
                             </span>
                             <span aria-hidden className="text-muted-foreground">
                                 →

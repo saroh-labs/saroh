@@ -25,7 +25,8 @@ import { capitalise } from "@/lib/insights/compare-words";
 
 /**
  * "How <name> hears from you" (WA14): WhatsApp's booking and payment
- * messages and its offers, email offers, and the kinds of email they
+ * messages and its offers (only with the Messages module on), all emails
+ * and, apart from them, offers by email, and the kinds of email they
  * stopped from a link (DEC-305). The team may record a yes or a no; a stop
  * the customer made themselves only they can undo, so its switch is off
  * and says why. With no phone number there is nothing to message: one line
@@ -37,6 +38,7 @@ export function ConsentPanel({
     timeZone,
     now,
     onAddPhone,
+    whatsAppOn = false,
 }: {
     contactId: string;
     firstName: string;
@@ -44,6 +46,8 @@ export function ConsentPanel({
     now: Date;
     /** Opens Edit details (`contact:write`); absent, the line has no action. */
     onAddPhone?: () => void;
+    /** The Messages module is on; off, WhatsApp is never named. */
+    whatsAppOn?: boolean;
 }) {
     const read = useCustomerConsents({ customerId: contactId });
     const date = (iso: string) => formatDate(iso, timeZone, { now });
@@ -62,50 +66,57 @@ export function ConsentPanel({
             </h2>
             {c ? (
                 <div className="flex flex-col gap-3.5">
-                    <section>
-                        <h3
-                            data-ph-mask=""
-                            className="text-[13px] font-medium text-foreground"
-                        >
-                            WhatsApp{c.phone ? ` · ${c.phone}` : ""}
-                        </h3>
-                        {c.phone ? (
-                            <>
-                                <ConsentRow
-                                    contactId={contactId}
-                                    channel="WHATSAPP"
-                                    label="Booking and payment messages"
-                                    consent={c.channels.WHATSAPP}
-                                    canChange={c.canChange}
-                                    date={date}
-                                />
-                                <ConsentRow
-                                    contactId={contactId}
-                                    channel="WHATSAPP_MARKETING"
-                                    label="Offers and news"
-                                    consent={c.channels.WHATSAPP_MARKETING}
-                                    canChange={c.canChange}
-                                    date={date}
-                                />
-                            </>
-                        ) : (
-                            <p className="mt-1.5 text-[12.5px] text-muted-foreground">
-                                Add a phone number to message them on WhatsApp.
-                                {onAddPhone ? (
-                                    <Button
-                                        variant="link"
-                                        size="inline"
-                                        type="button"
-                                        onClick={onAddPhone}
-                                        className="ml-1.5"
-                                    >
-                                        Add phone number
-                                    </Button>
-                                ) : null}
-                            </p>
-                        )}
-                    </section>
-                    <section className="border-t border-border pt-3">
+                    {whatsAppOn ? (
+                        <section>
+                            <h3
+                                data-ph-mask=""
+                                className="text-[13px] font-medium text-foreground"
+                            >
+                                WhatsApp{c.phone ? ` · ${c.phone}` : ""}
+                            </h3>
+                            {c.phone ? (
+                                <>
+                                    <ConsentRow
+                                        contactId={contactId}
+                                        channel="WHATSAPP"
+                                        label="Booking and payment messages"
+                                        consent={c.channels.WHATSAPP}
+                                        canChange={c.canChange}
+                                        date={date}
+                                    />
+                                    <ConsentRow
+                                        contactId={contactId}
+                                        channel="WHATSAPP_MARKETING"
+                                        label="Offers and news"
+                                        consent={c.channels.WHATSAPP_MARKETING}
+                                        canChange={c.canChange}
+                                        date={date}
+                                    />
+                                </>
+                            ) : (
+                                <p className="mt-1.5 text-[12.5px] text-muted-foreground">
+                                    Add a phone number to message them on
+                                    WhatsApp.
+                                    {onAddPhone ? (
+                                        <Button
+                                            variant="link"
+                                            size="inline"
+                                            type="button"
+                                            onClick={onAddPhone}
+                                            className="ml-1.5"
+                                        >
+                                            Add phone number
+                                        </Button>
+                                    ) : null}
+                                </p>
+                            )}
+                        </section>
+                    ) : null}
+                    <section
+                        className={
+                            whatsAppOn ? "border-t border-border pt-3" : ""
+                        }
+                    >
                         <h3
                             data-ph-mask=""
                             className="text-[13px] font-medium text-foreground"
@@ -115,11 +126,24 @@ export function ConsentPanel({
                         <ConsentRow
                             contactId={contactId}
                             channel="EMAIL"
-                            label="Offers and news"
+                            label="All emails from you"
                             consent={c.channels.EMAIL}
                             canChange={c.canChange}
                             date={date}
                         />
+                        {c.channels.EMAIL_MARKETING !== undefined ? (
+                            <ConsentRow
+                                contactId={contactId}
+                                channel="EMAIL_MARKETING"
+                                label="Offers and news"
+                                consent={c.channels.EMAIL_MARKETING}
+                                canChange={c.canChange}
+                                stoppedAbove={
+                                    c.channels.EMAIL?.status === "REVOKED"
+                                }
+                                date={date}
+                            />
+                        ) : null}
                         {c.emailStops.length > 0 ? (
                             <>
                                 <ul className="m-0 mt-1.5 list-none p-0">
@@ -172,6 +196,7 @@ function ConsentRow({
     label,
     consent,
     canChange,
+    stoppedAbove = false,
     date,
 }: {
     contactId: string;
@@ -179,13 +204,25 @@ function ConsentRow({
     label: string;
     consent: ConsentView | null;
     canChange: boolean;
+    /** All emails are stopped, offers with them: the row above says why. */
+    stoppedAbove?: boolean;
     date: (iso: string) => string;
 }) {
     const id = useId();
     const { orgId, saved } = useCustomerSave();
     const [busy, setBusy] = useState(false);
-    const on = consent?.status === "GRANTED";
-    const why = consentSource(consent);
+    // Emails go until someone stops them; offers only after a yes.
+    const all = channel === "EMAIL";
+    const stopped = consent?.status === "REVOKED";
+    const on = all ? !stopped : consent?.status === "GRANTED";
+    const why = [
+        all
+            ? "Off stops receipts, invoices, confirmations and reminders too."
+            : null,
+        stoppedAbove || (all && !stopped) ? null : consentSource(consent),
+    ]
+        .filter(Boolean)
+        .join(" ");
 
     async function change(next: boolean) {
         const res = await runAction(
@@ -213,14 +250,14 @@ function ConsentRow({
                     {label}
                 </Label>
                 <span className="whitespace-nowrap text-[12px] text-muted-foreground">
-                    {consentWords(consent, date)}
+                    {all && !stopped ? "On" : consentWords(consent, date)}
                 </span>
                 {canChange ? (
                     <Switch
                         id={id}
                         size="sm"
                         checked={on}
-                        disabled={busy || consent?.theirs}
+                        disabled={busy || stoppedAbove || consent?.theirs}
                         aria-describedby={why ? `${id}-why` : undefined}
                         onCheckedChange={(v) => void change(v)}
                     />

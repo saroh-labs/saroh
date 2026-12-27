@@ -26,7 +26,8 @@ const WORDS: Record<SendStatus, SendWords> = {
     FAILED: { label: "Failed", variant: "destructive" },
     // Their email consent is off: they unsubscribed, or an address bounced.
     SUPPRESSED: { label: "Not sent: emails off for them", variant: "neutral" },
-    CANCELLED: { label: "Not sent: a newer one went", variant: "neutral" },
+    // Sent again, settled first, or a reminder too late to help.
+    CANCELLED: { label: "Not sent: out of date by then", variant: "neutral" },
 };
 
 /** How long a send may wait to go before it reads as stuck. */

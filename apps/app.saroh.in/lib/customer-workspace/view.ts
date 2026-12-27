@@ -821,6 +821,13 @@ export interface InvoiceRow {
     status: string;
     tone: Tone;
     total: string;
+    /** "₹700 left to pay", once part of it is paid. */
+    left: string | null;
+}
+
+/** What is left to pay on an unpaid invoice, everywhere the page names it. */
+export function leftToPay(v: DetailInvoice): string {
+    return formatMoneyMajor(v.leftToPay ?? v.total, v.currency);
 }
 
 export function invoiceRow(
@@ -842,6 +849,10 @@ export function invoiceRow(
         status: credit ? "Credit note" : (INVOICE_WORD[v.standing] ?? v.status),
         tone: v.standing === "PAID" && !credit ? "ok" : "off",
         total: formatMoneyMajor(v.total, v.currency),
+        left:
+            isPayable(v) && Number(v.leftToPay ?? v.total) !== Number(v.total)
+                ? `${leftToPay(v)} left to pay`
+                : null,
     };
 }
 
@@ -905,6 +916,8 @@ export function offersText(
     const on = consent.at
         ? ` · ${formatDate(consent.at, timeZone, { now })}`
         : "";
+    // Their address failed: nobody asked to stop.
+    if (consent.source === "email-bounce") return `Emails to them bounced${on}`;
     return consent.status === "REVOKED"
         ? `Asked to stop${on}`
         : `Said yes to offers by email${on}`;

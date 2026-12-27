@@ -1,6 +1,5 @@
 import {
     BadRequestException,
-    ConflictException,
     Injectable,
     NotFoundException,
 } from "@nestjs/common";
@@ -9,11 +8,15 @@ import { Prisma, prisma } from "@saroh/database";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { stopAddress } from "../communications/email-stop";
 import { STOP_WORDS } from "../communications/email-stops.service";
+import {
+    isCustomerStop,
+    recordTeamConsent,
+} from "../communications/team-consent";
 import { contactEmailForDisplay } from "../contacts/contact-email";
 import { allows, authorize } from "../organizations/organization-policy";
 import { requireCustomerPower } from "./customer-access";
 import type { ConsentChannel } from "./merge-plan";
-import { CONSENT_CHANNELS } from "./merge-plan";
+import { CONSENT_CHANNELS, offersByEmail } from "./merge-plan";
 
 /**
  * A customer's Messages tab (WA14, DEC-306): everything said with them on
@@ -84,19 +87,6 @@ export interface CustomerConsents {
     /** `consent:write`. */
     canChange: boolean;
 }
-
-/**
- * Stops the customer made themselves: their site account's switch, Meta's
- * Stop on offers, and a complaint or hard bounce on an email. The team can
- * record a "no" any time, but never turns one of these back into a "yes"
- * (DEC-305's rule for email stops, applied to every channel).
- */
-export const CUSTOMER_STOP_SOURCES: readonly string[] = [
-    "site-account",
-    "whatsapp_user_preferences",
-    "email-complaint",
-    "email-bounce",
-];
 
 /** Where a consent the team recorded says it came from. */
 export const TEAM_CONSENT_SOURCE = "team";
@@ -229,7 +219,10 @@ export class CustomerMessagesService {
         ]);
         const channels = Object.fromEntries(
             CONSENT_CHANNELS.map((c) => {
-                const row = rows.find((r) => r.channel === c);
+                const row =
+                    c === "EMAIL_MARKETING"
+                        ? offersByEmail(rows)
+                        : rows.find((r) => r.channel === c);
                 return [c, row ? consentView(row) : null];
             }),
         ) as Record<ConsentChannel, ConsentView | null>;
@@ -267,32 +260,12 @@ export class CustomerMessagesService {
             throw new BadRequestException(`Unknown answer "${input.status}"`);
         }
         await this.contact(ctx, contactId);
-        await prisma.$transaction(async (tx) => {
-            const current = await tx.consent.findUnique({
-                where: { contactId_channel: { contactId, channel } },
-                select: { status: true, source: true },
-            });
-            if (current?.status === status) return;
-            if (
-                status === "GRANTED" &&
-                current?.status === "REVOKED" &&
-                CUSTOMER_STOP_SOURCES.includes(current.source ?? "")
-            ) {
-                throw new ConflictException(
-                    "They stopped these themselves. Only they can turn them back on.",
-                );
-            }
-            await tx.consent.upsert({
-                where: { contactId_channel: { contactId, channel } },
-                create: {
-                    organizationId: ctx.organizationId,
-                    contactId,
-                    channel,
-                    status,
-                    source: TEAM_CONSENT_SOURCE,
-                },
-                update: { status, source: TEAM_CONSENT_SOURCE },
-            });
+        await recordTeamConsent({
+            organizationId: ctx.organizationId,
+            contactId,
+            channel,
+            status,
+            source: TEAM_CONSENT_SOURCE,
         });
         return this.consents(ctx, contactId);
     }
@@ -335,8 +308,6 @@ function consentView(row: {
         status,
         source: row.source,
         at: row.updatedAt,
-        theirs:
-            status === "REVOKED" &&
-            CUSTOMER_STOP_SOURCES.includes(row.source ?? ""),
+        theirs: isCustomerStop(row),
     };
 }

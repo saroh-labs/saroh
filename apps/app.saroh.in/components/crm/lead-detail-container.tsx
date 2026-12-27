@@ -264,6 +264,7 @@ export function LeadDetailContainer({
                     <ConsentToggle
                         contactId={contactId}
                         consent={consentByChannel}
+                        stops={view.stops}
                         canWrite={canConsent}
                     />
                 </div>

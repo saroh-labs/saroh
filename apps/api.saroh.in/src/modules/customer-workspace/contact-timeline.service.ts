@@ -7,15 +7,26 @@ import {
 } from "@nestjs/common";
 import { prisma } from "@saroh/database";
 
+import { fromMinor } from "../../common/money";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { dayWords, moneyWords, timeWords } from "../../common/words-format";
 import { businessTimezone, fallbackZone } from "../bookings/staff-availability";
 import { ModuleAvailabilityService } from "../capabilities/module-availability.service";
-import { LIVE_PAYMENT_WHERE, OWED_WHERE } from "../invoices/invoice-state";
+import {
+    leftToPayCents,
+    LIVE_PAYMENT_WHERE,
+    NOT_A_BOOKING_HOLD,
+    OWED_WHERE,
+} from "../invoices/invoice-state";
 import { realOrderWhere } from "../orders/open-orders";
 import { LINE_SERVICE_SELECT, lineName } from "../orders/order-line";
 import { allows } from "../organizations/organization-policy";
-import type { TimelineKind, TimelineRow } from "./contact-timeline.rows";
+import { paidUpTo } from "../subscriptions/paid-up-to";
+import type {
+    RowTone,
+    TimelineKind,
+    TimelineRow,
+} from "./contact-timeline.rows";
 import {
     amountWords,
     bookingEventRow,
@@ -28,6 +39,7 @@ import {
     ordinal,
     packRow,
     paymentRow,
+    SUB_EVENT_KINDS,
     subscriptionEventRow,
     TIMELINE_KINDS,
     visitRow,
@@ -51,7 +63,14 @@ export interface ContactTimeline {
     next: string | null;
 }
 
+/** The most of each kind Coming up shows. */
 const COMING_UP = 10;
+
+/** A booking to come, where it isn't simply booked. */
+const NEXT_BOOKING: Partial<Record<string, [string, RowTone]>> = {
+    REQUESTED: ["Waiting for your answer", "due"],
+    PENDING: ["Waiting for payment", "due"],
+};
 
 /**
  * One customer page's timeline (DEC-316, VG9-Notes): what they did, a month
@@ -86,7 +105,7 @@ export class ContactTimelineService {
 
         const contact = await this.db.contact.findFirst({
             where: { id: contactId, organizationId, removedAt: null },
-            select: { firstName: true, lastName: true, createdAt: true },
+            select: { firstName: true, lastName: true },
         });
         if (!contact) throw new NotFoundException("Contact not found");
         const firstName =
@@ -132,11 +151,7 @@ export class ContactTimelineService {
         const links = may.orders
             ? await this.db.customerIdentityLink.findMany({
                   where: { organizationId, contactId },
-                  select: {
-                      customerId: true,
-                      matchedOn: true,
-                      customer: { select: { createdAt: true } },
-                  },
+                  select: { customerId: true, matchedOn: true },
               })
             : [];
         const customerIds = links.map((l) => l.customerId);
@@ -144,7 +159,12 @@ export class ContactTimelineService {
             links.map((l) => [l.customerId, l.matchedOn as string | null]),
         );
 
-        const { from, to } = windowOf(before);
+        const latest = await this.latestBefore(ctx, contactId, before, wanted, {
+            subsOn,
+            packsOn,
+            customerIds,
+        });
+        const { from, to } = windowOf(before, latest);
         const window = { gte: from, lt: to };
         const failed: TimelineKind[] = [];
         const rows: TimelineRow[] = [];
@@ -336,7 +356,14 @@ export class ContactTimelineService {
                                   price: true,
                                   currency: true,
                                   createdByUserId: true,
+                                  paidBy: true,
                                   pack: { select: { name: true } },
+                                  invoices: {
+                                      where: { kind: "INVOICE" },
+                                      orderBy: { createdAt: "desc" },
+                                      take: 1,
+                                      select: { status: true },
+                                  },
                               },
                           })
                         : [],
@@ -380,6 +407,8 @@ export class ContactTimelineService {
                                 price: p.price,
                                 currency: p.currency,
                                 by: names.get(p.createdByUserId),
+                                paidBy: p.paidBy,
+                                invoice: p.invoices[0]?.status ?? null,
                             },
                             zone,
                             seesMoney,
@@ -569,14 +598,14 @@ export class ContactTimelineService {
         );
         rows.sort(newestFirst);
 
-        // Where their history starts: the contact, or a store customer
-        // linked later whose orders came first.
-        const floor = links.reduce(
-            (min, l) =>
-                l.customer.createdAt < min ? l.customer.createdAt : min,
-            contact.createdAt,
-        );
-        const next = from > floor ? from.toISOString() : null;
+        // Asked of the rows themselves, not when the record was made: one
+        // merged in, or linked later, brings history from before it.
+        const older = await this.latestBefore(ctx, contactId, from, wanted, {
+            subsOn,
+            packsOn,
+            customerIds,
+        });
+        const next = older ? from.toISOString() : null;
 
         if (!first) {
             return {
@@ -602,6 +631,145 @@ export class ContactTimelineService {
             }).catch((): TimelineRow[] | null => null),
         ]);
         return { timezone: zone, kinds, comingUp, rows, failed, next };
+    }
+
+    /**
+     * When their newest row before `before` was, over the kinds asked for;
+     * null with none. A source that can't be read is left out here: its own
+     * read names it in `failed`.
+     */
+    private async latestBefore(
+        ctx: OrganizationContext,
+        contactId: string,
+        before: Date,
+        kinds: TimelineKind[],
+        on: { subsOn: boolean; packsOn: boolean; customerIds: string[] },
+    ): Promise<Date | null> {
+        const organizationId = ctx.organizationId;
+        const mine = { organizationId, contactId };
+        const lt = { lt: before };
+        const createdAt = {
+            orderBy: { createdAt: "desc" },
+            select: { createdAt: true },
+        } as const;
+        const invoice = { ...mine, ...OWED_WHERE };
+        const reads: Record<TimelineKind, () => Promise<unknown>[]> = {
+            visits: () => [
+                this.db.visit.findFirst({
+                    where: { ...mine, at: lt },
+                    orderBy: { at: "desc" },
+                    select: { at: true },
+                }),
+            ],
+            bookings: () => [
+                this.db.booking.findFirst({
+                    where: {
+                        ...mine,
+                        startAt: lt,
+                        status: { not: "CANCELLED" },
+                        visit: null,
+                    },
+                    orderBy: { startAt: "desc" },
+                    select: { startAt: true },
+                }),
+                this.db.bookingEvent.findFirst({
+                    where: {
+                        organizationId,
+                        type: { in: ["RESCHEDULED", "CANCELLED"] },
+                        createdAt: lt,
+                        booking: { contactId },
+                    },
+                    ...createdAt,
+                }),
+                this.db.classWaitlistEntry.findFirst({
+                    where: { ...mine, createdAt: lt },
+                    ...createdAt,
+                }),
+            ],
+            memberships: () => [
+                ...(on.subsOn
+                    ? [
+                          this.db.subscriptionEvent.findFirst({
+                              where: {
+                                  organizationId,
+                                  createdAt: lt,
+                                  kind: { in: SUB_EVENT_KINDS },
+                                  subscription: { contactId },
+                              },
+                              ...createdAt,
+                          }),
+                      ]
+                    : []),
+                ...(on.packsOn
+                    ? [
+                          this.db.packPurchase.findFirst({
+                              where: { ...mine, createdAt: lt },
+                              ...createdAt,
+                          }),
+                      ]
+                    : []),
+            ],
+            orders: () =>
+                on.customerIds.length === 0
+                    ? []
+                    : [
+                          this.db.order.findFirst({
+                              where: {
+                                  organizationId,
+                                  customerId: { in: on.customerIds },
+                                  createdAt: lt,
+                                  ...realOrderWhere(),
+                              },
+                              ...createdAt,
+                          }),
+                      ],
+            invoices: () => [
+                this.db.invoice.findFirst({
+                    where: {
+                        ...invoice,
+                        issuedAt: lt,
+                        status: { not: "DRAFT" },
+                    },
+                    orderBy: { issuedAt: "desc" },
+                    select: { issuedAt: true },
+                }),
+                this.db.invoicePayment.findFirst({
+                    where: {
+                        organizationId,
+                        receivedAt: lt,
+                        ...LIVE_PAYMENT_WHERE,
+                        invoice,
+                    },
+                    orderBy: { receivedAt: "desc" },
+                    select: { receivedAt: true },
+                }),
+            ],
+            notes: () => [
+                this.db.contactNote.findFirst({
+                    where: { ...mine, body: { not: "" }, createdAt: lt },
+                    ...createdAt,
+                }),
+            ],
+        };
+        const found = await Promise.all(
+            kinds.map(async (kind) => {
+                try {
+                    return await Promise.all(reads[kind]());
+                } catch {
+                    return [];
+                }
+            }),
+        );
+        // Each row holds only its own date.
+        const dates = found
+            .flat()
+            .flatMap((row) =>
+                row ? Object.values(row as Record<string, unknown>) : [],
+            )
+            .filter((d): d is Date => d instanceof Date);
+        return dates.length > 0
+            ? new Date(Math.max(...dates.map((d) => d.getTime())))
+            : null;
     }
 
     /** How many rows each kind holds over all time: the chips (Visits 64). */
@@ -636,6 +804,7 @@ export class ContactTimelineService {
                     where: {
                         ...where,
                         ...OWED_WHERE,
+                        ...NOT_A_BOOKING_HOLD,
                         status: { not: "DRAFT" },
                     },
                 }),
@@ -672,7 +841,7 @@ export class ContactTimelineService {
                           organizationId,
                           contactId,
                           startAt: { gte: now },
-                          status: { in: ["CONFIRMED", "PENDING"] },
+                          status: { in: ["CONFIRMED", "PENDING", "REQUESTED"] },
                           OR: [
                               { holdExpiresAt: null },
                               { holdExpiresAt: { gt: now } },
@@ -683,6 +852,7 @@ export class ContactTimelineService {
                       select: {
                           id: true,
                           startAt: true,
+                          status: true,
                           paidWith: true,
                           bookedOnline: true,
                           service: { select: { name: true } },
@@ -744,9 +914,15 @@ export class ContactTimelineService {
                           status: "ACTIVE",
                           pausedAt: null,
                       },
+                      orderBy: { currentPeriodEnd: "asc" },
+                      take: COMING_UP,
                       select: {
                           id: true,
+                          status: true,
                           currentPeriodEnd: true,
+                          pausedAt: true,
+                          pausedUntil: true,
+                          timezone: true,
                           cancelAtPeriodEnd: true,
                           price: true,
                           currency: true,
@@ -760,6 +936,10 @@ export class ContactTimelineService {
             PACK: "uses a pack class",
         };
         for (const b of bookings) {
+            const [result, tone] = NEXT_BOOKING[b.status] ?? [
+                "Booked",
+                "plain",
+            ];
             rows.push({
                 id: `booking:${b.id}`,
                 at: b.startAt.toISOString(),
@@ -769,13 +949,15 @@ export class ContactTimelineService {
                     : b.service.name,
                 how: joinHow(
                     at(b.startAt),
-                    b.bookedOnline
-                        ? "Booked on the site"
-                        : "Booked by your team",
+                    b.status === "REQUESTED"
+                        ? "Asked for on the site"
+                        : b.bookedOnline
+                          ? "Booked on the site"
+                          : "Booked by your team",
                     b.paidWith ? uses[b.paidWith] : null,
                 ),
-                result: "Booked",
-                tone: "plain",
+                result,
+                tone,
                 ref: { type: "booking", id: b.id },
             });
         }
@@ -812,13 +994,7 @@ export class ContactTimelineService {
                 ),
                 how: joinHow(
                     due < now ? "Overdue" : "Due",
-                    moneyWords(
-                        (
-                            (Math.round(Number(i.total) * 100) - i.paidCents) /
-                            100
-                        ).toFixed(2),
-                        i.currency,
-                    ),
+                    moneyWords(fromMinor(leftToPayCents(i)), i.currency),
                     i.issuedAt ? `sent ${dayWords(i.issuedAt, zone)}` : null,
                 ),
                 result: "Unpaid",
@@ -826,10 +1002,15 @@ export class ContactTimelineService {
                 ref: { type: "invoice", id: i.id },
             });
         }
+        const ends = await paidUpTo(
+            this.db,
+            organizationId,
+            subs.filter((s) => s.cancelAtPeriodEnd),
+        );
         for (const s of subs) {
             rows.push({
                 id: `sub:${s.id}`,
-                at: s.currentPeriodEnd.toISOString(),
+                at: (ends.get(s.id) ?? s.currentPeriodEnd).toISOString(),
                 kind: "memberships",
                 title: s.cancelAtPeriodEnd
                     ? `${s.plan.name} ends`
@@ -841,7 +1022,9 @@ export class ContactTimelineService {
             });
         }
         rows.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
-        return rows.slice(0, COMING_UP);
+        // Each source is held to its own count above: a pile of overdue
+        // invoices never pushes a booking out.
+        return rows;
     }
 }
 

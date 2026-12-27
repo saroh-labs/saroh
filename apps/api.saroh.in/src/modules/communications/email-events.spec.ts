@@ -2,7 +2,12 @@
 jest.mock("@saroh/database", () => ({
     prisma: {
         delivery: { findFirst: jest.fn(), updateMany: jest.fn() },
-        consent: { upsert: jest.fn() },
+        contact: { count: jest.fn() },
+        consent: {
+            upsert: jest.fn(),
+            updateMany: jest.fn(),
+            createMany: jest.fn(),
+        },
     },
 }));
 jest.mock("./message-send.handler", () => ({
@@ -127,6 +132,15 @@ describe("eventOutcome", () => {
             error: "bounced:transient",
             stop: null,
         });
+        // Resend couldn't tell: not proof the address is dead.
+        for (const type of ["Undetermined", undefined]) {
+            expect(
+                eventOutcome({
+                    type: "email.bounced",
+                    data: { bounce: { type } },
+                }),
+            ).toMatchObject({ status: "BOUNCED", stop: null });
+        }
         expect(eventOutcome({ type: "email.opened" })).toBeNull();
     });
 });
@@ -165,23 +179,70 @@ describe("applyEmailEvent", () => {
         expect(db.consent.upsert).not.toHaveBeenCalled();
     });
 
-    it("on a hard bounce stops emailing that customer", async () => {
+    const bounce = {
+        type: "email.bounced",
+        data: { email_id: "re_1", bounce: { type: "Permanent" } },
+    };
+
+    it("on a hard bounce stops emailing that address, never over their own stop", async () => {
         db.delivery.findFirst.mockResolvedValue({
             id: "d1",
-            message: { contactId: "c1" },
+            message: { contactId: "c1", toAddress: "typo@example.com" },
+        });
+        db.contact.count.mockResolvedValue(1);
+        await applyEmailEvent("org_1", bounce);
+        expect(db.contact.count.mock.calls[0][0].where).toMatchObject({
+            id: "c1",
+            organizationId: "org_1",
+        });
+        const stop = { status: "REVOKED", source: "email-bounce" };
+        // An answer already "no" keeps who said it.
+        expect(db.consent.updateMany).toHaveBeenCalledWith({
+            where: {
+                organizationId: "org_1",
+                contactId: "c1",
+                channel: "EMAIL",
+                status: { not: "REVOKED" },
+            },
+            data: stop,
+        });
+        expect(db.consent.createMany).toHaveBeenCalledWith({
+            data: [
+                {
+                    organizationId: "org_1",
+                    contactId: "c1",
+                    channel: "EMAIL",
+                    ...stop,
+                },
+            ],
+            skipDuplicates: true,
+        });
+        expect(db.consent.upsert).not.toHaveBeenCalled();
+    });
+
+    it("a late bounce from an address since corrected stops nothing", async () => {
+        db.delivery.findFirst.mockResolvedValue({
+            id: "d1",
+            message: { contactId: "c1", toAddress: "typo@example.com" },
+        });
+        db.contact.count.mockResolvedValue(0);
+        await applyEmailEvent("org_1", bounce);
+        expect(db.consent.updateMany).not.toHaveBeenCalled();
+        expect(db.consent.createMany).not.toHaveBeenCalled();
+    });
+
+    it("a complaint is the customer's own stop", async () => {
+        db.delivery.findFirst.mockResolvedValue({
+            id: "d1",
+            message: { contactId: "c1", toAddress: "a@example.com" },
         });
         await applyEmailEvent("org_1", {
-            type: "email.bounced",
-            data: { email_id: "re_1", bounce: { type: "Permanent" } },
+            type: "email.complained",
+            data: { email_id: "re_1" },
         });
         expect(db.consent.upsert).toHaveBeenCalledWith(
             expect.objectContaining({
-                create: expect.objectContaining({
-                    organizationId: "org_1",
-                    contactId: "c1",
-                    status: "REVOKED",
-                    source: "email-bounce",
-                }),
+                update: { status: "REVOKED", source: "email-complaint" },
             }),
         );
     });

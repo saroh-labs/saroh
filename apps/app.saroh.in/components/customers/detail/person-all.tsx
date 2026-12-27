@@ -48,16 +48,21 @@ import {
     chipsFor,
 } from "@/lib/customer-workspace/person-chips";
 import type { GlanceKey } from "@/lib/customer-workspace/person-glance";
-import { glanceRows, subWord } from "@/lib/customer-workspace/person-glance";
+import {
+    glanceRows,
+    subWord,
+    waitsFor,
+} from "@/lib/customer-workspace/person-glance";
 import type { VisitsRead } from "@/lib/customer-workspace/person-strip";
 import { stripFor, stripMissing } from "@/lib/customer-workspace/person-strip";
 import type { Tab } from "@/lib/customer-workspace/view";
-import { isPayable } from "@/lib/customer-workspace/view";
+import { isPayable, leftToPay } from "@/lib/customer-workspace/view";
 import { customerTimelineRead } from "@/lib/customers/queries";
 import { useCustomerSave } from "@/lib/customers/use-customers";
 import { formatDate, formatTime } from "@/lib/format/datetime";
 import { formatMoneyMajor } from "@/lib/format/money";
 import { remindWithLink } from "@/lib/invoices/link-actions";
+import { sendOutcome } from "@/lib/invoices/send";
 import { useOrgId } from "@/lib/query/org";
 import {
     pauseSubscription,
@@ -69,10 +74,11 @@ import { pauseOptions } from "@/lib/subscriptions/pause";
 import type { RenewQuote } from "@/lib/subscriptions/service";
 
 import { Chips } from "./header";
-import { PersonFeed } from "./person-feed";
+import { NoteBox, PersonFeed } from "./person-feed";
 
 /** Staff's one line on each money action (VG9-3 Checks). */
 export const PAY_OFF = "Only an owner or admin can take payments.";
+export const NOTE_OFF = "Your role can't add notes.";
 export const SUB_OFF = "Only an owner or admin can renew or pause.";
 
 const CARD = "rounded-xl border border-border bg-card px-4 py-3.5";
@@ -113,12 +119,13 @@ export function PersonActions({
     d,
     acts,
     removed,
-    noteRef,
+    onNote,
 }: {
     d: CustomerDetail;
     acts: PersonActs;
     removed: boolean;
-    noteRef: RefObject<HTMLTextAreaElement | null>;
+    /** Puts them in the note box; null for a role that can't write one. */
+    onNote: (() => void) | null;
 }) {
     const [checking, setChecking] = useState(false);
     const [paying, setPaying] = useState(false);
@@ -200,7 +207,8 @@ export function PersonActions({
                   key="note"
                   label="Add note"
                   icon={StickyNote}
-                  onClick={() => noteRef.current?.focus()}
+                  off={onNote ? null : NOTE_OFF}
+                  onClick={() => onNote?.()}
               />,
           ];
     return (
@@ -354,7 +362,7 @@ function TakePayment({
                         onClick={() => setChosen(v.id)}
                     >
                         <span>{v.number ?? "Invoice"}</span>
-                        <span>{formatMoneyMajor(v.total, v.currency)}</span>
+                        <span>{leftToPay(v)}</span>
                     </Button>
                 ))}
                 {due.length === 0 ? (
@@ -480,6 +488,16 @@ export function PersonAll({
                 </aside>
                 <div className="min-w-0 lg:order-1">
                     <Chips chips={chips} value={chip} onChange={onChip} />
+                    {canWrite && !removed ? (
+                        // Outside the feed, and only hidden by a panel
+                        // chip: words half written outlive any chip.
+                        <div hidden={isPanelChip(chip)}>
+                            <NoteBox
+                                contactId={d.contact.id}
+                                noteRef={noteRef}
+                            />
+                        </div>
+                    ) : null}
                     {isPanelChip(chip) ? (
                         chipPanel
                     ) : (
@@ -487,8 +505,6 @@ export function PersonAll({
                             // A chip's feed is its own: Show earlier starts over.
                             key={chip}
                             contactId={d.contact.id}
-                            canWrite={canWrite && !removed}
-                            noteRef={noteRef}
                             now={now}
                             kind={kind}
                             seeAll={
@@ -591,9 +607,7 @@ function SidePanel({
                                         , {formatTime(r.at, zone)}
                                     </span>{" "}
                                     {r.title}
-                                    {r.result === "Waitlist"
-                                        ? " · waitlist"
-                                        : ""}
+                                    {waitsFor(r) ? ` · ${waitsFor(r)}` : ""}
                                 </li>
                             ))}
                         </ul>
@@ -819,11 +833,15 @@ function UnpaidCard({
         if (!res) return;
         if (!res.ok) return showError(res.error);
         void saved();
-        showSuccess(
-            d.contact.email
-                ? `Payment link sent to ${d.contact.email}.`
-                : "Payment link sent.",
+        const said = sendOutcome(
+            res.data,
+            d.contact.firstName?.trim()
+                ? d.contact.firstName.trim()
+                : d.contact.name,
+            true,
         );
+        if (said.ok) showSuccess(said.message);
+        else showError(said.message);
     }
     return (
         <section
@@ -840,11 +858,7 @@ function UnpaidCard({
                         ) : null}
                     </CardHead>
                     <p className="text-[13px]">
-                        {[
-                            v.number ?? "Invoice",
-                            v.planName,
-                            formatMoneyMajor(v.total, v.currency),
-                        ]
+                        {[v.number ?? "Invoice", v.planName, leftToPay(v)]
                             .filter(Boolean)
                             .join(" · ")}
                     </p>
@@ -943,9 +957,11 @@ function MembershipCard({
                     {allowance.left} of {allowance.perMonth} classes left this
                     month
                 </p>
-            ) : sub.status === "ACTIVE" ? (
+            ) : sub.status === "ACTIVE" && sub.unlimitedClasses ? (
                 <p data-ph-unmask="" className="mt-0.5 text-[13px]">
-                    Unlimited classes
+                    {sub.unlimitedClasses === "ALL"
+                        ? "Unlimited classes"
+                        : "Unlimited in the classes on their plan"}
                 </p>
             ) : null}
             {renewable ? (
@@ -974,13 +990,9 @@ function MembershipCard({
                 <RenewSheet
                     sub={sub}
                     onClose={() => setRenewing(false)}
-                    onRenewed={(already) => {
+                    onRenewed={(said) => {
                         void saved();
-                        showSuccess(
-                            already
-                                ? "Already renewed. Nothing new was made."
-                                : "Membership renewed. The invoice is on its way to them.",
-                        );
+                        showSuccess(said);
                     }}
                 />
             ) : null}
@@ -1049,6 +1061,21 @@ function MembershipCard({
     );
 }
 
+/** What a renewal did, with the invoice only where it really goes. */
+function renewedText(
+    done: { already: boolean; onItsWay?: boolean },
+    owed: boolean,
+): string {
+    if (done.already) return "Already renewed. Nothing new was made.";
+    if (done.onItsWay) {
+        return "Membership renewed. The invoice is on its way to them.";
+    }
+    // An API that doesn't say, or nothing to pay: only what is known.
+    return done.onItsWay === false && owed
+        ? "Membership renewed. The invoice wasn't sent to them: send it from Invoices."
+        : "Membership renewed.";
+}
+
 /**
  * Renew now (VG9-3, DEC-316): the sheet is the confirm, with the plan, the
  * period it pays for and the amount. The invoice goes out as a renewal's
@@ -1061,7 +1088,7 @@ function RenewSheet({
 }: {
     sub: DetailSubscription;
     onClose: () => void;
-    onRenewed: (already: boolean) => void;
+    onRenewed: (said: string) => void;
 }) {
     const { orgId } = useCustomerSave();
     const [busy, setBusy] = useState(false);
@@ -1085,7 +1112,7 @@ function RenewSheet({
         if (!res) return;
         if (!res.ok) return showError(res.error);
         onClose();
-        onRenewed(res.data.already);
+        onRenewed(renewedText(res.data, Number(q?.amount ?? 0) > 0));
     }
     const q = quote?.ok ? quote.data : null;
     return (
@@ -1096,7 +1123,7 @@ function RenewSheet({
             title="Renew now?"
             description={
                 q
-                    ? `${q.planName}. We invoice ${formatMoneyMajor(q.amount, q.currency)} for ${formatDate(q.periodStart, q.timezone)} to ${formatDate(q.periodEnd, q.timezone)} and send them the payment link. The next renewal is ${formatDate(q.nextRenewal, q.timezone)}.`
+                    ? `${q.planName}. We invoice ${formatMoneyMajor(q.amount, q.currency)} for ${formatDate(q.periodStart, q.timezone)} to ${formatDate(q.periodEnd, q.timezone)}. The payment link goes to them if they get emails from you. The next renewal is ${formatDate(q.nextRenewal, q.timezone)}.`
                     : quote && !quote.ok
                       ? quote.error
                       : `${sub.plan.name}. Working out the amount…`

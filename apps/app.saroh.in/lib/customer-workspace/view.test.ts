@@ -846,6 +846,10 @@ describe("invoices and offers", () => {
         };
         expect(offersText(stopped, IST, NOW)).toBe("Asked to stop · 20 Sep");
         expect(canStopOffers(stopped)).toBe(false);
+        // Nobody asked: their address failed.
+        expect(
+            offersText({ ...stopped, source: "email-bounce" }, IST, NOW),
+        ).toBe("Emails to them bounced · 20 Sep");
         expect(canStopOffers(null)).toBe(false);
     });
 });

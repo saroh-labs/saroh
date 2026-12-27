@@ -5,7 +5,6 @@
  */
 
 import { formatDate, formatTime } from "@/lib/format/datetime";
-import { formatMoneyMajor } from "@/lib/format/money";
 
 import type { TimelineRow } from "./contact-timeline";
 import type {
@@ -14,6 +13,7 @@ import type {
     DetailPack,
     DetailSubscription,
 } from "./detail";
+import { leftToPay } from "./view";
 
 /** A membership's word and its tone, on the card and its row. */
 export const SUB_WORD: Record<
@@ -32,6 +32,11 @@ export function subWord(
     return sub.cancelAtPeriodEnd
         ? ["Ending", "warning"]
         : (SUB_WORD[sub.status] ?? [sub.status, "neutral"]);
+}
+
+/** What a coming booking still waits for ("waitlist"); null once booked. */
+export function waitsFor(r: TimelineRow): string | null {
+    return r.result && r.result !== "Booked" ? r.result.toLowerCase() : null;
 }
 
 export type GlanceKey = "next" | "sub" | "due" | `pack:${string}`;
@@ -83,6 +88,7 @@ export function glanceRows(
                           })}, ${formatTime(first.at, zone)}`,
                           sub: [
                               first.title,
+                              waitsFor(first),
                               waits > 0 && first.result !== "Waitlist"
                                   ? `and ${waits} waitlist ${waits === 1 ? "place" : "places"}`
                                   : null,
@@ -126,7 +132,7 @@ export function glanceRows(
             key: "due",
             title: `Unpaid: ${v.number ?? "Invoice"}${more.length ? ` and ${more.length} more` : ""}`,
             sub: [
-                formatMoneyMajor(v.total, v.currency),
+                leftToPay(v),
                 v.dueAt ? `due ${formatDate(v.dueAt, zone, { now })}` : null,
             ]
                 .filter(Boolean)

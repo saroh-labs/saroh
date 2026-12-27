@@ -36,7 +36,9 @@ export interface TimelinePage {
     next: string | null;
 }
 
-export type ConsentChannel = "EMAIL" | "WHATSAPP" | "WHATSAPP_MARKETING";
+/** EMAIL is every email to them; the _MARKETING ones, offers and news alone. */
+export type ConsentChannel =
+    "EMAIL" | "EMAIL_MARKETING" | "WHATSAPP" | "WHATSAPP_MARKETING";
 
 export interface ConsentView {
     status: "GRANTED" | "REVOKED";
@@ -49,7 +51,13 @@ export interface ConsentView {
 export interface CustomerConsents {
     phone: string | null;
     email: string | null;
-    channels: Record<ConsentChannel, ConsentView | null>;
+    channels: Record<
+        Exclude<ConsentChannel, "EMAIL_MARKETING">,
+        ConsentView | null
+    > & {
+        /** Absent from an API before offers were apart from all emails. */
+        EMAIL_MARKETING?: ConsentView | null;
+    };
     emailStops: { kind: string; emails: string; at: string }[];
     canChange: boolean;
 }
@@ -98,7 +106,7 @@ const STATUS_WORDS: Record<string, string> = {
     SUPPRESSED: "Not sent: they stopped these",
     COMPLAINED: "Marked as spam",
     DELAYED: "Delayed",
-    CANCELLED: "Not sent: a newer one went",
+    CANCELLED: "Not sent: out of date by then",
 };
 
 /**
@@ -127,7 +135,9 @@ export function consentWords(
 }
 
 /** Why a consent is what it is, when that can be said. */
-export function consentSource(c: ConsentView | null): string | null {
+export function consentSource(
+    c: Pick<ConsentView, "status" | "source"> | null,
+): string | null {
     if (!c) return null;
     switch (c.source) {
         case "whatsapp_user_preferences":
@@ -141,7 +151,7 @@ export function consentSource(c: ConsentView | null): string | null {
         case "email-complaint":
             return "They marked an email as spam. Only they can turn it back on.";
         case "email-bounce":
-            return "Emails to them bounced.";
+            return "Emails to this address bounced. Correct the address, or turn this on to try it again.";
         case "team":
             return "Set by your team.";
         default:
