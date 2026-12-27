@@ -11,6 +11,7 @@ import {
     saveBatchSettings,
     savePlanAccess,
     stopOrResume,
+    takeOut,
 } from "./service";
 import type { BatchInput, BatchRules, ClassAccess } from "./types";
 
@@ -60,6 +61,13 @@ export async function decideJoinAction(
     return writeAsOrg(orgId, () =>
         decideJoin(input.id, input.enrollmentId, input.approve),
     );
+}
+
+export async function takeOutAction(
+    input: { id: string; enrollmentId: string },
+    orgId: string,
+) {
+    return writeAsOrg(orgId, () => takeOut(input.id, input.enrollmentId));
 }
 
 export async function saveBatchSettingsAction(

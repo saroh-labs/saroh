@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import { resolveVariant } from "@saroh/block-contract";
 import type { BatchSettings, Prisma } from "@saroh/database";
 import { DateTime } from "luxon";
 
@@ -225,4 +226,50 @@ export function classesAMonth(days: number): number {
 /** Today's week's Sunday, end of day: a member who leaves keeps this week. */
 export function endOfWeek(now: Date, zone: string): Date {
     return DateTime.fromJSDate(now, { zone }).endOf("week").toJSDate();
+}
+
+/** The batch's next class start from now, in its class's zone. */
+export function nextStart(
+    b: {
+        startMinute: number;
+        service: { timezone: string };
+        rules: { dayOfWeek: number }[];
+    },
+    now: Date,
+): Date | null {
+    const days = new Set(b.rules.map((r) => r.dayOfWeek));
+    if (days.size === 0) return null;
+    let day = DateTime.fromJSDate(now, { zone: b.service.timezone }).startOf(
+        "day",
+    );
+    for (let i = 0; i < 8; i += 1) {
+        const at = day.plus({ minutes: b.startMinute });
+        if (days.has(dayOf(day)) && at.toJSDate() > now) return at.toJSDate();
+        day = day.plus({ days: 1 });
+    }
+    return null;
+}
+
+/** The path of a published site's page of batches, or null when none has one. */
+export function batchesPath(snapshot: unknown): string | null {
+    const pages =
+        (
+            snapshot as {
+                pages?: {
+                    path: string;
+                    isHome?: boolean;
+                    sections?: { type: string; content: unknown }[];
+                }[];
+            } | null
+        )?.pages ?? [];
+    const page = pages.find((p) =>
+        p.sections?.some(
+            (s) =>
+                s.type === "timetable" &&
+                resolveVariant("timetable", s.content) === "batches",
+        ),
+    );
+    if (!page) return null;
+    if (page.isHome) return "/";
+    return page.path.startsWith("/") ? page.path : `/${page.path}`;
 }

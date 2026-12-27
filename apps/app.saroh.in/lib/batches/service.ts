@@ -91,6 +91,18 @@ export function decideJoin(
     );
 }
 
+export function takeOut(
+    id: string,
+    enrollmentId: string,
+): Promise<CrmResult<unknown>> {
+    return mutate(
+        `/batches/${encodeURIComponent(id)}/enrollments/${encodeURIComponent(enrollmentId)}/take-out`,
+        "POST",
+        {},
+        "Couldn't take them out. Check your connection and try again.",
+    );
+}
+
 export function saveBatchSettings(
     change: Partial<BatchRules>,
 ): Promise<CrmResult<BatchSettingsView>> {

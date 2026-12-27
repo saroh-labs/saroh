@@ -46,6 +46,8 @@ export interface BatchPlanTick {
     name: string;
     classesPerMonth: number | null;
     everyClass: boolean;
+    /** Classes it includes whole, every batch of them with it. */
+    serviceIds: string[];
 }
 
 export interface BatchesView {
@@ -78,8 +80,12 @@ export interface BatchDetail {
         joinedOn: string;
         days: number[];
         pays: string;
+        /** What paid has ended and nothing else can: no class is booked. */
+        needsCredit: boolean;
         status: "ACTIVE" | "PENDING";
     }[];
+    /** Where a person joins it on the site; null: no page shows batches. */
+    joinUrl: string | null;
     singles: {
         bookingId: string;
         contactId: string | null;

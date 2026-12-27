@@ -59,6 +59,10 @@ export interface PublicBatches {
     batches: PublicBatch[];
     packs: "NEXT" | "SINGLES";
     skipHours: number;
+    /** A single class is free to cancel until then; null or absent: not said. */
+    freeCancelHours?: number | null;
+    /** The business emails a reminder the day before; absent: not said. */
+    remindsDayBefore?: boolean;
 }
 
 export interface MemberBatchStanding {
@@ -68,7 +72,14 @@ export interface MemberBatchStanding {
     timezone?: string;
     /** What may pay, the first chosen by default. */
     pays: OfferedCredit[];
-    joined: { days: number[]; startsOn: string; status: string } | null;
+    joined: {
+        days: number[];
+        startsOn: string;
+        /** ACTIVE, or PENDING until the business says yes. */
+        status: string;
+        /** What paid has ended and nothing else can: no class is booked. */
+        needsCredit?: boolean;
+    } | null;
     position: number | null;
     /** A freed place held for them until then (ISO); null or absent: none. */
     offeredUntil?: string | null;
@@ -91,7 +102,22 @@ export interface BatchJoined {
     status: "ACTIVE" | "PENDING" | "WAITING";
     booked: number;
     full: string[];
+    /** Days with no class: closed, or the coach off. Absent from an older API. */
+    closed?: string[];
     position: number | null;
+}
+
+/** What leaving a batch, a request or a waitlist led to. */
+export interface BatchLeft {
+    keptUntil: string;
+    /** What was given up: ACTIVE, PENDING, WAITING. Absent from an older API. */
+    was?: string;
+}
+
+/** What taking a held place led to; PENDING waits for the business's yes. */
+export interface BatchTaken {
+    booked: number;
+    status?: "ACTIVE" | "PENDING";
 }
 
 /**
@@ -114,9 +140,9 @@ export interface BatchActions {
     credit: CreditFor;
     book: (request: SignedInBookRequest) => Promise<Result<BookResult>>;
     /** Take the place held for them; absent: the account's Bookings does it. */
-    take?: (batchId: string) => Promise<Result<{ booked: number }>>;
+    take?: (batchId: string) => Promise<Result<BatchTaken>>;
     /** Leave a batch they are in; this week's classes stay booked. Absent: no Leave. */
-    leave?: (batchId: string) => Promise<Result<{ keptUntil: string }>>;
+    leave?: (batchId: string) => Promise<Result<BatchLeft>>;
     /** Where memberships are sold. */
     membershipsHref: string;
 }
@@ -217,16 +243,24 @@ export function daysThatFit(allowance: number): number {
 
 /**
  * A capped membership's line under the days: past the cap it says so and
- * how many days fit; within it, how many classes the days come to.
+ * how many days fit; within it, how many classes the days come to. A
+ * batch joined whole (`pickDays` off) has no days to drop.
  */
 export function capWords(
     days: number,
     allowance: number | null,
+    pickDays = true,
 ): { over: boolean; text: string } | null {
     if (allowance === null || days === 0) return null;
     const n = classesAMonth(days);
     if (n > allowance) {
         const fit = daysThatFit(allowance);
+        if (!pickDays || fit === 0) {
+            return {
+                over: true,
+                text: `This batch is about ${n} classes a month, and your membership has ${allowance}. It covers fewer classes than this batch needs.`,
+            };
+        }
         return {
             over: true,
             text: `That is about ${n} classes a month, more than the ${allowance} in your membership. Pick ${fit} ${fit === 1 ? "day" : "days"}, or drop in on the others.`,
@@ -288,11 +322,15 @@ export function joinLabel(
     days: readonly number[],
     startsOn: string,
     allowance: number | null,
+    pickDays = true,
 ): { label: string; off: boolean } {
     if (days.length === 0) return { label: "Pick at least one day", off: true };
-    const cap = capWords(days.length, allowance);
+    const cap = capWords(days.length, allowance, pickDays);
     if (cap?.over && allowance !== null) {
         const fit = daysThatFit(allowance);
+        if (!pickDays || fit === 0) {
+            return { label: "Your membership has too few classes", off: true };
+        }
         return {
             label: `Choose up to ${fit} ${fit === 1 ? "day" : "days"}`,
             off: true,
@@ -340,6 +378,10 @@ export function doneWords(input: {
     pay: OfferedCredit;
     businessName: string;
     zone: string;
+    /** The business sends a reminder the day before. */
+    reminds?: boolean;
+    /** The member has an email, so an answer can be emailed. */
+    emailed?: boolean;
     now?: Date;
 }): { line: string; sub: string } {
     const { batch, joined } = input;
@@ -349,22 +391,36 @@ export function doneWords(input: {
         startMinute: batch.startMinute,
         zone: input.zone,
         now: input.now ?? new Date(),
-        full: joined.full,
+        full: noClassOn(joined),
     });
     const line = `${batch.name}, ${daysText(input.days)} at ${timeText(batch.startMinute)}, from ${shortDate(first)}.`;
     if (joined.status === "PENDING") {
         return {
             line,
-            sub: `${input.businessName} confirms your place within a day.`,
+            sub: `${input.businessName} will say yes or no, and no class is booked until then. ${input.emailed ? "We'll email you their answer." : "Their answer shows here."}`,
         };
     }
     const full = joined.full.map((at) =>
         shortDate(todayIn(input.zone, new Date(at))),
     );
-    const fullLine =
-        full.length > 0
-            ? ` ${full.join(", ")} ${full.length === 1 ? "is" : "are"} full. You're in every other day.`
+    const closed = (joined.closed ?? []).map((at) =>
+        shortDate(todayIn(input.zone, new Date(at))),
+    );
+    const closedWords =
+        closed.length > 0
+            ? ` No class on ${[closed.slice(0, -1).join(", "), closed[closed.length - 1]].filter(Boolean).join(" and ")}.`
             : "";
+    const fullWords =
+        full.length > 0
+            ? ` ${full.join(", ")} ${full.length === 1 ? "is" : "are"} full.`
+            : "";
+    if (joined.booked === 0) {
+        return {
+            line,
+            sub: `Your place is kept. No class is booked yet: each one is booked as its date opens.${closedWords}${fullWords}`,
+        };
+    }
+    const fullLine = `${closedWords}${fullWords && `${fullWords} You're in every other day.`}`;
     if (input.pay.kind === "PACK") {
         return {
             line,
@@ -373,12 +429,76 @@ export function doneWords(input: {
     }
     return {
         line,
-        sub: `Every class is booked for you and paid with your membership. We'll remind you the day before each one.${fullLine}`,
+        sub: `Every class is booked for you and paid with your membership.${input.reminds ? " We'll remind you the day before each one." : ""}${fullLine}`,
     };
 }
 
+/** The days a join booked no class on: full, or with no class at all. */
+export function noClassOn(
+    joined: Pick<BatchJoined, "full" | "closed">,
+): string[] {
+    return [...joined.full, ...(joined.closed ?? [])];
+}
+
+/** Leaving, as its button, its question and its answers say it. */
+export function leaveWords(
+    was: string,
+    name: string,
+): { leave: string; ask: string; yes: string; keep: string } {
+    if (was === "PENDING") {
+        return {
+            leave: "Take back my request",
+            ask: `Take back your request to join ${name}?`,
+            yes: "Yes, take it back",
+            keep: "Keep my request",
+        };
+    }
+    if (was === "WAITING") {
+        return {
+            leave: "Leave the waitlist",
+            ask: `Leave the waitlist for ${name}? You lose your place in line.`,
+            yes: "Yes, leave",
+            keep: "Keep my place",
+        };
+    }
+    return {
+        leave: "Leave this batch",
+        ask: `Leave ${name}? This week's classes stay booked; the ones after are cancelled.`,
+        yes: "Yes, leave",
+        keep: "Keep my place",
+    };
+}
+
+/** What leaving led to: only someone who was in keeps this week's classes. */
+export function leftWords(
+    was: string,
+    keptUntil: string,
+    zone: string,
+): string {
+    if (was === "PENDING") {
+        return "You took back your request. No class was booked.";
+    }
+    if (was === "WAITING") {
+        return "You've left the waitlist. No class was booked.";
+    }
+    const day = new Intl.DateTimeFormat("en-GB", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        timeZone: zone,
+    }).format(new Date(keptUntil));
+    return `You've left this batch. Any class you have until ${day} stays booked.`;
+}
+
 /** What joining a full batch's waitlist leads to, as the business chose. */
-export function waitlistWords(batch: Pick<PublicBatch, "freedPlace">): string {
+export function waitlistWords(
+    batch: Pick<PublicBatch, "freedPlace"> & { approval?: boolean },
+): string {
+    if (batch.approval) {
+        return batch.freedPlace === "AUTO"
+            ? "When a place opens it's kept for you while the business says yes or no."
+            : "When a place opens we'll email you and hold it for 12 hours. Take it, and the business says yes or no.";
+    }
     return batch.freedPlace === "AUTO"
         ? "When a place opens it's yours, and your classes are booked."
         : "When a place opens we'll email you and hold it for 12 hours, so you can take it.";
@@ -404,7 +524,7 @@ function minuteIn(zone: string, at: Date): number {
 /**
  * The first class a join books, `YYYY-MM-DD`: the first of its days on or
  * after the start week's day, skipping today once its time has passed and
- * any day that was full. "From 22 Dec" said the week, not the class.
+ * any day that was full or had no class. "From 22 Dec" said the week, not the class.
  */
 export function firstClassOn(input: {
     startsOn: string;
@@ -419,7 +539,8 @@ export function firstClassOn(input: {
         (input.full ?? []).map((at) => todayIn(input.zone, new Date(at))),
     );
     const from = input.startsOn < today ? today : input.startsOn;
-    for (let i = 0; i < 21; i++) {
+    // As far as a join books ahead, so a long closure is stepped over.
+    for (let i = 0; i < 42; i++) {
         const day = plusDays(from, i);
         const dow = new Date(`${day}T12:00:00Z`).getUTCDay();
         if (!input.days.includes(dow) || fullDays.has(day)) continue;
@@ -450,12 +571,14 @@ export function batchIcs(input: {
     startMinute: number;
     durationMinutes: number;
     zone: string;
+    /** Starts with no class for them ({@link noClassOn}), left out. */
+    skip?: readonly string[];
     now?: Date;
 }): string {
-    const local = (minute: number) => {
+    const local = (minute: number, day = input.firstOn) => {
         const hh = String(Math.floor(minute / 60) % 24).padStart(2, "0");
         const mm = String(minute % 60).padStart(2, "0");
-        return `${input.firstOn.replace(/-/g, "")}T${hh}${mm}00`;
+        return `${day.replace(/-/g, "")}T${hh}${mm}00`;
     };
     const stamp = (input.now ?? new Date())
         .toISOString()
@@ -466,6 +589,9 @@ export function batchIcs(input: {
     const byDay = mondayFirst(input.days)
         .map((d) => ICS_DAY[d])
         .join(",");
+    const skipped = (input.skip ?? [])
+        .map((at) => todayIn(input.zone, new Date(at)))
+        .filter((day) => day > input.firstOn);
     // A class past midnight is left to end at midnight: none do today.
     const end = Math.min(
         input.startMinute + input.durationMinutes,
@@ -482,6 +608,10 @@ export function batchIcs(input: {
         `DTSTART;TZID=${input.zone}:${local(input.startMinute)}`,
         `DTEND;TZID=${input.zone}:${local(end)}`,
         `RRULE:FREQ=WEEKLY;BYDAY=${byDay}`,
+        ...skipped.map(
+            (day) =>
+                `EXDATE;TZID=${input.zone}:${local(input.startMinute, day)}`,
+        ),
         `SUMMARY:${escape(`${input.name} · ${input.businessName}`)}`,
         "END:VEVENT",
         "END:VCALENDAR",

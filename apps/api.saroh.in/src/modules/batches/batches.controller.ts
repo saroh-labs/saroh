@@ -167,6 +167,16 @@ export class BatchesController {
     ): Promise<void> {
         return this.batches.decide(ctx, id, enrollmentId, dto.approve);
     }
+
+    @Post(":id/enrollments/:enrollmentId/take-out")
+    @HttpCode(204)
+    takeOut(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("id") id: string,
+        @Param("enrollmentId") enrollmentId: string,
+    ): Promise<void> {
+        return this.batches.takeOut(ctx, id, enrollmentId);
+    }
 }
 
 /** The site's batch cards, public (FD-VG6-1A). */
@@ -236,7 +246,7 @@ export class AccountBatchesController {
     async leave(
         @CurrentCustomer() customer: CustomerContext,
         @Param("id") id: string,
-    ): Promise<{ keptUntil: string }> {
+    ): Promise<{ keptUntil: string; was: string }> {
         // Each queues bookings and notices: counted per member (review L3).
         await takeBookingChange(customer, `batch:${id}`);
         return this.member.leave(customer, id);
@@ -247,7 +257,7 @@ export class AccountBatchesController {
     take(
         @CurrentCustomer() customer: CustomerContext,
         @Param("id") id: string,
-    ): Promise<{ booked: number }> {
+    ): Promise<{ booked: number; status: "ACTIVE" | "PENDING" }> {
         return this.member.take(customer, id);
     }
 }

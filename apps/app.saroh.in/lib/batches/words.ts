@@ -1,4 +1,4 @@
-import type { BatchRules } from "./types";
+import type { BatchDetail, BatchPlanTick, BatchRules } from "./types";
 
 /*
  * How batches read in the app (FD-VG6-3B, FD-VG6-4): days, times and
@@ -58,6 +58,80 @@ export function fillText(b: {
     return `${n} of ${b.places} joined`;
 }
 
+/** Why a plan already includes a batch of this class; null when it doesn't. */
+export function planIncludes(
+    p: Pick<BatchPlanTick, "everyClass" | "serviceIds">,
+    serviceId: string,
+): string | null {
+    if (p.everyClass) return "Includes every class";
+    return p.serviceIds.includes(serviceId)
+        ? "Includes this whole class"
+        : null;
+}
+
+/** What taking days off or adding them does, said before saving. */
+export function dayChangeWords(
+    was: readonly number[],
+    now: readonly number[],
+): string[] {
+    const gone = was.filter((d) => !now.includes(d));
+    const added = now.filter((d) => !was.includes(d));
+    return [
+        ...(gone.length > 0
+            ? [
+                  `${daysText(gone)} ${gone.length === 1 ? "stops" : "stop"}: no new class is booked for members then. Classes already booked stay booked. Times this batch added stop selling. Times the class already had stay open.`,
+              ]
+            : []),
+        ...(added.length > 0
+            ? [
+                  `${daysText(added)} ${added.length === 1 ? "isn't" : "aren't"} booked for anyone who has already joined.`,
+              ]
+            : []),
+    ];
+}
+
+/** What someone's place pays with, or why it books no class. */
+export function joinedNote(
+    j: Pick<
+        BatchDetail["joined"][number],
+        "status" | "days" | "needsCredit" | "pays"
+    >,
+): string {
+    if (j.status === "PENDING") return "Waiting for you";
+    // Every day they joined for was taken off the batch.
+    if (j.days.length === 0) return "Their days no longer run";
+    return j.needsCredit ? "Needs a membership or pack" : j.pays;
+}
+
+/** "2 in line": past anyone already emailed a place. */
+export function lineText(
+    waiting: readonly Pick<
+        BatchDetail["waiting"][number],
+        "id" | "heldUntil"
+    >[],
+    id: string,
+): string {
+    const n =
+        waiting.filter((w) => !w.heldUntil).findIndex((w) => w.id === id) + 1;
+    return `${n} in line`;
+}
+
+/** What taking someone out does, said before it is done. */
+export function takeOutWords(someoneWaits: boolean): string {
+    return `Their classes this week stay booked. Later ones are cancelled, and any class used from a pack or a month's allowance goes back. If you email customers, they're told once. ${someoneWaits ? "Their place goes to the next person on the waitlist." : "Their place opens up."}`;
+}
+
+/** Who a "Join" email can reach, and where it sends them; null when neither. */
+export function joinMail(d: BatchDetail): string | null {
+    const emails = Array.from(
+        new Set(d.singles.flatMap((s) => (s.email ? [s.email] : []))),
+    );
+    if (emails.length === 0 || !d.joinUrl) return null;
+    const subject = `Join ${d.batch.name}`;
+    const body = `Keep your place every week: join ${d.batch.name}, ${daysText(d.batch.days)} at ${timeText(d.batch.startMinute)}. Join here: ${d.joinUrl}`;
+    return `mailto:?bcc=${encodeURIComponent(emails.join(","))}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
 /** The boards' Recommended picks (DEC-312). */
 export const RECOMMENDED_BATCH: BatchRules = {
     placesLeft: "ALWAYS",
@@ -81,7 +155,7 @@ export const FREED_PLACE_OPTIONS = [
     {
         value: "AUTO",
         label: "Add the next person straight away",
-        note: "Their classes are booked for them. No email goes.",
+        note: "Their classes are booked for them, or you're asked first if joins need your yes. No email goes to them.",
     },
 ] as const;
 

@@ -149,7 +149,8 @@ export function BatchesScreen() {
             )}
             <p data-ph-unmask="" className="text-sm text-muted-foreground">
                 A batch is a class at the same time on set days. Members join it
-                once, and single classes stay bookable.
+                once and keep their place. You choose which batches also take
+                single classes.
             </p>
             {make ? (
                 <MakeBatchSheet
