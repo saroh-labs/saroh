@@ -1,4 +1,4 @@
-import type { AskAiDraftCard } from "@saroh/api-contract";
+import type { AskAiDraftCard, AskAiDraftResult } from "@saroh/api-contract";
 import type { AskAiDraft, AskAiDraftStatus } from "@saroh/database";
 import { outsideOrgContext, prisma, runInOrgContext } from "@saroh/database";
 
@@ -72,12 +72,22 @@ export async function storedDraftCards(
     const cards = new Map<string, AskAiDraftCard>();
     for (const row of rows) {
         try {
-            const { card } = openRow<{ card: AskAiDraftCard }>(row);
+            const { card, result } = openRow<{
+                card: AskAiDraftCard;
+                result?: AskAiDraftResult;
+            }>(row);
             const status =
                 row.status === "DRAFTED" && now >= row.expiresAt.getTime()
                     ? "expired"
                     : STATUS[row.status];
-            cards.set(row.id, { ...card, status });
+            cards.set(row.id, {
+                ...card,
+                status,
+                canUndo:
+                    status === "confirmed" &&
+                    !!result?.canUndo &&
+                    now < row.expiresAt.getTime(),
+            });
         } catch {
             // Sealed under a key no longer held: the turn's card stands.
         }

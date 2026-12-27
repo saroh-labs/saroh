@@ -1,6 +1,6 @@
 import type { OnModuleInit } from "@nestjs/common";
 import { Injectable } from "@nestjs/common";
-import type { BookingView } from "@saroh/api-contract";
+import type { BookingView, CustomerTold } from "@saroh/api-contract";
 import {
     addTimeOffTool,
     addToMembershipPlanTool,
@@ -13,20 +13,24 @@ import {
 import { prisma } from "@saroh/database";
 import type { Edition } from "@saroh/edition";
 import { editionProfile } from "@saroh/edition";
+import { DateTime } from "luxon";
 
 import type { OrganizationContext } from "../../../common/types/organization-context";
 import { moneyWords } from "../../../common/words-format";
+import type { CancelMoney } from "../../bookings/booking-cancel";
 import { notConfirmedRefusal } from "../../bookings/booking-outcome";
 import {
     BookingsService,
     outcomeTooEarly,
 } from "../../bookings/bookings.service";
+import { noticeOn } from "../../communications/notice-settings";
 import type { ReminderPreviewRow } from "../../invoices/invoice-reminders.service";
 import { InvoiceRemindersService } from "../../invoices/invoice-reminders.service";
 import { payLinkUrlFor } from "../../invoices/pay-link-url";
 import { OrganizationMembersService } from "../../organizations/organization-members.service";
 import { BookingsV1Controller } from "../../public-api/bookings.v1.controller";
-import { customerById } from "../../public-api/v1-reads";
+import { businessTimezone, customerById } from "../../public-api/v1-reads";
+import { contactReach } from "../../site-accounts/notice-reach";
 import { StaffService } from "../../staff/staff.service";
 import { SubscriptionsService } from "../../subscriptions/subscriptions.service";
 import type { McpCall, McpTool, ToolHints } from "../tool-registry";
@@ -84,7 +88,7 @@ export function actionTools(d: ActionTools): McpTool[] {
             hints: REACHES_OUT,
             draft: {
                 kind: "reminder",
-                note: "Each customer gets one email. Sent reminders can't be taken back.",
+                note: "One email goes for each bill marked Email. Sent reminders can't be taken back.",
                 doneWords: "Sent.",
                 notYoursWords:
                     "Reminding customers about bills is for the Owner or an Admin. Nothing was changed.",
@@ -93,17 +97,22 @@ export function actionTools(d: ActionTools): McpTool[] {
                     const { invoices } = await d.reminders.preview(ctx, {
                         invoiceIds: invoice_ids,
                     });
-                    if (!invoices.some((r) => r.way === "EMAIL")) {
+                    const going = invoices.filter((r) => r.way === "EMAIL");
+                    if (!going.length) {
                         throw new ToolError(
                             "None of these can be reminded by email now: each was reminded lately, isn't owed, or has no email.",
                             "Tell the person; they can see each bill in the Saroh app.",
                         );
                     }
+                    // One person may owe several bills: the card counts those.
+                    const people = new Set(
+                        going.map((r) => `${r.email} ${r.name}`),
+                    ).size;
                     return {
                         name:
-                            invoices.length === 1
-                                ? nameOr(invoices[0].name, "1 person")
-                                : `${invoices.length} people`,
+                            people === 1
+                                ? nameOr(going[0].name, "1 person")
+                                : `${people} people`,
                         action: "create",
                         fields: invoices.map((r) => ({
                             field: `invoice:${r.invoiceId}`,
@@ -118,6 +127,7 @@ export function actionTools(d: ActionTools): McpTool[] {
                                 .join(" · "),
                             old: null,
                             new: wayWords(r, ctx.edition),
+                            ...(r.way === "EMAIL" ? {} : { skipped: true }),
                         })),
                     };
                 },
@@ -149,14 +159,15 @@ export function actionTools(d: ActionTools): McpTool[] {
             name: "cancel_booking",
             title: "Cancel a booking",
             description:
-                "Use this when the person cancels one booking. Take booking_id from list_bookings. It is cancelled the app's way: the customer is told, and any refund follows the business's cancellation policy. Not for moving it: use move_booking.",
+                "Use this when the person cancels one booking. Take booking_id from list_bookings. It is cancelled the app's way: any refund follows the business's cancellation policy, and the result says whether the customer was told. Not for moving it: use move_booking.",
             contract: cancelBookingTool,
             capability: "booking:write",
             hints: { ...REACHES_OUT, destructiveHint: true },
             draft: {
                 kind: "booking",
-                note: "The customer is told. Any refund follows your cancellation policy.",
-                doneWords: "Cancelled. The customer is told.",
+                note: "Any refund follows your cancellation policy. Once it's cancelled, Saroh says whether the customer was told.",
+                doneWords: "Cancelled.",
+                outcome: (data) => ({ words: cancelledWords(data) }),
                 async preview({ booking_id }, { ctx }) {
                     const b = await booking(ctx, booking_id);
                     if (b.view.status === "cancelled") {
@@ -193,9 +204,17 @@ export function actionTools(d: ActionTools): McpTool[] {
                     ctx,
                     booking_id,
                 );
+                const data = {
+                    booking_id,
+                    status: "cancelled",
+                    customer_told: cancelled.told
+                        ? await toldBy(ctx.organizationId, cancelled.contactId)
+                        : ("no" as const),
+                    money: moneyOf(cancelled.money),
+                };
                 return {
-                    text: `Cancelled booking ${booking_id}; the customer is told.${cancelled.money.refund ? " A refund is on its way to them." : ""}`,
-                    data: { booking_id, status: "cancelled" },
+                    text: `Booking ${booking_id}: ${cancelledWords(data)}`,
+                    data,
                     activity: {
                         target: `booking:${booking_id}`,
                         summary: `Cancelled booking ${booking_id}.`,
@@ -533,20 +552,30 @@ export function actionTools(d: ActionTools): McpTool[] {
             name: "add_to_membership_plan",
             title: "Add a customer to a membership plan",
             description:
-                "Use this when the person adds a customer to one of the business's membership plans. Take customer_id from list_customers; name the plan exactly. Its first invoice is issued; no money is taken here.",
+                "Use this when the person adds a customer to one of the business's membership plans. Take customer_id from list_customers; name the plan exactly. Its first invoice is issued now, or on its start date if that is ahead; no money is taken here.",
             contract: addToMembershipPlanTool,
             capability: "subscription:write",
             module: "PAYMENTS",
             hints: CREATE,
             draft: {
                 kind: "membership",
-                note: "The first invoice is issued now; no money is taken here.",
-                doneWords: "Added. The customer is told.",
+                doneWords: "Added.",
+                outcome: (data) => ({ words: addedWords(data) }),
+                madeOf: (data) =>
+                    typeof data.subscription_id === "string"
+                        ? data.subscription_id
+                        : undefined,
                 async preview({ customer_id, plan, start_date }, { ctx }) {
-                    const [customer, found] = await Promise.all([
+                    const [customer, found, zone] = await Promise.all([
                         customerById(ctx.organizationId, customer_id),
                         planOf(ctx.organizationId, plan),
+                        businessTimezone(ctx.organizationId),
                     ]);
+                    // As subscribe reads it: a start still ahead bills nothing.
+                    const today = DateTime.now()
+                        .setZone(zone ?? "UTC")
+                        .toISODate();
+                    const later = !!start_date && !!today && start_date > today;
                     if (!customer) {
                         throw new ToolError(
                             `There is no customer ${customer_id} in this business.`,
@@ -560,8 +589,10 @@ export function actionTools(d: ActionTools): McpTool[] {
                                 .join(" "),
                             customer.email || "A customer",
                         ),
-                        targetId: customer_id,
                         action: "create",
+                        note: later
+                            ? "The first invoice is issued when it starts, not now. No money is taken here."
+                            : "The first invoice is issued now; no money is taken here.",
                         fields: [
                             {
                                 field: "plan",
@@ -586,9 +617,19 @@ export function actionTools(d: ActionTools): McpTool[] {
                     planId: found.id,
                     ...(start_date ? { startDate: start_date } : {}),
                 });
+                const org = ctx.organizationId;
+                const data = {
+                    subscription_id: sub.id,
+                    first_invoice: sub.startsAt
+                        ? ("on_start" as const)
+                        : ("now" as const),
+                    customer_told: await toldBy(org, sub.contact.id, () =>
+                        noticeOn(prisma, org, "MEMBERSHIP"),
+                    ),
+                };
                 return {
-                    text: `Added customer ${customer_id} to the plan (subscription_id ${sub.id}).`,
-                    data: { subscription_id: sub.id },
+                    text: `Membership ${sub.id}: ${addedWords(data)}`,
+                    data,
                     activity: {
                         target: `subscription:${sub.id}`,
                         summary: "Added a customer to a membership plan.",
@@ -608,6 +649,93 @@ function ownerOrAdmin(ctx: OrganizationContext): void {
         );
     }
 }
+
+/**
+ * How the customer hears of a change Saroh just queued a notice for. The
+ * change is made already, so a read that fails says it isn't known.
+ */
+async function toldBy(
+    organizationId: string,
+    contactId: string | null,
+    on: () => Promise<boolean> = () => Promise.resolve(true),
+): Promise<CustomerTold> {
+    try {
+        if (!(await on())) return "no";
+        switch (await contactReach(prisma, organizationId, contactId)) {
+            case "EMAIL":
+            case "EMAIL_AND_ACCOUNT":
+                return "email";
+            case "ACCOUNT":
+                return "account";
+            case "ON_SIGN_IN":
+                return "sign_in";
+            default:
+                return "no";
+        }
+    } catch {
+        return "unknown";
+    }
+}
+
+const TOLD_WORDS: Record<CustomerTold, string> = {
+    email: "An email is on its way to them.",
+    account: "They see it in their account on your site.",
+    sign_in: "They see it when they sign in on your site.",
+    no: "Saroh didn't tell them, so let them know yourself.",
+    unknown: "Saroh couldn't check whether they were told.",
+};
+
+type CancelledMoney =
+    | "refunded"
+    | "refund_confirming"
+    | "refund_refused"
+    | "kept"
+    | "on_order"
+    | "none";
+
+function moneyOf(money: CancelMoney): CancelledMoney {
+    if (money.refund) {
+        const status = {
+            SENT: "refunded",
+            CONFIRMING: "refund_confirming",
+            REFUSED: "refund_refused",
+        } as const;
+        return status[money.refund.status];
+    }
+    if (money.treatmentOrderId) return "on_order";
+    return money.kept ? "kept" : "none";
+}
+
+const MONEY_WORDS: Record<CancelledMoney, string> = {
+    refunded: "What they paid is being refunded.",
+    refund_confirming:
+        "Their refund is being confirmed with the payment provider.",
+    refund_refused:
+        "Their refund didn't go through: refund it from the payment provider's dashboard.",
+    kept: "What they paid is kept.",
+    on_order: "Any money for it stays on the order: refund it from there.",
+    none: "",
+};
+
+const said = (...parts: string[]) => parts.filter(Boolean).join(" ");
+
+/** What a cancel did, in the card's words: never "told" when nobody was. */
+const cancelledWords = (data: Record<string, unknown>) =>
+    said(
+        "Cancelled.",
+        MONEY_WORDS[data.money as CancelledMoney],
+        TOLD_WORDS[data.customer_told as CustomerTold],
+    );
+
+/** What adding to a plan did: when it is billed, and whether they hear. */
+const addedWords = (data: Record<string, unknown>) =>
+    said(
+        "Added.",
+        data.first_invoice === "on_start"
+            ? "The first invoice is issued when it starts."
+            : "The first invoice is issued.",
+        TOLD_WORDS[data.customer_told as CustomerTold],
+    );
 
 /** What Send did, in the card's words: never "Sent" when nothing went. */
 export function remindersOutcome(data: Record<string, unknown>) {

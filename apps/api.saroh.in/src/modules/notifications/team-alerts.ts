@@ -116,6 +116,9 @@ export const TEAM_ALERT_TYPE = "team.alert";
  *   Members row. Queued only for the member's own doing
  *   (`subscription-events.ts`) and the bank's (`mandate-events.ts`), never
  *   for a change the team made.
+ * - `batch-join`: a join waiting for the business's yes
+ *   (`batch-join-alerts.ts`), queued with the place it asks for; once per
+ *   place, on the New booking row.
  */
 export type TeamAlertPayload =
     | { event: "order"; orderId: string; actorUserId?: string | null }
@@ -132,6 +135,7 @@ export type TeamAlertPayload =
       }
     | { event: "team"; userId: string; invitationId: string }
     | { event: "booking"; notificationId: string }
+    | { event: "batch-join"; enrollmentId: string }
     | { event: "uncollected"; orderId: string }
     | { event: "request"; requestId: string }
     /** An AI app's write (DEC-308): its `McpActivity` row. */

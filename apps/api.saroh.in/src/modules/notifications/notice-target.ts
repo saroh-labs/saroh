@@ -35,6 +35,8 @@ export const NOTICE_KINDS = {
     "booking.mine.new": "booking",
     "booking.mine.moved": "booking",
     "booking.mine.cancelled": "booking",
+    // Someone asked to join a batch (DEC-315): Batches, to answer them.
+    "booking.batch_join": "batches",
     "payment.failed": "invoice",
     // Money alerts (#1139): an order's payment that didn't go through, a
     // capture at the wrong amount (on an order, or on an invoice), and a
@@ -144,6 +146,7 @@ interface TargetColumns {
     social: Record<never, never>;
     // Home, for a booking request (DEC-307): the row keeps its booking.
     home: { bookingId: string };
+    batches: Record<never, never>;
     whatsapp: Record<never, never>;
     inbox: Record<never, never>;
 }
@@ -283,6 +286,7 @@ const ID_OF: Record<NoticeKind, (n: StoredNotice) => string | null> = {
     developers: () => null,
     social: () => null,
     home: () => null,
+    batches: () => null,
     whatsapp: () => null,
     inbox: () => null,
 };

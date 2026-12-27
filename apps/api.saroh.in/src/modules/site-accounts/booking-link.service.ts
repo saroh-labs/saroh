@@ -28,7 +28,7 @@ export interface PublicBookingLink {
     /**
      * - `open`: it can be moved or cancelled from here;
      * - `started`: the link has ended with the start;
-     * - `cancelled`: the member cancelled it already;
+     * - `cancelled`: it was cancelled already (`cancelledBy`);
      * - `class-cancelled`: the business cancelled the class.
      */
     state: "open" | "started" | "cancelled" | "class-cancelled";
@@ -43,6 +43,8 @@ export interface PublicBookingLink {
     latestBookingMinutes: number | null;
     /** When it was cancelled, for "Already cancelled". */
     cancelledAt: string | null;
+    /** Who cancelled it; null: not cancelled, or a request that ran out. */
+    cancelledBy: "CUSTOMER" | "BUSINESS" | null;
     booking: AccountBookingRow;
 }
 
@@ -65,6 +67,16 @@ async function asChanger(ctx: Ctx): Promise<Ctx> {
         select: { id: true },
     });
     return { ...ctx, accountId: account?.id ?? `contact:${ctx.contactId}` };
+}
+
+/** A cancel with nobody of the team on it is the customer's own. */
+function cancelledBy(
+    cancel: { actorUserId: string | null; data: unknown } | null,
+): PublicBookingLink["cancelledBy"] {
+    if (!cancel) return null;
+    if (cancel.actorUserId) return "BUSINESS";
+    // A class called off, or a request that ended (DEC-308), carries data.
+    return cancel.data === null ? "CUSTOMER" : null;
 }
 
 function notFound(): never {
@@ -125,7 +137,11 @@ export class BookingLinkService {
                           type: BookingEventType.Cancelled,
                       },
                       orderBy: { createdAt: "desc" },
-                      select: { createdAt: true, data: true },
+                      select: {
+                          createdAt: true,
+                          data: true,
+                          actorUserId: true,
+                      },
                   })
                 : null,
         ]);
@@ -150,6 +166,7 @@ export class BookingLinkService {
             afterFreeCancel: settings.afterFreeCancel,
             latestBookingMinutes: rules.latestBookingMinutes,
             cancelledAt: cancel?.createdAt.toISOString() ?? null,
+            cancelledBy: cancelledBy(cancel),
             booking: row,
         };
     }

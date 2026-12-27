@@ -206,6 +206,25 @@ describe("Home DEC-310 additions (DB)", () => {
         expect(JSON.stringify(money)).not.toContain("999900");
     });
 
+    it("leads with the business's own currency, not the first in the alphabet", async () => {
+        const mixed = await business("Two currencies");
+        await prisma.organization.update({
+            where: { id: mixed },
+            data: { currency: "INR" },
+        });
+        await paid(mixed, "40.00", "ONLINE", "AED");
+        await paid(mixed, "900.00", "ONLINE");
+        const model = await home.build({ ...owner(), organizationId: mixed });
+        expect(model.money?.currencies.map((c) => c.currency)).toEqual([
+            "INR",
+            "AED",
+        ]);
+        expect(model.going?.fourWeeks?.sales.map((s) => s.currency)).toEqual([
+            "INR",
+            "AED",
+        ]);
+    });
+
     it("ranks the overdue bill first, today, with its amount and the customer's phone", async () => {
         const model = await home.build(owner());
         const first = model.needsRanked?.[0];

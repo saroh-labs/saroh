@@ -507,6 +507,12 @@ describe("Undo until midnight (DEC-307)", () => {
     });
 
     it("takes Came / No-show off today, never after midnight", async () => {
+        const contact = await prisma.contact.create({
+            data: {
+                organizationId: owner.organizationId,
+                email: `came-${Date.now()}@example.com`,
+            },
+        });
         const start = new Date(Date.now() - HOUR);
         start.setUTCMinutes(0, 0, 0);
         const booking = await prisma.booking.create({
@@ -519,7 +525,14 @@ describe("Undo until midnight (DEC-307)", () => {
                 snapshot: {},
             },
         });
+        await prisma.booking.update({
+            where: { id: booking.id },
+            data: { contactId: contact.id },
+        });
         await bookings.recordOutcome(owner, booking.id, "ATTENDED");
+        const visits = () =>
+            prisma.visit.count({ where: { contactId: contact.id } });
+        expect(await visits()).toBe(1);
         await expect(
             bookings.undoBooking(owner, booking.id, "OUTCOME", tomorrow()),
         ).rejects.toThrow(/only on the day/);
@@ -529,6 +542,7 @@ describe("Undo until midnight (DEC-307)", () => {
             "OUTCOME",
         );
         expect(cleared.outcome).toBeNull();
+        expect(await visits()).toBe(0);
         expect(await events(booking.id)).toEqual([
             "ATTENDED",
             "OUTCOME_CLEARED",

@@ -8,6 +8,7 @@ import {
     classesAllowance,
     HAS_ALLOWANCE_WHERE,
 } from "../subscriptions/classes-allowance";
+import { paidUpTo } from "../subscriptions/paid-up-to";
 import { payableByLink, takesBookingPayOnline } from "./account-booking-pay";
 import { ROW_SELECT } from "./account-booking-rules";
 import { dueView, meetingView } from "./account-bookings-view";
@@ -204,6 +205,7 @@ export async function readPlan(ctx: Ctx): Promise<AccountPlan | null> {
             interval: true,
             currentPeriodEnd: true,
             cancelAtPeriodEnd: true,
+            pausedAt: true,
             pausedUntil: true,
             timezone: true,
             plan: { select: { name: true, ...RATED_SALE_SELECT } },
@@ -218,5 +220,10 @@ export async function readPlan(ctx: Ctx): Promise<AccountPlan | null> {
         toMinor(row.price),
         row.plan,
     );
-    return planView({ ...row, gst: renewal.gst });
+    const ends = await paidUpTo(prisma, ctx.organizationId, [row]);
+    return planView({
+        ...row,
+        gst: renewal.gst,
+        paidUpTo: ends.get(row.id) ?? row.currentPeriodEnd,
+    });
 }

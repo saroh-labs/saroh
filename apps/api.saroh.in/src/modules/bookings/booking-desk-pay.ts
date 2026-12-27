@@ -71,10 +71,10 @@ export interface DeskPayment {
 }
 
 /** The note on a payment taken at the desk, as the invoice shows it. */
-const DESK_NOTE = "Taken at the desk";
+export const DESK_NOTE = "Taken at the desk";
 
 /** Who took it, when no person is named: the audit row's actor. */
-const DESK_ACTOR = "system:desk-take";
+export const DESK_ACTOR = "system:desk-take";
 
 /**
  * How long a take asked again reads as the same one: a double click, or a

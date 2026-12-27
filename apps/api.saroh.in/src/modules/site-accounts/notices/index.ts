@@ -9,6 +9,7 @@ import {
 import type { CustomerNotifyPayload } from "../customer-notify-queue";
 import { autopayFailedNotice } from "./autopay-failed";
 import { backInStockNotice, backInStockWaitingNotice } from "./back-in-stock";
+import { batchJoinNotice } from "./batch-join";
 import { batchOfferNotice } from "./batch-offer";
 import { bookingNotice } from "./booking";
 import { bookingReminderNotice } from "./booking-reminder";
@@ -49,6 +50,9 @@ export const NOTICES = {
     BACK_IN_STOCK_WAITING: backInStockWaitingNotice,
     // A freed batch place held for the next in line (DEC-315).
     BATCH_PLACE_OFFER: batchOfferNotice,
+    BATCH_JOIN_APPROVED: batchJoinNotice,
+    BATCH_JOIN_DECLINED: batchJoinNotice,
+    BATCH_LEFT: batchJoinNotice,
     BOOKING_CANCELLED: bookingNotice,
     BOOKING_CONFIRMED: bookingNotice,
     BOOKING_LAPSED: bookingNotice,

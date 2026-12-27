@@ -13,6 +13,7 @@ import type { EmailOutcome } from "../../common/email";
 import { sendSiteEmailChangedEmail } from "../../common/email";
 import { structuredLogger } from "../../common/logging/structured-logger";
 import { mailboxKey } from "../../common/mailbox-key";
+import { clearEmailBounce } from "../communications/email-bounce";
 import { isReservedContactEmail } from "../contacts/contact-email";
 import { assertOrganizationOpen } from "../organizations/organization-lifecycle.gate";
 import type { WindowLimiter } from "../rate-limits/shared-window";
@@ -276,6 +277,8 @@ export class EmailChangeService {
                         });
                     }
                 }
+
+                await clearEmailBounce(tx, account.contactId);
 
                 await tx.customerSession.updateMany({
                     where: {

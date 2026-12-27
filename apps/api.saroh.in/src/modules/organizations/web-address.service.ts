@@ -114,6 +114,43 @@ export async function businessSite(
     });
 }
 
+/**
+ * Where the business's site is opened, and whether anything is served
+ * there. For a caller already authorized: the web address screen, and the
+ * check-in poster, which staff may print without reading business details.
+ */
+export async function businessWebOrigin(organizationId: string) {
+    const [org, site] = await Promise.all([
+        prisma.organization.findUniqueOrThrow({
+            where: { id: organizationId },
+            select: { slug: true },
+        }),
+        businessSite(prisma, organizationId),
+    ]);
+    const address = site?.subdomain ?? org.slug;
+    const domain = site
+        ? await prisma.domain.findFirst({
+              where: { organizationId, siteId: site.id, status: "VERIFIED" },
+              orderBy: { verifiedAt: "asc" },
+              select: { hostname: true },
+          })
+        : null;
+    const platform = platformOrigin(address);
+    // The links a business shares are the address that shows its site:
+    // the Saroh one while its plan has paused the domain (DEC-139).
+    const origin =
+        domain && !(await domainPlan.paused(organizationId))
+            ? `https://${domain.hostname}`
+            : platform;
+    // Live: published, and reachable somewhere — a site that has no
+    // address yet (plan L5) and no domain is served nowhere.
+    const live =
+        site !== null &&
+        site.currentPublicationId !== null &&
+        (domain !== null || site.subdomain !== null);
+    return { site, address, domain, platform, origin, live };
+}
+
 /** Whether changing the address is rolled out for this business. */
 function changeRolledOut(organizationId: string): Promise<boolean> {
     return flags.isEnabled(FlagKey.WEB_ADDRESS_CHANGE, organizationId);
@@ -425,12 +462,8 @@ export class WebAddressService {
     private async view(ctx: OrganizationContext): Promise<WebAddressView> {
         const organizationId = ctx.organizationId;
         const now = new Date();
-        const [org, site, rolledOut, held] = await Promise.all([
-            prisma.organization.findUniqueOrThrow({
-                where: { id: organizationId },
-                select: { slug: true },
-            }),
-            businessSite(prisma, organizationId),
+        const [web, rolledOut, held] = await Promise.all([
+            businessWebOrigin(organizationId),
             changeRolledOut(organizationId),
             prisma.addressReservation.findMany({
                 where: { organizationId, reservedUntil: { gt: now } },
@@ -442,37 +475,14 @@ export class WebAddressService {
                 },
             }),
         ]);
-        const address = site?.subdomain ?? org.slug;
-        const domain = site
-            ? await prisma.domain.findFirst({
-                  where: {
-                      organizationId,
-                      siteId: site.id,
-                      status: "VERIFIED",
-                  },
-                  orderBy: { verifiedAt: "asc" },
-                  select: { hostname: true },
-              })
-            : null;
-        const platform = platformOrigin(address);
-        // The links a business shares are the address that shows its site:
-        // the Saroh one while its plan has paused the domain (DEC-139).
-        const origin =
-            domain && !(await domainPlan.paused(organizationId))
-                ? `https://${domain.hostname}`
-                : platform;
-        // Live: published, and reachable somewhere — a site that has no
-        // address yet (plan L5) and no domain is served nowhere.
-        const live =
-            site !== null &&
-            site.currentPublicationId !== null &&
-            (domain !== null || site.subdomain !== null);
-        const [shop, book] = live
-            ? await Promise.all([
-                  shopLive(site, organizationId),
-                  bookLive(organizationId),
-              ])
-            : [false, false];
+        const { site, address, domain, platform, origin, live } = web;
+        const [shop, book] =
+            site && live
+                ? await Promise.all([
+                      shopLive(site, organizationId),
+                      bookLive(organizationId),
+                  ])
+                : [false, false];
 
         return {
             address,

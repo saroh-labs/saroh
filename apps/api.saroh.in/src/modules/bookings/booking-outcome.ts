@@ -75,7 +75,12 @@ export async function writeOutcomeInTx(
     actor: { organizationId: string; userId: string | null },
     booking: Pick<Booking, "id" | "startAt" | "orderId">,
     outcome: BookingOutcome,
-    visit: { how: VisitHow; flag?: string | null } = { how: "STAFF" },
+    visit: {
+        how: VisitHow;
+        flag?: string | null;
+        /** Kept on the history line (a class joined at the desk). */
+        data?: Prisma.InputJsonObject;
+    } = { how: "STAFF" },
 ): Promise<Booking> {
     const updated = await tx.booking.update({
         where: { id: booking.id },
@@ -92,6 +97,7 @@ export async function writeOutcomeInTx(
                     : BookingEventType.NoShow,
             actorUserId: actor.userId,
             fromStartAt: booking.startAt,
+            ...(visit.data ? { data: visit.data } : {}),
         },
         select: { id: true },
     });

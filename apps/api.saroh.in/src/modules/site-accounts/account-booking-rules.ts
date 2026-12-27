@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException } from "@nestjs/common";
 import type { Prisma, Service } from "@saroh/database";
 import { prisma } from "@saroh/database";
 
+import { openToSingles } from "../batches/closed-starts";
 import type { BookingRulesValue } from "../bookings/booking-rules";
 import {
     bookingWindowRefusal,
@@ -205,10 +206,13 @@ export async function freeTimes(
     now: Date,
     staffId?: string,
     where?: BookingLocationType | null,
+    /** Moving a batch's own class: the batch's times are theirs too. */
+    inBatch = false,
 ): Promise<string[]> {
-    const windows = await prisma.availabilityRule.findMany({
+    const own = await prisma.availabilityRule.findMany({
         where: { serviceId: service.id },
     });
+    const windows = inBatch ? own : await openToSingles(prisma, service, own);
     const slots = await openSlots(
         service,
         windows,

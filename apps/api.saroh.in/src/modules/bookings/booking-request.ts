@@ -11,6 +11,9 @@ import { queueCalendarSyncInTx } from "../calendar-sync/queue-sync";
 import { suggestFromBookingNoteInTx } from "../customer-workspace/attention-suggest";
 import { BookingEventType } from "./booking-event-type";
 import { lockBookingInTx } from "./booking-hold";
+import { syncVisitInTx } from "./booking-outcome";
+import type { UndoAction } from "./undo-action";
+import { UNDO_ACTIONS, UNDO_NOT_ALLOWED } from "./undo-action";
 
 /*
  * Booking requests (DEC-307): a service set to "I approve each booking"
@@ -129,13 +132,6 @@ export async function confirmRequest(
 
 // ── Undo until midnight ─────────────────────────────────────────────────────
 
-/** What Undo reverses: Came / No-show, Move. Never a written Confirm. */
-export const UNDO_ACTIONS = ["OUTCOME", "MOVE"] as const;
-export type UndoAction = (typeof UNDO_ACTIONS)[number];
-
-export const UNDO_NOT_ALLOWED =
-    "Only Came / No-show and Move can be undone. A confirm can't be undone once it's done: cancel the booking instead.";
-
 /** Refuse anything else, a confirm included, as a plain 400. */
 export function assertUndoAction(action: string): asserts action is UndoAction {
     if (!(UNDO_ACTIONS as readonly string[]).includes(action)) {
@@ -243,6 +239,8 @@ export async function undoOutcome(
             where: { id: booking.id },
             data: { outcome: null },
         });
+        // The visit Came made goes with it.
+        await syncVisitInTx(tx, actor, booking, null, { how: "STAFF" });
         await tx.bookingEvent.create({
             data: {
                 bookingId: booking.id,

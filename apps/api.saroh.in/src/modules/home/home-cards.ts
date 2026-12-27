@@ -1,5 +1,6 @@
 import type { prisma } from "@saroh/database";
 
+import { businessCurrency } from "../stores/currency";
 import type {
     HomeGoingBookingsWeek,
     HomeGoingCameBack,
@@ -32,6 +33,25 @@ export const CARD_SOURCES = {
     CAME_BACK: { moduleKey: "INSIGHTS", label: "Customers who came back" },
     PHONES: { moduleKey: "CRM", label: "Phone numbers" },
 } as const satisfies Record<string, HomeUnavailable>;
+
+/**
+ * The money cards open on the first currency: the business's own, where it
+ * took more than one. Asked only then; the rest keep their order.
+ */
+export async function leadWithOwnCurrency(
+    db: typeof prisma,
+    organizationId: string,
+    lists: readonly ({ currency: string }[] | null | undefined)[],
+): Promise<void> {
+    const mixed = lists.filter((l) => !!l && l.length > 1);
+    if (mixed.length === 0) return;
+    const own = await businessCurrency(db, organizationId).catch(() => null);
+    for (const list of mixed) {
+        list?.sort(
+            (a, b) => Number(b.currency === own) - Number(a.currency === own),
+        );
+    }
+}
 
 export type CardReads = [
     HomeMoneyWeek | null,

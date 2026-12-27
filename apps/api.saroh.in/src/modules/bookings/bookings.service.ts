@@ -77,7 +77,6 @@ import {
     reassignCandidates as reassignCandidatesFor,
     requireTeamPerson,
 } from "./booking-reassign";
-import type { UndoAction } from "./booking-request";
 import {
     assertApprovalWithoutDeposit,
     assertUndoAction,
@@ -141,6 +140,7 @@ import {
 import { businessTimezone, businessZone } from "./staff-availability";
 import type { TreatmentView } from "./treatment-view";
 import { treatmentOf, treatmentOrderSelect } from "./treatment-view";
+import type { UndoAction } from "./undo-action";
 import { useMembershipInTx } from "./use-membership";
 import type { BookVisitInput } from "./visits";
 import {
@@ -854,6 +854,27 @@ export class BookingsService {
         rules.forEach((rule) => this.assertRuleWellFormed(rule));
 
         return prisma.$transaction(async (tx) => {
+            // A batch's times are kept as its own (DEC-315), or saving the
+            // class's hours would empty the batch.
+            const linked = await tx.availabilityRule.findMany({
+                where: { serviceId, batchId: { not: null } },
+                select: {
+                    dayOfWeek: true,
+                    startMinute: true,
+                    batchId: true,
+                    madeByBatch: true,
+                },
+            });
+            const batchOf = (rule: AvailabilityRuleDto) => {
+                const at = linked.findIndex(
+                    (l) =>
+                        l.dayOfWeek === rule.dayOfWeek &&
+                        l.startMinute === rule.startMinute,
+                );
+                if (at < 0) return {};
+                const [{ batchId, madeByBatch }] = linked.splice(at, 1);
+                return { batchId, madeByBatch };
+            };
             await tx.availabilityRule.deleteMany({ where: { serviceId } });
             if (rules.length > 0) {
                 await tx.availabilityRule.createMany({
@@ -863,6 +884,7 @@ export class BookingsService {
                         dayOfWeek: rule.dayOfWeek,
                         startMinute: rule.startMinute,
                         endMinute: rule.endMinute,
+                        ...batchOf(rule),
                     })),
                 });
             }
@@ -1673,6 +1695,11 @@ export class BookingsService {
             subscriptionId?: string;
             meetingLink?: "GOOGLE_MEET";
         },
+        /**
+         * Joined at the desk (DEC-313): whoever may check someone in books
+         * them on their own membership. A pack still asks `pack:sell`.
+         */
+        options: { atCheckIn?: boolean } = {},
     ): Promise<Booking> {
         requireBookingPower(ctx, "booking:write");
         // Money stays with payment permission (DEC-098).
@@ -1705,7 +1732,9 @@ export class BookingsService {
         // Spending someone's prepaid classes is its own power (ADR-007) —
         // a pack's, or a membership's month (U3).
         if (withPack) requireBookingPower(ctx, "pack:sell", CANT_USE_PACKS);
-        if (withMembership) requireBookingPower(ctx, "subscription:write");
+        if (withMembership && !options.atCheckIn) {
+            requireBookingPower(ctx, "subscription:write");
+        }
 
         const { service, rules } = await loadBookableService(serviceId);
         if (service.organizationId !== ctx.organizationId) {

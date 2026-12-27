@@ -1602,6 +1602,30 @@ describe("draft states (waiting → saving → done | failed; expired, refused)"
         expect(shown.get(id)).toMatchObject({
             status: "confirmed",
             targetName: "Seeded loaf",
+            // An add has no Undo; an edit has, and a reload still offers it.
+            canUndo: false,
+        });
+        const { card: edit } = await draft(owner, "update_product", {
+            product_id: first.open?.id,
+            price: 80,
+        });
+        const editId = edit?.draftId ?? "";
+        await drafts.confirm(owner, editId, {});
+        const stored = async () =>
+            (
+                await storedDraftCards(
+                    owner,
+                    (await rowOf(editId)).conversationId ?? "",
+                )
+            ).get(editId);
+        expect(await stored()).toMatchObject({
+            status: "confirmed",
+            canUndo: true,
+        });
+        await drafts.undo(owner, editId);
+        expect(await stored()).toMatchObject({
+            status: "undone",
+            canUndo: false,
         });
     });
 

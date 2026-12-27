@@ -103,13 +103,22 @@ export interface McpTool<I extends Shape = Shape, O extends Shape = Shape> {
 
 /** What a write's confirm card shows, read without writing. */
 export interface DraftPreview {
-    /** Who or what it is about: "Asha Rao", "4 people who owe". */
+    /** Who or what it is about: "Asha Rao", "4 people". */
     name: string;
     /** The record it changes, when it has one (its card's link). */
     targetId?: string | null;
     action: "create" | "edit";
     /** Every row the card shows; Confirm saves only if these still hold. */
-    fields: { field: string; label: string; old: unknown; new: unknown }[];
+    fields: {
+        field: string;
+        label: string;
+        old: unknown;
+        new: unknown;
+        /** Said, but not done by Confirm: never counted. */
+        skipped?: boolean;
+    }[];
+    /** In place of the tool's own `note`, when what happens depends. */
+    note?: string;
 }
 
 export interface ToolDraft<I> {
@@ -133,6 +142,8 @@ export interface ToolDraft<I> {
      * something that may not have happened (DEV_LEARNINGS, 21 Dec).
      */
     outcome?(data: Record<string, unknown>, call: McpCall): DraftOutcomeParts;
+    /** The record the write made, which its card then opens. */
+    madeOf?(data: Record<string, unknown>): string | undefined;
     /** Said to someone whose role can't do it, in place of a card. */
     notYoursWords?: string;
 }

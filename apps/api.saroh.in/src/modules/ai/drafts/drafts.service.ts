@@ -1086,7 +1086,7 @@ export class DraftsService {
                 label: labelOf(field),
             })),
             refusal: d.refusal ?? null,
-            note: d.spec.note ?? null,
+            note: d.note ?? d.spec.note ?? null,
             expiresAt: expiresAt.toISOString(),
             ...(d.spec.pageText
                 ? {
@@ -1197,13 +1197,14 @@ export class DraftsService {
             if (!refusal) return textOf(toolError(seen.error, tool.name));
             return this.keep({ ...draft, refusal });
         }
-        const { name, targetId, action, fields } = seen.value;
+        const { name, targetId, action, fields, note } = seen.value;
         return this.keep({
             ...draft,
             after: { name, updatedAt: null, fields: {} },
             targetId: targetId ?? null,
             action,
             fields,
+            note,
         });
     }
 
@@ -1246,23 +1247,29 @@ export class DraftsService {
                 words: tool.draft?.doneWords ?? "Done.",
             },
         );
+        const targetId = tool.draft?.madeOf?.(data) ?? kept.card.targetId;
         const card: AskAiDraftCard = {
             ...kept.card,
             status: "confirmed",
+            targetId,
             outcome,
         };
-        return this.finish(row, {
-            ...kept,
-            input,
-            card,
-            result: {
-                outcome: "done",
+        return this.finish(
+            row,
+            {
+                ...kept,
+                input,
                 card,
-                words: outcome.words,
-                canUndo: false,
-                open: null,
+                result: {
+                    outcome: "done",
+                    card,
+                    words: outcome.words,
+                    canUndo: false,
+                    open: null,
+                },
             },
-        });
+            { targetId },
+        );
     }
 
     /** Takes a waiting (or failed, nothing written) draft for one Confirm. */
@@ -1540,6 +1547,7 @@ interface NewDraft {
     /** A previewed write's record and action (`McpTool.draft`). */
     targetId?: string | null;
     action?: "create" | "edit";
+    note?: string;
     redraftOfId?: string;
     input: Record<string, unknown>;
     previous: TargetState | null;

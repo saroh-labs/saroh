@@ -578,6 +578,60 @@ describe("TurnRunner", () => {
         });
     });
 
+    it("says how many changes weren't drafted, before or after a card", async () => {
+        let n = 0;
+        const t = setup({
+            rounds: [
+                [
+                    text("Here they are."),
+                    call("draft_booking", "c1"),
+                    call("draft_booking", "c2"),
+                    call("draft_booking", "c3"),
+                    done(),
+                ],
+            ],
+            // The first and the last are refused; only the second has a card.
+            toolRun: () =>
+                ++n === 2
+                    ? {
+                          output: "Drafted.",
+                          card: { kind: "draft", data: { draftId: "d2" } },
+                      }
+                    : { output: "That time is taken.", isError: true },
+        });
+        const events = await collect(t.turn());
+        const saved = t.store.finished[0];
+        expect(saved.text).toBe(
+            "Here they are.\n\nAapke kahe 2 badlaav draft nahi ho paaye, isliye yahan nahi hain. Unhe alag se dobara kahiye.",
+        );
+        expect(
+            events
+                .flatMap((e) => (e.type === "text-delta" ? [e.text] : []))
+                .join(""),
+        ).toBe(saved.text);
+        expect(saved).toMatchObject({ outcome: "DRAFT" });
+    });
+
+    it("counts the changes past the most one message may draft", async () => {
+        const t = setup({
+            rounds: [
+                [
+                    ...Array.from({ length: 10 }, (_, i) =>
+                        call("draft_booking", `c${i}`),
+                    ),
+                    done(),
+                ],
+            ],
+            toolRun: () => ({
+                output: "Drafted.",
+                card: { kind: "draft", data: { draftId: "d" } },
+            }),
+        });
+        await collect(t.turn());
+        expect(t.toolbox.run).toHaveBeenCalledTimes(8);
+        expect(t.store.finished[0].text).toMatch(/2 badlaav draft nahi/);
+    });
+
     it("keeps the model's own words before a draft, with no fixed line", async () => {
         const t = setup({
             rounds: [[text("Drafting it now."), call("draft_booking"), done()]],

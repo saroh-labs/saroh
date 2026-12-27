@@ -27,6 +27,7 @@ import {
     takesPaymentOnline,
 } from "../subscriptions/member-invoices";
 import { nextAutopayCharge } from "../subscriptions/next-autopay-charge";
+import { paidUpTo } from "../subscriptions/paid-up-to";
 import { paymentsOffered } from "../subscriptions/public-plans.service";
 import { membersCanPause } from "../subscriptions/subscription-settings";
 import type {
@@ -209,6 +210,7 @@ export class AccountPlanService {
                     timezone: true,
                     currentPeriodEnd: true,
                     cancelAtPeriodEnd: true,
+                    pausedAt: true,
                     pausedUntil: true,
                     ...ALLOWANCE_SELECT,
                     plan: {
@@ -224,11 +226,15 @@ export class AccountPlanService {
                 ? takesPaymentOnline(prisma, organizationId)
                 : Promise.resolve(false),
         ]);
-        const charging = await subscriptionChargesUnderWay(
-            prisma,
-            organizationId,
-            rows.map((r) => r.id),
-        );
+        const [charging, ends] = await Promise.all([
+            subscriptionChargesUnderWay(
+                prisma,
+                organizationId,
+                rows.map((r) => r.id),
+                now,
+            ),
+            paidUpTo(prisma, organizationId, rows),
+        ]);
         return Promise.all(
             rows.map(async (row) => {
                 const [month, overdue] = await Promise.all([
@@ -238,6 +244,7 @@ export class AccountPlanService {
                         : Promise.resolve(null),
                 ]);
                 const underWay = charging.get(row.id) ?? null;
+                const paidTo = ends.get(row.id) ?? row.currentPeriodEnd;
                 // What the next renewal comes to, GST and all.
                 const renewal = await saleChargeInTx(
                     prisma,
@@ -276,16 +283,18 @@ export class AccountPlanService {
                         : null;
                 return {
                     ...subscriptionView({
-                        row: { ...row, gst: renewal.gst },
+                        row: { ...row, gst: renewal.gst, paidUpTo: paidTo },
                         classes: month,
                         payNow,
                         membersCanPause: pausing,
                     }),
-                    // Ending: Renew now pays the next period by its link.
+                    // Ending: Renew now pays the next period by its link,
+                    // unless that period is paid already.
                     canRenew:
                         online &&
                         row.status === "ACTIVE" &&
-                        row.cancelAtPeriodEnd,
+                        row.cancelAtPeriodEnd &&
+                        paidTo.getTime() === row.currentPeriodEnd.getTime(),
                     autopay: line
                         ? {
                               state: line.state,
@@ -295,7 +304,10 @@ export class AccountPlanService {
                           }
                         : null,
                     autopayCharging: underWay
-                        ? { at: underWay.at.toISOString() }
+                        ? {
+                              at: underWay.at.toISOString(),
+                              stays: underWay.stays,
+                          }
                         : null,
                     autopayNextCharge: nextCharge
                         ? { at: nextCharge.toISOString() }
@@ -478,7 +490,11 @@ export class AccountPlanService {
         );
         return this.changed(
             member,
-            planMessages.paused(done.pausedUntil, done.timezone),
+            planMessages.paused(
+                done.pausedUntil,
+                done.timezone,
+                await this.paymentComing(member, id),
+            ),
         );
     }
 
@@ -490,7 +506,12 @@ export class AccountPlanService {
         const done = await this.subscriptions.resumeForCustomer(member, id);
         return this.changed(
             member,
-            planMessages.resumed(done.restarted, done.renewsAt, done.timezone),
+            planMessages.resumed(
+                done.restarted,
+                done.renewsAt,
+                done.timezone,
+                done.ends,
+            ),
         );
     }
 
@@ -503,7 +524,12 @@ export class AccountPlanService {
         const done = await this.subscriptions.cancelForCustomer(member, id);
         return this.changed(
             member,
-            planMessages.cancelled(done.outcome, done.endsAt, done.timezone),
+            planMessages.cancelled(
+                done.outcome,
+                done.endsAt,
+                done.timezone,
+                await this.paymentComing(member, id),
+            ),
         );
     }
 
@@ -551,6 +577,19 @@ export class AccountPlanService {
                 ? await payLinkUrlFor(member.organizationId, done.token)
                 : null,
         };
+    }
+
+    /** An autopay debit already on its way: still taken after a change. */
+    private async paymentComing(
+        member: CustomerScope,
+        id: string,
+    ): Promise<boolean> {
+        const charging = await subscriptionChargesUnderWay(
+            prisma,
+            member.organizationId,
+            [id],
+        );
+        return charging.has(id);
     }
 
     private async changed(

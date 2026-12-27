@@ -67,7 +67,7 @@ export interface AccountPackCheckout {
  * (never paid, and discarded or replaced).
  */
 export interface AccountPackAttempt {
-    state: "paying" | "bought" | "closed";
+    state: "paying" | "bought" | "closed" | "owed-back";
     pack: { name: string; credits: number };
     /** Once bought: when its credits run out. */
     expiresAt: string | null;
@@ -126,13 +126,17 @@ export function packAttemptView(input: {
     status: string;
     terms: PackTerms;
     expiresAt: Date | null;
+    /** Paid, but it couldn't be added, and not refunded yet. */
+    owedBack?: boolean;
 }): AccountPackAttempt {
     const state =
-        input.status === "DRAFT"
-            ? "paying"
-            : input.status === "PAID"
-              ? "bought"
-              : "closed";
+        input.status === "PAID"
+            ? "bought"
+            : input.owedBack
+              ? "owed-back"
+              : input.status === "DRAFT"
+                ? "paying"
+                : "closed";
     return {
         state,
         pack: { name: input.terms.name, credits: input.terms.credits },

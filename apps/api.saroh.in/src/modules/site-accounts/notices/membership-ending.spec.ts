@@ -36,6 +36,20 @@ describe("the words", () => {
         );
     });
 
+    it("never says nothing more is charged when something is", () => {
+        const { ending } = notice();
+        expect(
+            membershipEndingSentence({ ...ending, renewalWaiting: true }),
+        ).toBe(
+            "Your membership ends on Thu 29 Oct 2026. Your renewal bill is waiting to be paid. Pay it before then and your membership carries on.",
+        );
+        expect(
+            membershipEndingSentence({ ...ending, paymentComing: true }),
+        ).toBe(
+            "Your membership ends on Thu 29 Oct 2026. The autopay payment already on its way will still be taken, and nothing after it. To keep it, let us know before then.",
+        );
+    });
+
     it("links to their Messages on the site, only a web address", () => {
         const linked = withLink(
             notice(),

@@ -65,6 +65,37 @@ describe("membership notice words", () => {
         );
     });
 
+    it("never promises no charge while an autopay payment is on its way", () => {
+        const coming = { paymentComing: true };
+        for (const variant of ["PAUSED", "PAUSED_OPEN"] as const) {
+            const said = membershipSentence(vars(variant, coming));
+            expect(said).toContain(
+                "The autopay payment already on its way will still be taken. After that you won't be charged",
+            );
+        }
+        for (const variant of ["CANCELLED_NOW", "CANCELS_AT_END"] as const) {
+            const said = membershipSentence(vars(variant, coming));
+            expect(said).toContain(
+                "The autopay payment already on its way will still be taken, and nothing after it.",
+            );
+            expect(said).not.toContain("nothing more will be charged");
+        }
+    });
+
+    it("one set to end says the day it ends, never a renewal", () => {
+        const ending = { endsAt: LATE };
+        for (const variant of [
+            "PAUSED",
+            "PAUSED_OPEN",
+            "RESUMED",
+            "PLAN_CHANGED",
+        ] as const) {
+            const said = membershipSentence(vars(variant, ending));
+            expect(said).toContain("It ends on 1 Nov 2026.");
+            expect(said).not.toContain("renews");
+        }
+    });
+
     it("a resume and a cancel taken back give the next renewal", () => {
         expect(membershipSentence(vars("RESUMED"))).toBe(
             "Your membership has started again, and your classes are back. It renews next on 1 Nov 2026.",

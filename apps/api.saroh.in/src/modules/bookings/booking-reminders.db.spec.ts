@@ -309,9 +309,44 @@ describe("the reminder's signed link", () => {
             select: { status: true },
         });
         expect(after.status).toBe("CANCELLED");
-        expect((await links.read(mine, token, "visitor-2")).state).toBe(
-            "cancelled",
-        );
+        expect(await links.read(mine, token, "visitor-2")).toMatchObject({
+            state: "cancelled",
+            cancelledBy: "CUSTOMER",
+        });
+    });
+
+    it("says the business cancelled it when it did", async () => {
+        const b = await business();
+        const mine = await site(b.owner.organizationId);
+        const user = await prisma.user.create({
+            data: { email: `remind-${process.pid}-${Date.now()}@example.com` },
+        });
+        const read = async (line: object) => {
+            const row = await booking(b, 23.5 * HOUR);
+            await prisma.booking.update({
+                where: { id: row.id },
+                data: { status: "CANCELLED" },
+            });
+            await prisma.bookingEvent.create({
+                data: {
+                    organizationId: b.owner.organizationId,
+                    bookingId: row.id,
+                    type: "CANCELLED",
+                    ...line,
+                },
+            });
+            const token = signBookingLink(siteCodeSecret(), row.id);
+            return links.read(mine, token, "visitor-4");
+        };
+        expect(await read({ actorUserId: user.id })).toMatchObject({
+            state: "cancelled",
+            cancelledBy: "BUSINESS",
+        });
+        // A request nobody confirmed in time: neither of them cancelled it.
+        expect(await read({ data: { request: "expired" } })).toMatchObject({
+            state: "cancelled",
+            cancelledBy: null,
+        });
     });
 
     it("is not found while the business asks for a sign-in code", async () => {

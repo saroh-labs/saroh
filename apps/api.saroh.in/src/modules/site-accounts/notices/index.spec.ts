@@ -287,6 +287,39 @@ const SAMPLES: Record<(typeof NOTICE_TEMPLATES)[number], NoticeVars> = {
             link: "https://rye.saroh.app/account/bookings",
         },
     },
+    BATCH_JOIN_APPROVED: {
+        kind: "BATCH_JOIN_APPROVED",
+        batchJoin: {
+            business: "Rye <&> Co.",
+            firstName: "Asha",
+            batch: "Morning <strength>",
+            keptUntil: null,
+            timeZone: "Asia/Kolkata",
+            link: "https://rye.saroh.app/account/bookings",
+        },
+    },
+    BATCH_JOIN_DECLINED: {
+        kind: "BATCH_JOIN_DECLINED",
+        batchJoin: {
+            business: "Rye <&> Co.",
+            firstName: "Asha",
+            batch: "Morning <strength>",
+            keptUntil: null,
+            timeZone: "Asia/Kolkata",
+            link: "https://rye.saroh.app/account/bookings",
+        },
+    },
+    BATCH_LEFT: {
+        kind: "BATCH_LEFT",
+        batchJoin: {
+            business: "Rye <&> Co.",
+            firstName: "Asha",
+            batch: "Morning <strength>",
+            keptUntil: AT,
+            timeZone: "Asia/Kolkata",
+            link: "https://rye.saroh.app/account/bookings",
+        },
+    },
     // After a check-in (DEC-313), with an ended membership.
     CHECK_IN: {
         kind: "CHECK_IN",

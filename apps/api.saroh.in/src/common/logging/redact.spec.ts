@@ -146,6 +146,12 @@ describe("redactUrl", () => {
         );
     });
 
+    it("hides an email stop link's token", () => {
+        expect(redactUrl("/public/email-stops/t.o.k.en")).toBe(
+            "/public/email-stops/[token]",
+        );
+    });
+
     it("hides an order pay link's token (B11)", () => {
         expect(redactUrl("/public/order-pay/tok_ABC-123/payment-intent")).toBe(
             "/public/order-pay/[token]/payment-intent",
