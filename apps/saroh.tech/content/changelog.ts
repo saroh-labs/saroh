@@ -30,6 +30,72 @@ export interface ChangelogEntry {
 /** Every entry, shown or not: content checks only. */
 export const ALL_CHANGELOG: ChangelogEntry[] = [
     {
+        // Production, 27 Dec 2026 (#1630). Memberships, Renew now and plans
+        // stay out: not on Global yet (NOT_ON_GLOBAL_YET). So do Emails,
+        // Messages and class packs: switched off.
+        slug: "check-in-reminders-and-batches",
+        date: "2026-12-27",
+        title: "QR check-in and reminders",
+        summary:
+            "Members check in by scanning one QR at your desk, customers get a reminder before their booking, and a weekly batch is joined in one go.",
+        tag: "Both",
+        sections: [
+            {
+                name: "Check-in with one QR",
+                body: "Print the poster and put it at the desk. A member scans it on their own phone and the visit is saved. You can also check people in by hand.",
+            },
+            {
+                name: "Reminders before a booking",
+                body: "Turn on an email the day before, two hours before, or both, sent through your own email account. Customers can move or cancel straight from it.",
+            },
+            {
+                name: "Batches",
+                body: "Set up a weekly batch once. Your site shows its days, time and places left, and members join it in one go. When a place frees up, the next person in line is emailed.",
+            },
+        ],
+        try: { label: "See Saroh for gyms", href: "/solutions/gyms" },
+    },
+    {
+        slug: "home-shows-your-money",
+        date: "2026-12-27",
+        title: "Your week's money on Home",
+        summary:
+            "Home now shows the money in this week, how you were paid and what you're owed, and puts what needs you in order.",
+        tag: "Both",
+        sections: [
+            {
+                name: "Needs you, in order",
+                body: "Late money comes first, then people waiting for you. Snooze a row till tomorrow, and see what you've finished today.",
+            },
+            {
+                name: "Approve a booking first",
+                body: "Turn on I approve each booking for a service, and its bookings wait for you as requests. Confirm or turn down, and the customer is told either way.",
+            },
+        ],
+        try: { label: "See the dashboard", href: "/features/dashboard" },
+    },
+    {
+        slug: "ask-ai-checks-with-you",
+        date: "2026-12-27",
+        title: "Ask AI checks with you",
+        summary:
+            "Every change Ask AI or your AI app wants to make comes as a card you confirm. They can also read a blog post and reword it, a part at a time, in its draft.",
+        tag: "Both",
+        try: { label: "See Ask AI", href: "/features/ask-ai" },
+        feature: "ask-ai",
+    },
+    {
+        // Production, 18 Dec 2026 (#1608).
+        slug: "use-your-own-website",
+        date: "2026-12-18",
+        title: "Keep your own website",
+        summary:
+            "Already have a website? Turn on Use my own website, and it reads your services, free times, products and posts from Saroh with an API key. On a Saroh site, you can now use any free Google font.",
+        tag: "Both",
+        try: { label: "See the API", href: "/developers" },
+        feature: "developers",
+    },
+    {
         // GOOGLE_CALENDAR and GOOGLE_CALENDAR_PUSH on for everyone, 8 Dec
         // 2026. Free is locked (calendar-allowed.ts), so the entry says so.
         slug: "google-calendar",

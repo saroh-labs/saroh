@@ -174,8 +174,9 @@
                 // the 18 Dec production release):
                 "NEXT_PUBLIC_CLAIM_SITE_SHOP": "on",
                 // "NEXT_PUBLIC_WEBSITE_LIBRARY": "on" (/website-library).
-                // "NEXT_PUBLIC_GYMS_PAGE": "on" (the redrawn /for/gyms, once check-in,
-                // class reminders and batches are released).
+                // The redrawn /for/gyms (owner, 27 Dec 2026), released after
+                // check-in, class reminders and batches:
+                "NEXT_PUBLIC_GYMS_PAGE": "on",
                 // The WhatsApp button (#1188) is off while these are left
                 // out. Once Saroh's real number is connected, turn it on with
                 // "NEXT_PUBLIC_WHATSAPP_CHAT": "on" and

@@ -159,12 +159,14 @@ test("the scheduled run deploys nothing when this isn't the launch", () => {
 });
 
 test("saroh.in's release switches: on in dev; in production only the released ones", () => {
-    // Released 6 Dec 2026 (AI apps, the API and Ask AI, FEATURE_RELEASE.md).
+    // Released 6 Dec 2026 (AI apps, the API and Ask AI, FEATURE_RELEASE.md);
+    // the gyms page on both sites (owner, 27 Dec 2026).
     const RELEASED = new Set([
         "NEXT_PUBLIC_AI_APPS",
         "NEXT_PUBLIC_ASK_AI",
         "NEXT_PUBLIC_DEVELOPERS",
         "NEXT_PUBLIC_DOCS",
+        "NEXT_PUBLIC_GYMS_PAGE",
     ]);
     // saroh.tech: Ask AI, AI apps and the API (owner, 7 Dec 2026).
     const TECH_RELEASED = new Set([
@@ -172,6 +174,7 @@ test("saroh.in's release switches: on in dev; in production only the released on
         "NEXT_PUBLIC_ASK_AI",
         "NEXT_PUBLIC_DEVELOPERS",
         "NEXT_PUBLIC_DOCS",
+        "NEXT_PUBLIC_GYMS_PAGE",
     ]);
     const SWITCHES = [
         "NEXT_PUBLIC_TEMPLATES",
