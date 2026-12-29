@@ -91,11 +91,10 @@ export const COMING_ITEMS: readonly ComingItem[] = [
     },
     {
         group: "next",
-        // Invoices already carry the business's logo and GSTIN (ledger
-        // BI7), so the design's "add your logo, colours, GSTIN…" names only
-        // what is new (ledger CN11).
-        name: "Invoice layouts",
-        line: "Pick an invoice layout, set its colours, terms and a signature, and see it before it goes out.",
+        // Layouts, colour and logo are live (DEC-173, the 23 Oct 2026 entry);
+        // terms and a signature are what is left (#1060, ledger CN11).
+        name: "Invoice terms and signature",
+        line: "Add your own terms and a signature to every invoice.",
     },
     {
         group: "next",

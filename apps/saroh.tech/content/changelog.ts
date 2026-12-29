@@ -174,6 +174,39 @@ export const ALL_CHANGELOG: ChangelogEntry[] = [
         feature: "ask-ai",
     },
     {
+        // WEBSITE_AREA on in production, 6 Dec 2026 (DEC-240).
+        slug: "a-new-website-editor",
+        date: "2026-12-06",
+        title: "A new website editor",
+        summary:
+            "Get your site's colours from your logo, style a single button or photo, and pick the day a post goes live. Your site stays as it is until you change something and publish.",
+        tag: "Both",
+        sections: [
+            {
+                name: "Colours from your brand",
+                body: "Type your brand colour, or take it from your logo, and the whole site gets colours to match, with words that stay easy to read.",
+            },
+            {
+                name: "Bring back an earlier version",
+                body: "An earlier version comes back as your draft. Your live site doesn't change until you publish.",
+            },
+            {
+                name: "Old links keep working",
+                body: "Printed or shared a link to a page that has moved? Add the old link and choose the page it should open.",
+            },
+        ],
+    },
+    {
+        // STRIPE_PAYMENTS on in production, 5 Dec 2026 (DEC-208).
+        slug: "card-payments-with-stripe",
+        date: "2026-12-05",
+        title: "Card payments with Stripe",
+        summary:
+            "On a paid plan, connect your own Stripe account and customers can pay you by card online. The money goes straight to your Stripe account, and Saroh never holds it.",
+        tag: "Global",
+        try: { label: "See Billing", href: "/features/billing" },
+    },
+    {
         // The business's own sign-in, back on Global 4 Dec 2026 (DEC-286).
         slug: "sign-in-with-google",
         date: "2026-12-04",
@@ -187,6 +220,26 @@ export const ALL_CHANGELOG: ChangelogEntry[] = [
                 body: "Signing in asks Google for your name, email address and basic profile. It doesn't open your calendar: connecting Google Calendar is a separate step you choose.",
             },
         ],
+    },
+    {
+        // Release #1530, 29 Nov 2026 (DEC-257, DEC-261, DEC-262).
+        slug: "bookings-on-a-calendar",
+        date: "2026-11-30",
+        title: "Bookings on a calendar",
+        summary:
+            "See your bookings on a calendar by day or week, or as a list. The menu is grouped by what you're asking, and Orders, Invoices and Stock open on what needs you first.",
+        tag: "Both",
+        sections: [
+            {
+                name: "Free sessions",
+                body: "Mark a service as Free, and it books straight away with no pay step. The customer is told there's nothing to pay.",
+            },
+            {
+                name: "Faster photos",
+                body: "A photo you add is made smaller in your browser before it uploads. The location and camera details your phone saved in it are left behind.",
+            },
+        ],
+        try: { label: "See Bookings", href: "/features/bookings" },
     },
     {
         slug: "fewer-false-alarms",

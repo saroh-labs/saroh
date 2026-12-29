@@ -158,7 +158,7 @@ describe("the two lists together", () => {
         ).map((item) => item.name);
         expect(ownWork).toEqual([
             "Saroh for Android",
-            "Invoice layouts",
+            "Invoice terms and signature",
             "Google sign-in for customers",
             "Bring your own login",
             "API keys and webhooks",

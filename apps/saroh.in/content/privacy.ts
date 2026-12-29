@@ -37,7 +37,9 @@
  * owner 6 Dec; Ask AI conversations kept 90 days, 6 Dec, the owner said
  * yes, as the code deletes them; Google Fonts on businesses' websites
  * served from the website itself, never from Google, 10 Dec, DEC-295, the
- * owner said yes, NOT YET in the owner's doc).
+ * owner said yes, NOT YET in the owner's doc; GitHub sign-in taken out, it
+ * isn't offered and no account uses it, 29 Dec, the owner asked for it, NOT
+ * YET in the owner's doc).
  * Published VERBATIM at
  * /privacy: do not reword it here. A change comes from the owner's text,
  * and moves `publishOn`, which is the "Last updated" date the page shows.
@@ -111,7 +113,6 @@ Every company that receives personal data from Saroh, what it gets and why. A ro
 | Anthropic | The question you type in Ask AI and the business records needed to answer it. Processed outside India. Anthropic keeps it under its own data retention policy and does not use it to train its models (privacy.anthropic.com) | Answering Ask AI questions, when your business turns it on |
 | Google (sign-in) | Your name, email and Google account ID | Signing you in with Google, when you choose it |
 | Google (Calendar and Meet) | The bookings Saroh adds to your calendar, your calendars' busy times and Meet link settings | Putting bookings on your calendar, keeping busy times free and adding Meet links, when you connect Google Calendar |
-| GitHub | Your name, email and GitHub account ID | Signing you in with GitHub, when you choose it |
 | Google (Workspace) | What you write to us | Our mailboxes, when you write to us |
 | Hostinger | Everything stored in Saroh | Running our servers and database, in India |
 | Cloudflare | Photos and files you upload; visitors' IP addresses and browser details | Serving our websites and apps, storing uploaded files, network security and speed, and Turnstile, which checks a form is filled in by a person and not a bot |
