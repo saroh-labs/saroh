@@ -36,6 +36,7 @@ import { AutopayService } from "../payments/autopay.service";
 import { MandateSetupService } from "../payments/mandate-setup.service";
 import { FakeProviderFactory } from "../payments/providers/fake.provider";
 import { membershipEndingNotice } from "../site-accounts/notices/membership-ending";
+import { nextPeriod } from "./periods";
 import { SubscriptionRenewHandler } from "./subscription-renew.handler";
 
 const h = renewalHarness();
@@ -324,9 +325,10 @@ describe("Renew now from the member's account", () => {
     async function clearing(days: number) {
         const t = await pressed();
         const end = new Date(Date.now() - days * 24 * HOUR);
-        const { id: invoiceId, organizationId, periodEnd } = await t.invoice();
-        if (!periodEnd) throw new Error("no period");
-        const back = t.who.renewal.getTime() - end.getTime();
+        const { id: invoiceId, organizationId } = await t.invoice();
+        const { interval, timezone } = await t.sub();
+        // By the calendar: months differ in length, so a shift in days drifts.
+        const period = nextPeriod(end, interval, timezone, end);
         await prisma.customerSubscription.update({
             where: { id: t.who.subscriptionId },
             data: {
@@ -338,8 +340,8 @@ describe("Renew now from the member's account", () => {
         await prisma.invoice.update({
             where: { id: invoiceId },
             data: {
-                periodStart: end,
-                periodEnd: new Date(periodEnd.getTime() - back),
+                periodStart: period.start,
+                periodEnd: period.end,
             },
         });
         const intent = await prisma.paymentIntent.create({

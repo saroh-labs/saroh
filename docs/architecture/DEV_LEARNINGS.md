@@ -12,6 +12,18 @@ mistaken for bureaucracy and removed.
 
 ---
 
+## Tests — a membership test failed only on some days of the year
+
+**Symptom**: 29 Dec 2026, a PR that changed only words failed both API
+integration jobs: `subscriptions.renew-now.db.spec.ts` expected 25 Jan and got
+26 Jan. The same test had passed two days before.
+**Cause**: the fixture moved a whole period back by a number of days. 29 Jan
+to 28 Feb is 30 days and 26 Dec to 26 Jan is 31, so it held only when both
+months were the same length. The product, which counts by the calendar, was right.
+**Fix**: the fixture asks `nextPeriod` (`subscriptions/periods.ts`) for the dates.
+**Rule**: a test that needs a period gets it from `periods.ts`, never by adding
+or taking away days.
+
 ## Marketing shots — a help picture of Undo couldn't be taken after Undo got stricter
 
 **Symptom**: 27 Dec 2026, the release's Marketing shots run failed on one

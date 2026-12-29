@@ -62,8 +62,8 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     /**
      * Released to production on 27 Dec 2026 (release PR #1630), ledger
      * CL28-CL35. Left out because they are switched off there: the Emails
-     * and Messages modules, website chat, class packs, and choosing among
-     * the gym looks (a gym's new site starts on Ironworks, DEC-317).
+     * and Messages modules, website chat, class packs, and the template
+     * choice for a new site.
      */
     {
         slug: "check-in-reminders-and-batches",
@@ -99,9 +99,10 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
             },
             {
                 name: "A website made for gyms",
-                // DEC-311, DEC-317. Only Ironworks: the template choice is
-                // off in production (DEC-135). Ledger CL32.
-                body: "A new gym's website now starts on a bold design of its own, with its classes, timetable, coaches and plans in place.",
+                // DEC-311, DEC-317: it starts on Ironworks, and the editor's
+                // Look row offers all five (`SITE_LOOKS`, on in production).
+                // Ledger CL32.
+                body: "A new gym's website now starts on a bold design of its own, with its classes, timetable, coaches and plans in place. Pick from five gym looks in the editor: Ironworks, Ring, Flow, Pulse and Club.",
             },
         ],
         signoff: "Team Saroh",
@@ -334,6 +335,73 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
             "Ask AI in Saroh: ask about your bookings, orders and customers in English, Hinglish or Hindi, answered from your own records.",
     },
     /**
+     * The Website area (`WEBSITE_AREA`, one API-held switch, DEC-240): on in
+     * production from 6 Dec 2026. Ledger CL45.
+     */
+    {
+        slug: "a-new-website-editor",
+        publishOn: "2026-12-06",
+        kind: "Improvements",
+        title: "A new website editor",
+        summary:
+            "Get your site's colours from your logo, style a single button or photo, pick the day a post goes live, and bring back an earlier version without touching your live site.",
+        lead: "The website editor has been redrawn, on a computer and on a phone. Your site stays as it is until you change something and publish.",
+        sections: [
+            {
+                name: "Colours from your brand",
+                // DEC-241, DEC-249: brand-colour-sheet.tsx, brandPalette.
+                body: "Type your brand colour, or take it from your logo, and the whole site gets colours to match, with words that stay easy to read.",
+            },
+            {
+                name: "Style one thing",
+                // DEC-253: element-style-tab.tsx, "Apply to".
+                body: "Click a button or a photo and change how it looks: just that one, its section, or the whole site.",
+            },
+            {
+                name: "Posts on the day you pick",
+                // publish-post.tsx, schedulePost.
+                body: "Write a blog post now and choose the day and time it goes live.",
+            },
+            {
+                name: "Bring back an earlier version",
+                // DEC-232: restore-version.tsx.
+                body: "An earlier version comes back as your draft. Your live site doesn't change until you publish.",
+            },
+            {
+                name: "Old links keep working",
+                // add-old-link-sheet.tsx, site-redirects.controller.ts.
+                body: "Printed or shared a link to a page that has moved? Add the old link and choose the page it should open.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "Saroh's new website editor: colours from your logo, styles for one button or photo, blog posts on the day you pick, and earlier versions back as a draft.",
+    },
+    /**
+     * The business's own sign-in, on both editions from 4 Dec 2026 (#1569,
+     * DEC-286). Customers signing in on a business's site is still planned
+     * (`./coming`). Ledger CL44.
+     */
+    {
+        slug: "sign-in-with-google",
+        publishOn: "2026-12-04",
+        kind: "New",
+        title: "Sign in with Google",
+        summary:
+            "Sign up for Saroh or sign in with your Google account. Your email address still works too.",
+        lead: "The sign-up and sign-in pages now have Continue with Google. Press it, pick your account, and there's no Saroh password to remember.",
+        sections: [
+            {
+                name: "What Google shares",
+                // DEC-286: plain sign-in asks for name, email and profile.
+                body: "Signing in asks Google for your name, email address and basic profile. It doesn't open your calendar: connecting Google Calendar is a separate step you choose.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "Sign up for Saroh or sign in with your Google account. It asks for your name, email address and basic profile, and signing in by email still works.",
+    },
+    /**
      * The production release of late Nov 2026 (release PR #1530): only what
      * is on by default for every merchant (ledger CL18–CL27). Google busy
      * times, Social, the Website area and Ask AI stay behind their switches
@@ -434,6 +502,74 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
         signoff: "Team Saroh",
         description:
             "Saroh's menu is now grouped by what you're asking, Bookings open on a calendar, sessions can be free, and your lists open on what needs you.",
+    },
+    /**
+     * Release #1262, 30 Oct 2026 (DEC-196, DEC-198). By SMS only:
+     * `GET /account-phone/options` says WhatsApp is off in production.
+     * India only (`phoneSignIn`). Ledger CL46.
+     */
+    {
+        slug: "sign-in-with-your-phone",
+        publishOn: "2026-10-30",
+        kind: "New",
+        title: "Sign in with your phone",
+        summary:
+            "Add your mobile number to your Saroh account, then sign in with a code sent by SMS.",
+        lead: "You can now sign in to Saroh with your mobile number. Add it to your account once, and next time ask for a code instead of typing a password.",
+        sections: [
+            {
+                name: "Indian mobile numbers",
+                body: "Codes go to Indian mobile numbers. Signing in by email still works.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "Sign in to Saroh with your mobile number: add it to your account and get a code by SMS. For Indian mobile numbers, and email still works.",
+    },
+    /** Release #1176, 23 Oct 2026. Ledger CL47-CL51. */
+    {
+        slug: "invoices-emails-and-a-booking-page",
+        publishOn: "2026-10-23",
+        kind: "New",
+        title: "Invoices, emails, a booking page",
+        summary:
+            "Record part payments and cheques, remind several people at once, let Saroh email your customers for you, and take bookings without building a website.",
+        lead: "This round is about getting paid and keeping customers told, with less typing.",
+        sections: [
+            {
+                name: "Part payments and cheques",
+                // DEC-173: the invoice ledger, components/invoices/payments.
+                body: "Record part of a bill, and the invoice says what's paid and what's left. Record a cheque when you get it, then mark it as in the bank, or as bounced and it's owed again.",
+            },
+            {
+                name: "Share and remind",
+                // DEC-173: components/invoices/share, bulk-remind.
+                body: "Share an invoice on WhatsApp from your own phone with the message already written, copy its link, or print it. Tick several unpaid invoices and remind everyone in one go.",
+            },
+            {
+                name: "Invoices in your look",
+                // paper-styles.ts: Classic, Band, Compact.
+                body: "Choose from three invoice styles, Classic, Band and Compact, in your own colour and with your logo.",
+            },
+            {
+                name: "Emails sent for you",
+                // DEC-174: notice-settings.ts, on by default but overdue ones.
+                body: "With your own email account connected, customers are emailed when their order is on its way, a refund is sent online, a renewal's invoice is made, or their membership is about to end. Turn off any you don't want, and turn on reminders for late bills if you do.",
+            },
+            {
+                name: "A booking page without a website",
+                // DEC-175: Bookings › Services, "Your booking page".
+                body: "Take bookings without building a site. Publish your booking page from Services in Bookings, then share its link or QR code.",
+            },
+            {
+                name: "Insights that suggest",
+                // DEC-171: components/insights/{overview,money,sells}.
+                body: "Insights opens on an overview, with one suggestion at a time from your own numbers. Look closer at your money, what sells and who books.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "New in Saroh: part payments and cheques on invoices, reminders in one go, emails sent to customers for you, and a booking page without a website.",
     },
     /**
      * Released to production on 18 Oct 2026 (release PR #977): the products

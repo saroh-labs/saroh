@@ -152,7 +152,8 @@ export const LEGAL_PAGES: readonly ResourcePage[] = [
         // (AI apps release, plan 2026-11-13-002 U12). 10 Dec: Google Fonts
         // on businesses' websites, served from the website itself (DEC-295).
         // 27 Dec: an AI app's changes happen only once confirmed (DEC-308).
-        publishOn: "2026-12-27",
+        // 29 Dec: GitHub sign-in taken out; it isn't offered (owner).
+        publishOn: "2026-12-29",
     },
     {
         id: "terms",

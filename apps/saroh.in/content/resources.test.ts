@@ -116,8 +116,9 @@ describe("an unpublished page is in neither the nav nor the sitemap", () => {
         // to 6 Dec with the AI apps and API release (U12). Privacy's moved
         // to 10 Dec with Google Fonts served from the site itself (DEC-295),
         // and both to 27 Dec: an AI app changes things only once confirmed.
+        // Privacy's moved to 29 Dec, with GitHub sign-in taken out.
         const termsBefore = at("2026-10-08T18:31:00Z");
-        const privacyAfter = at("2026-12-26T18:31:00Z");
+        const privacyAfter = at("2026-12-28T18:31:00Z");
         expect(shownLegal(legalBefore).map((p) => p.href)).toEqual([]);
         for (const href of ["/privacy", "/terms", "/refunds"]) {
             expect(indexedPaths("waitlist", legalBefore)).not.toContain(href);
