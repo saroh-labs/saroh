@@ -30,6 +30,76 @@ export interface ChangelogEntry {
 /** Every entry, shown or not: content checks only. */
 export const ALL_CHANGELOG: ChangelogEntry[] = [
     {
+        // Production, 27 Dec 2026 (#1630). Memberships, Renew now and plans
+        // stay out: not on Global yet (NOT_ON_GLOBAL_YET). So do Emails,
+        // Messages and class packs: switched off.
+        slug: "check-in-reminders-and-batches",
+        date: "2026-12-27",
+        title: "QR check-in and reminders",
+        summary:
+            "Members check in by scanning one QR at your desk, customers get a reminder before their booking, and a weekly batch is joined in one go.",
+        tag: "Both",
+        sections: [
+            {
+                name: "Check-in with one QR",
+                body: "Print the poster and put it at the desk. A member scans it on their own phone and the visit is saved. You can also check people in by hand.",
+            },
+            {
+                name: "Reminders before a booking",
+                body: "Turn on an email the day before, two hours before, or both, sent through your own email account. Customers can move or cancel straight from it.",
+            },
+            {
+                name: "Batches",
+                body: "Set up a weekly batch once. Your site shows its days, time and places left, and members join it in one go. When a place frees up, the next person in line is emailed.",
+            },
+            {
+                name: "Five looks for a gym's website",
+                body: "A new gym's website starts on a bold design of its own. Pick from five looks in the editor: Ironworks, Ring, Flow, Pulse and Club.",
+            },
+        ],
+        try: { label: "See Saroh for gyms", href: "/solutions/gyms" },
+    },
+    {
+        slug: "home-shows-your-money",
+        date: "2026-12-27",
+        title: "Your week's money on Home",
+        summary:
+            "Home now shows the money in this week, how you were paid and what you're owed, and puts what needs you in order.",
+        tag: "Both",
+        sections: [
+            {
+                name: "Needs you, in order",
+                body: "Late money comes first, then people waiting for you. Snooze a row till tomorrow, and see what you've finished today.",
+            },
+            {
+                name: "Approve a booking first",
+                body: "Turn on I approve each booking for a service, and its bookings wait for you as requests. Confirm or turn down, and the customer is told either way.",
+            },
+        ],
+        try: { label: "See the dashboard", href: "/features/dashboard" },
+    },
+    {
+        slug: "ask-ai-checks-with-you",
+        date: "2026-12-27",
+        title: "Ask AI checks with you",
+        summary:
+            "Every change Ask AI or your AI app wants to make comes as a card you confirm. They can also read a blog post and reword it, a part at a time, in its draft.",
+        tag: "Both",
+        try: { label: "See Ask AI", href: "/features/ask-ai" },
+        feature: "ask-ai",
+    },
+    {
+        // Production, 18 Dec 2026 (#1608).
+        slug: "use-your-own-website",
+        date: "2026-12-18",
+        title: "Keep your own website",
+        summary:
+            "Already have a website? Turn on Use my own website, and it reads your services, free times, products and posts from Saroh with an API key. On a Saroh site, you can now use any free Google font.",
+        tag: "Both",
+        try: { label: "See the API", href: "/developers" },
+        feature: "developers",
+    },
+    {
         // GOOGLE_CALENDAR and GOOGLE_CALENDAR_PUSH on for everyone, 8 Dec
         // 2026. Free is locked (calendar-allowed.ts), so the entry says so.
         slug: "google-calendar",
@@ -102,6 +172,74 @@ export const ALL_CHANGELOG: ChangelogEntry[] = [
         ],
         try: { label: "See Ask AI", href: "/features/ask-ai" },
         feature: "ask-ai",
+    },
+    {
+        // WEBSITE_AREA on in production, 6 Dec 2026 (DEC-240).
+        slug: "a-new-website-editor",
+        date: "2026-12-06",
+        title: "A new website editor",
+        summary:
+            "Get your site's colours from your logo, style a single button or photo, and pick the day a post goes live. Your site stays as it is until you change something and publish.",
+        tag: "Both",
+        sections: [
+            {
+                name: "Colours from your brand",
+                body: "Type your brand colour, or take it from your logo, and the whole site gets colours to match, with words that stay easy to read.",
+            },
+            {
+                name: "Bring back an earlier version",
+                body: "An earlier version comes back as your draft. Your live site doesn't change until you publish.",
+            },
+            {
+                name: "Old links keep working",
+                body: "Printed or shared a link to a page that has moved? Add the old link and choose the page it should open.",
+            },
+        ],
+    },
+    {
+        // STRIPE_PAYMENTS on in production, 5 Dec 2026 (DEC-208).
+        slug: "card-payments-with-stripe",
+        date: "2026-12-05",
+        title: "Card payments with Stripe",
+        summary:
+            "On a paid plan, connect your own Stripe account and customers can pay you by card online. The money goes straight to your Stripe account, and Saroh never holds it.",
+        tag: "Global",
+        try: { label: "See Billing", href: "/features/billing" },
+    },
+    {
+        // The business's own sign-in, back on Global 4 Dec 2026 (DEC-286).
+        slug: "sign-in-with-google",
+        date: "2026-12-04",
+        title: "Sign in with Google",
+        summary:
+            "Sign up for Saroh or sign in with your Google account. Press Continue with Google and there's no Saroh password to remember. Your email address still works too.",
+        tag: "Both",
+        sections: [
+            {
+                name: "What Google shares",
+                body: "Signing in asks Google for your name, email address and basic profile. It doesn't open your calendar: connecting Google Calendar is a separate step you choose.",
+            },
+        ],
+    },
+    {
+        // Release #1530, 29 Nov 2026 (DEC-257, DEC-261, DEC-262).
+        slug: "bookings-on-a-calendar",
+        date: "2026-11-30",
+        title: "Bookings on a calendar",
+        summary:
+            "See your bookings on a calendar by day or week, or as a list. The menu is grouped by what you're asking, and Orders, Invoices and Stock open on what needs you first.",
+        tag: "Both",
+        sections: [
+            {
+                name: "Free sessions",
+                body: "Mark a service as Free, and it books straight away with no pay step. The customer is told there's nothing to pay.",
+            },
+            {
+                name: "Faster photos",
+                body: "A photo you add is made smaller in your browser before it uploads. The location and camera details your phone saved in it are left behind.",
+            },
+        ],
+        try: { label: "See Bookings", href: "/features/bookings" },
     },
     {
         slug: "fewer-false-alarms",

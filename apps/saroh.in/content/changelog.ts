@@ -11,7 +11,7 @@ import { formatDay } from "@/lib/format/day";
  * pages (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-12-26";
+export const UPDATED = "2026-12-29";
 
 /**
  * The changelog (plan U4, design "Saroh Resources - Changelog" 1a): its
@@ -59,6 +59,160 @@ export type WaitingEntry = Omit<ChangelogEntry, "publishOn"> & {
 export const changelogHref = (slug: string) => `/changelog/${slug}`;
 
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+    /**
+     * Released to production on 27 Dec 2026 (release PR #1630), ledger
+     * CL28-CL35. Left out because they are switched off there: the Emails
+     * and Messages modules, website chat, class packs, and the template
+     * choice for a new site.
+     */
+    {
+        slug: "check-in-reminders-and-batches",
+        publishOn: "2026-12-27",
+        kind: "New",
+        title: "Check-in, reminders and batches",
+        summary:
+            "Members check in by scanning one QR at your desk, customers get a reminder before their booking, and a weekly batch is joined in one go. Made with gyms and studios in mind, and open to anyone who takes bookings.",
+        lead: "Three things gyms and studios asked for, now part of Bookings. Each has its own settings, and starts from the choices we recommend.",
+        sections: [
+            {
+                name: "Check-in with one QR",
+                // DEC-313: check-in/, poster and by hand. Ledger CL28.
+                body: "Print the poster and put it at the desk. A member scans it on their own phone and the visit is saved, and a class they booked around then is marked as attended. Your team can also check people in by hand from Today. You choose the poster's words and what members see after a scan.",
+                link: { label: "See Saroh for gyms", href: "/for/gyms" },
+            },
+            {
+                name: "Reminders before a booking",
+                // DEC-314: off until turned on (NOTICE_OPT_IN); WhatsApp
+                // copies need Messages, which is off. Ledger CL29.
+                body: "Turn on an email the day before, two hours before, or both, sent through your own email account. Customers can move or cancel straight from it, and you set how late they can do that for free.",
+                link: { label: "See Bookings", href: "/features/bookings" },
+            },
+            {
+                name: "Batches",
+                // DEC-315. Class packs are off, so not named. Ledger CL30.
+                body: "Set up a weekly batch once, like Morning strength, Monday to Friday. Your site shows it with its days, time and places left, and members join the whole batch in one go. When a place frees up, the next person in line is emailed and it's held for them. A membership can include every class, or only the ones you choose.",
+            },
+            {
+                name: "One page for each customer",
+                // DEC-316, person-feed.tsx, renew-now. Ledger CL31.
+                body: "A customer's bookings, visits, orders, invoices and memberships are on one timeline. On your site, members see their own membership, visits and bills when they sign in, and can press Renew now when a membership is ending.",
+            },
+            {
+                name: "A website made for gyms",
+                // DEC-311, DEC-317: it starts on Ironworks, and the editor's
+                // Look row offers all five (`SITE_LOOKS`, on in production).
+                // Ledger CL32.
+                body: "A new gym's website now starts on a bold design of its own, with its classes, timetable, coaches and plans in place. Pick from five gym looks in the editor: Ironworks, Ring, Flow, Pulse and Club.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "New in Saroh: QR check-in at the desk, reminder emails before bookings, weekly batches members join in one go, and one timeline for each customer.",
+    },
+    {
+        slug: "home-shows-your-money",
+        publishOn: "2026-12-27",
+        kind: "Improvements",
+        title: "Home shows the week's money",
+        summary:
+            "Home now shows the money in this week, how you were paid and what you're owed, and puts what needs you in order. You can also approve bookings before they're confirmed.",
+        lead: "Home keeps everything it had, and now answers two more questions: how is the week going, and what should I do first?",
+        sections: [
+            {
+                name: "Money this week",
+                // DEC-310, money-cards.tsx: only with payment:read. CL33.
+                body: "See this week's money beside last week's, day by day, how much was paid online and how much at your place, and what you're owed by how late it is. It counts what's recorded in Saroh, and only people whose role sees money get these cards.",
+                link: { label: "See Dashboard", href: "/features/dashboard" },
+            },
+            {
+                name: "Needs you, in order",
+                // DEC-307, DEC-310: snooze, done today, undo. Ledger CL34.
+                body: "Late money comes first, then people waiting for you. Snooze a row till tomorrow, see what you've finished today, and undo a Came, No-show or move until midnight.",
+            },
+            {
+                name: "Approve a booking first",
+                // DEC-307: approve-switch.tsx, request-card.tsx. CL35.
+                body: "Turn on I approve each booking for a service, and its bookings wait for you as requests. Confirm or turn down from Home, and the customer is told either way.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "Saroh's Home now shows the week's money, how you were paid and what you're owed, ranks what needs you, and lets you approve bookings first.",
+    },
+    {
+        slug: "ask-ai-checks-with-you",
+        publishOn: "2026-12-27",
+        waitsFor: "ask-ai",
+        kind: "Improvements",
+        title: "Ask AI checks with you first",
+        summary:
+            "Every change Ask AI or your AI app wants to make now comes as a card you confirm. They can also read a blog post and reword it, a part at a time.",
+        lead: "Ask AI in Saroh, and Claude or ChatGPT connected to it, now work the same way: you see the change, then you decide.",
+        sections: [
+            {
+                name: "Confirm, then it's saved",
+                // DEC-308: stored draft state; text confirm without cards.
+                // Ledger CL36.
+                body: "Book, move, cancel or add someone to a plan by asking. You get a card with what will change, and nothing is saved until you confirm. The card then says whether it's done, or why it couldn't be.",
+                link: { label: "See Ask AI", href: "/features/ask-ai" },
+            },
+            {
+                name: "Edit a blog post",
+                // DEC-322: edit_post, draft only. Ledger CL37.
+                body: "Ask for a shorter intro or a new title. You see the old and new words side by side, and the rest of the post stays as it was. It saves to the draft: publishing is still yours.",
+            },
+            {
+                name: "Invite your team",
+                // DEC-308, amended 22 Dec: finished in Team. Ledger CL38.
+                body: "Owners and admins can ask for a team invite too. From Claude or ChatGPT it opens in Saroh, filled in, for you to check and send.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "Ask AI and connected AI apps now show each change as a card you confirm before it's saved, and can reword a blog post one part at a time.",
+    },
+    /** Released to production on 18 Dec 2026 (release PR #1608), CL39-CL43. */
+    {
+        slug: "use-your-own-website",
+        publishOn: "2026-12-18",
+        kind: "Improvements",
+        title: "Keep your own website",
+        summary:
+            "Already have a website? Keep it, and run bookings and orders on Saroh behind it. Connecting payments is now one step at a time, and your site can use any free Google font.",
+        lead: "A round of work on websites, payments and who takes bookings.",
+        sections: [
+            {
+                name: "Use my own website",
+                // DEC-296, DEC-301: own-website-row.tsx. Ledger CL39.
+                body: "Turn on Use my own website in Website settings, and your Saroh site stops showing. Your developer connects your own site with an API key, and it reads your services, free times, products and posts from Saroh.",
+                link: { label: "See the API", href: "/developers" },
+            },
+            {
+                name: "Connect payments, step by step",
+                // DEC-298: provider-setup-sheet.tsx. Ledger CL40.
+                body: "Connecting Razorpay or Cashfree now goes one step at a time, and your keys are checked before you go on, so a wrong one is caught straight away.",
+                link: { label: "See Razorpay", href: "/integrations/razorpay" },
+            },
+            {
+                name: "Pay what's due",
+                // DEC-297: PayDueButton, draft numbered when paid. CL41.
+                body: "A customer who still owes for a booking can pay it from their account on your site. If you haven't sent an invoice yet, theirs is made and numbered when the money arrives.",
+            },
+            {
+                name: "Your team on the diary",
+                // DEC-296 batch, #1597: add-person-dialog.tsx. CL42.
+                body: "Pick someone from your team when you add a person who takes bookings, instead of typing them in again.",
+            },
+            {
+                name: "Fonts",
+                // DEC-295: font-picker.tsx, "All Google Fonts". CL43.
+                body: "Choose any free Google font for your website, for headings and for text.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "Keep your own website and run bookings and orders on Saroh, connect Razorpay or Cashfree step by step, and use any free Google font on your site.",
+    },
     /**
      * Google Calendar for everyone (GOOGLE_CALENDAR and GOOGLE_CALENDAR_PUSH
      * on, 8 Dec 2026, after Google's review). A server flag, not a release
@@ -181,6 +335,73 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
             "Ask AI in Saroh: ask about your bookings, orders and customers in English, Hinglish or Hindi, answered from your own records.",
     },
     /**
+     * The Website area (`WEBSITE_AREA`, one API-held switch, DEC-240): on in
+     * production from 6 Dec 2026. Ledger CL45.
+     */
+    {
+        slug: "a-new-website-editor",
+        publishOn: "2026-12-06",
+        kind: "Improvements",
+        title: "A new website editor",
+        summary:
+            "Get your site's colours from your logo, style a single button or photo, pick the day a post goes live, and bring back an earlier version without touching your live site.",
+        lead: "The website editor has been redrawn, on a computer and on a phone. Your site stays as it is until you change something and publish.",
+        sections: [
+            {
+                name: "Colours from your brand",
+                // DEC-241, DEC-249: brand-colour-sheet.tsx, brandPalette.
+                body: "Type your brand colour, or take it from your logo, and the whole site gets colours to match, with words that stay easy to read.",
+            },
+            {
+                name: "Style one thing",
+                // DEC-253: element-style-tab.tsx, "Apply to".
+                body: "Click a button or a photo and change how it looks: just that one, its section, or the whole site.",
+            },
+            {
+                name: "Posts on the day you pick",
+                // publish-post.tsx, schedulePost.
+                body: "Write a blog post now and choose the day and time it goes live.",
+            },
+            {
+                name: "Bring back an earlier version",
+                // DEC-232: restore-version.tsx.
+                body: "An earlier version comes back as your draft. Your live site doesn't change until you publish.",
+            },
+            {
+                name: "Old links keep working",
+                // add-old-link-sheet.tsx, site-redirects.controller.ts.
+                body: "Printed or shared a link to a page that has moved? Add the old link and choose the page it should open.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "Saroh's new website editor: colours from your logo, styles for one button or photo, blog posts on the day you pick, and earlier versions back as a draft.",
+    },
+    /**
+     * The business's own sign-in, on both editions from 4 Dec 2026 (#1569,
+     * DEC-286). Customers signing in on a business's site is still planned
+     * (`./coming`). Ledger CL44.
+     */
+    {
+        slug: "sign-in-with-google",
+        publishOn: "2026-12-04",
+        kind: "New",
+        title: "Sign in with Google",
+        summary:
+            "Sign up for Saroh or sign in with your Google account. Your email address still works too.",
+        lead: "The sign-up and sign-in pages now have Continue with Google. Press it, pick your account, and there's no Saroh password to remember.",
+        sections: [
+            {
+                name: "What Google shares",
+                // DEC-286: plain sign-in asks for name, email and profile.
+                body: "Signing in asks Google for your name, email address and basic profile. It doesn't open your calendar: connecting Google Calendar is a separate step you choose.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "Sign up for Saroh or sign in with your Google account. It asks for your name, email address and basic profile, and signing in by email still works.",
+    },
+    /**
      * The production release of late Nov 2026 (release PR #1530): only what
      * is on by default for every merchant (ledger CL18–CL27). Google busy
      * times, Social, the Website area and Ask AI stay behind their switches
@@ -281,6 +502,74 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
         signoff: "Team Saroh",
         description:
             "Saroh's menu is now grouped by what you're asking, Bookings open on a calendar, sessions can be free, and your lists open on what needs you.",
+    },
+    /**
+     * Release #1262, 30 Oct 2026 (DEC-196, DEC-198). By SMS only:
+     * `GET /account-phone/options` says WhatsApp is off in production.
+     * India only (`phoneSignIn`). Ledger CL46.
+     */
+    {
+        slug: "sign-in-with-your-phone",
+        publishOn: "2026-10-30",
+        kind: "New",
+        title: "Sign in with your phone",
+        summary:
+            "Add your mobile number to your Saroh account, then sign in with a code sent by SMS.",
+        lead: "You can now sign in to Saroh with your mobile number. Add it to your account once, and next time ask for a code instead of typing a password.",
+        sections: [
+            {
+                name: "Indian mobile numbers",
+                body: "Codes go to Indian mobile numbers. Signing in by email still works.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "Sign in to Saroh with your mobile number: add it to your account and get a code by SMS. For Indian mobile numbers, and email still works.",
+    },
+    /** Release #1176, 23 Oct 2026. Ledger CL47-CL51. */
+    {
+        slug: "invoices-emails-and-a-booking-page",
+        publishOn: "2026-10-23",
+        kind: "New",
+        title: "Invoices, emails, a booking page",
+        summary:
+            "Record part payments and cheques, remind several people at once, let Saroh email your customers for you, and take bookings without building a website.",
+        lead: "This round is about getting paid and keeping customers told, with less typing.",
+        sections: [
+            {
+                name: "Part payments and cheques",
+                // DEC-173: the invoice ledger, components/invoices/payments.
+                body: "Record part of a bill, and the invoice says what's paid and what's left. Record a cheque when you get it, then mark it as in the bank, or as bounced and it's owed again.",
+            },
+            {
+                name: "Share and remind",
+                // DEC-173: components/invoices/share, bulk-remind.
+                body: "Share an invoice on WhatsApp from your own phone with the message already written, copy its link, or print it. Tick several unpaid invoices and remind everyone in one go.",
+            },
+            {
+                name: "Invoices in your look",
+                // paper-styles.ts: Classic, Band, Compact.
+                body: "Choose from three invoice styles, Classic, Band and Compact, in your own colour and with your logo.",
+            },
+            {
+                name: "Emails sent for you",
+                // DEC-174: notice-settings.ts, on by default but overdue ones.
+                body: "With your own email account connected, customers are emailed when their order is on its way, a refund is sent online, a renewal's invoice is made, or their membership is about to end. Turn off any you don't want, and turn on reminders for late bills if you do.",
+            },
+            {
+                name: "A booking page without a website",
+                // DEC-175: Bookings › Services, "Your booking page".
+                body: "Take bookings without building a site. Publish your booking page from Services in Bookings, then share its link or QR code.",
+            },
+            {
+                name: "Insights that suggest",
+                // DEC-171: components/insights/{overview,money,sells}.
+                body: "Insights opens on an overview, with one suggestion at a time from your own numbers. Look closer at your money, what sells and who books.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "New in Saroh: part payments and cheques on invoices, reminders in one go, emails sent to customers for you, and a booking page without a website.",
     },
     /**
      * Released to production on 18 Oct 2026 (release PR #977): the products
