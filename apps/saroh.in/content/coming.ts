@@ -99,8 +99,8 @@ export const COMING_ITEMS: readonly ComingItem[] = [
     },
     {
         group: "next",
-        name: "Sign in with Google",
-        line: "Your customers sign in to your booking or shop page with Google. GitHub too.",
+        name: "Google sign-in for customers",
+        line: "Your customers sign in to your booking or shop page with Google.",
     },
     {
         group: "next",

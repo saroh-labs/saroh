@@ -62,8 +62,8 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     /**
      * Released to production on 27 Dec 2026 (release PR #1630), ledger
      * CL28-CL35. Left out because they are switched off there: the Emails
-     * and Messages modules, website chat, class packs, and choosing among
-     * the gym looks (a gym's new site starts on Ironworks, DEC-317).
+     * and Messages modules, website chat, class packs, and the template
+     * choice for a new site.
      */
     {
         slug: "check-in-reminders-and-batches",
@@ -99,9 +99,10 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
             },
             {
                 name: "A website made for gyms",
-                // DEC-311, DEC-317. Only Ironworks: the template choice is
-                // off in production (DEC-135). Ledger CL32.
-                body: "A new gym's website now starts on a bold design of its own, with its classes, timetable, coaches and plans in place.",
+                // DEC-311, DEC-317: it starts on Ironworks, and the editor's
+                // Look row offers all five (`SITE_LOOKS`, on in production).
+                // Ledger CL32.
+                body: "A new gym's website now starts on a bold design of its own, with its classes, timetable, coaches and plans in place. Pick from five gym looks in the editor: Ironworks, Ring, Flow, Pulse and Club.",
             },
         ],
         signoff: "Team Saroh",
@@ -332,6 +333,30 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
         signoff: "Team Saroh",
         description:
             "Ask AI in Saroh: ask about your bookings, orders and customers in English, Hinglish or Hindi, answered from your own records.",
+    },
+    /**
+     * The business's own sign-in, on both editions from 4 Dec 2026 (#1569,
+     * DEC-286). Customers signing in on a business's site is still planned
+     * (`./coming`). Ledger CL44.
+     */
+    {
+        slug: "sign-in-with-google",
+        publishOn: "2026-12-04",
+        kind: "New",
+        title: "Sign in with Google",
+        summary:
+            "Sign up for Saroh or sign in with your Google account. Your email address still works too.",
+        lead: "The sign-up and sign-in pages now have Continue with Google. Press it, pick your account, and there's no Saroh password to remember.",
+        sections: [
+            {
+                name: "What Google shares",
+                // DEC-286: plain sign-in asks for name, email and profile.
+                body: "Signing in asks Google for your name, email address and basic profile. It doesn't open your calendar: connecting Google Calendar is a separate step you choose.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "Sign up for Saroh or sign in with your Google account. It asks for your name, email address and basic profile, and signing in by email still works.",
     },
     /**
      * The production release of late Nov 2026 (release PR #1530): only what

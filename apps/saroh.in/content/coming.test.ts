@@ -159,7 +159,7 @@ describe("the two lists together", () => {
         expect(ownWork).toEqual([
             "Saroh for Android",
             "Invoice layouts",
-            "Sign in with Google",
+            "Google sign-in for customers",
             "Bring your own login",
             "API keys and webhooks",
         ]);

@@ -52,6 +52,10 @@ export const ALL_CHANGELOG: ChangelogEntry[] = [
                 name: "Batches",
                 body: "Set up a weekly batch once. Your site shows its days, time and places left, and members join it in one go. When a place frees up, the next person in line is emailed.",
             },
+            {
+                name: "Five looks for a gym's website",
+                body: "A new gym's website starts on a bold design of its own. Pick from five looks in the editor: Ironworks, Ring, Flow, Pulse and Club.",
+            },
         ],
         try: { label: "See Saroh for gyms", href: "/solutions/gyms" },
     },
@@ -168,6 +172,21 @@ export const ALL_CHANGELOG: ChangelogEntry[] = [
         ],
         try: { label: "See Ask AI", href: "/features/ask-ai" },
         feature: "ask-ai",
+    },
+    {
+        // The business's own sign-in, back on Global 4 Dec 2026 (DEC-286).
+        slug: "sign-in-with-google",
+        date: "2026-12-04",
+        title: "Sign in with Google",
+        summary:
+            "Sign up for Saroh or sign in with your Google account. Press Continue with Google and there's no Saroh password to remember. Your email address still works too.",
+        tag: "Both",
+        sections: [
+            {
+                name: "What Google shares",
+                body: "Signing in asks Google for your name, email address and basic profile. It doesn't open your calendar: connecting Google Calendar is a separate step you choose.",
+            },
+        ],
     },
     {
         slug: "fewer-false-alarms",
