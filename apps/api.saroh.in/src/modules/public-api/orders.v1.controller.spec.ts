@@ -105,6 +105,7 @@ describe("POST /v1/orders/:orderId/status with cancelled (DEC-326)", () => {
             expect.objectContaining({ organizationId: "org_1" }),
             "order_1",
             { idempotencyKey: expect.any(String) },
+            { fromApi: true },
         );
         expect(updateStatus).not.toHaveBeenCalled();
     });

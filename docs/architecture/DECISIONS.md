@@ -4185,7 +4185,8 @@ yearly offer price
 **Status: Accepted — 2026-12-30** · owner ("yes, fix the bugs and add the events, refund automatically", 30 Dec 2026) · amends the public API plan's "No direct refunds via the API" (plan 2026-11-10-001)
 
 - Context: `POST /v1/orders/:orderId/status` with `cancelled` only changed the status. Money paid online stayed with the business, and a treatment's visits stayed booked.
-- Decision: it goes through the app's own cancel (`OrderCancelService`). What was paid online goes back, the visits still to come are cancelled, and an order already handed over is refused. The key still needs `order:refund`. The answer keeps the old status until the provider accepts the refund.
+- Decision: it goes through the app's own cancel (`OrderCancelService`). What was paid online goes back, the visits still to come are cancelled, and an order already handed over is refused. The key still needs `order:refund`. The answer keeps the old status until the provider accepts the refund. An order already refunded in full can still be cancelled this way, which moves no money.
+- An API cancel is refused while a refund on the order is still settling: one that then failed would leave money owed on an order that reads refunded. The app's own cancel still closes it at once (DEC-116).
 - The customer is not messaged by an API cancel, as before.
 - New events: `booking.confirmed`, `booking.cancelled` (a hold that ran out unpaid included) and `order.refunded` (in full only).
 - Left for later: events for an edited order, and for an edited, merged or deleted customer.

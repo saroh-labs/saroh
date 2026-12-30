@@ -96,24 +96,41 @@ export class OrderCancelService {
         ctx: OrganizationContext,
         orderId: string,
         dto: CancelOrderDto,
+        /**
+         * The API's (DEC-326): one already refunded in full is only closed,
+         * and nothing is closed while a refund is still settling.
+         */
+        opts: { fromApi?: boolean } = {},
     ): Promise<CancelOutcome> {
         authorize(ctx, "order:refund");
         const reason = dto.reason?.trim() ? dto.reason.trim() : null;
 
         const first = await prisma.$transaction(async (tx) => {
             const order = await lockForCancel(tx, ctx, orderId);
-            refuseCancel(order, await treatmentBegunInTx(tx, order.id));
+            const begun = await treatmentBegunInTx(tx, order.id);
+            refuseCancel(
+                opts.fromApi && order.paymentStatus === "REFUNDED"
+                    ? { ...order, paymentStatus: "PAID" }
+                    : order,
+                begun,
+            );
             const { leftCents, unanswered } = await onlineRefundableInTx(
                 tx,
                 order.id,
             );
             if (leftCents > 0) return { kind: "refund" as const, order };
-            if (unanswered > 0) {
-                throw new ConflictException({
-                    message:
-                        "A refund on this order is still being confirmed. Cancel it once that settles.",
-                    field: "status",
-                });
+            // One the provider took can still fail: marked refunded now, the
+            // order would refuse the money it still owes.
+            const settling = opts.fromApi
+                ? await tx.paymentRefund.count({
+                      where: {
+                          status: "PENDING",
+                          paymentIntent: orderMoneyIntents(order.id),
+                      },
+                  })
+                : unanswered;
+            if (settling > 0) {
+                throw stillConfirming();
             }
             // Nothing to hand back online: cancelled now. Whether anything
             // was ever paid is read first, for the customer's note (U13).
@@ -184,6 +201,9 @@ export class OrderCancelService {
             guard: async (tx) => {
                 const order = await lockForCancel(tx, ctx, orderId);
                 refuseCancel(order, await treatmentBegunInTx(tx, order.id));
+                // Another cancel reserved it all since the first read.
+                const { leftCents } = await onlineRefundableInTx(tx, order.id);
+                if (leftCents <= 0) throw stillConfirming();
             },
         });
 
@@ -316,6 +336,13 @@ async function nothingTakenInTx(tx: Tx, orderId: string): Promise<boolean> {
     }
     return handPaidCents({ ...order, paymentIntents: intents }) === 0;
 }
+
+const stillConfirming = () =>
+    new ConflictException({
+        message:
+            "A refund on this order is still being confirmed. Cancel it once that settles.",
+        field: "status",
+    });
 
 function refuseCancel(
     order: {

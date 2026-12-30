@@ -769,6 +769,65 @@ describe("cancel as a full refund (B9, real database)", () => {
         ).toBe(1);
     });
 
+    it("waits for a refund still settling, so one that then fails can be sent again", async () => {
+        const id = await order();
+        const first = await payments.initiateRefund(owner, id, {
+            idempotencyKey: key(),
+        });
+        const cancel = () =>
+            cancels.cancel(
+                owner,
+                id,
+                { idempotencyKey: key() },
+                { fromApi: true },
+            );
+        await expect(cancel()).rejects.toThrow("still being confirmed");
+        expect(await orderRow(id)).toMatchObject({ paymentStatus: "PAID" });
+
+        const row = await prisma.paymentRefund.findUniqueOrThrow({
+            where: { id: first.refundId },
+            select: {
+                providerRefundId: true,
+                paymentIntent: { select: { providerIntentId: true } },
+            },
+        });
+        await webhook({
+            eventType: "refund.failed",
+            outcome: "REFUND_FAILED",
+            providerIntentId: row.paymentIntent.providerIntentId,
+            providerRefundId: row.providerRefundId,
+            refundReference: first.refundId,
+        });
+        expect(await cancel()).toMatchObject({
+            cancelled: true,
+            refund: { amountCents: 48000 },
+        });
+    });
+
+    it("one already refunded in full: the app refuses it, the API frees its stock and moves no money", async () => {
+        const before = await promised();
+        const id = await order({ paid: false });
+        await orders.updateStatus(storeId, id, ownerId, {
+            paymentStatus: "PAID",
+        });
+        await orders.updateStatus(storeId, id, ownerId, {
+            paymentStatus: "REFUNDED",
+        });
+        expect(await promised()).toBe(before + 2);
+        await expect(
+            cancels.cancel(owner, id, { idempotencyKey: key() }),
+        ).rejects.toThrow("It's already refunded in full.");
+        expect(
+            await cancels.cancel(
+                owner,
+                id,
+                { idempotencyKey: key() },
+                { fromApi: true },
+            ),
+        ).toMatchObject({ cancelled: true, refund: null, byHand: null });
+        expect(await promised()).toBe(before);
+    });
+
     it("an unpaid order is cancelled at once, its stock back on the shelf", async () => {
         const before = await promised();
         const id = await order({ paid: false });

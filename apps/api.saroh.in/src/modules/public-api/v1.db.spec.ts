@@ -995,6 +995,11 @@ describe("/v1 orders", () => {
             call(key, "POST", `/v1/orders/${id}/status`, {
                 status: "cancelled",
             });
+        // Two at once: one refund between them, and neither is an error of
+        // ours (the later one may be told the refund is being confirmed).
+        for (const r of await Promise.all([cancel(), cancel()])) {
+            expect([200, 409]).toContain(r.status);
+        }
         const done = await cancel();
         expect(done.status).toBe(200);
         exactly(orderView, done.body);

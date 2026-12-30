@@ -132,9 +132,12 @@ export class OrdersV1Controller {
                 if (now.status === "cancelled") return now;
                 // A new key each time: a retry after a refused refund sends
                 // again, and one still being confirmed answers 409.
-                await this.cancels.cancel(ctx, orderId, {
-                    idempotencyKey: randomUUID(),
-                });
+                await this.cancels.cancel(
+                    ctx,
+                    orderId,
+                    { idempotencyKey: randomUUID() },
+                    { fromApi: true },
+                );
                 return this.order(ctx, orderId);
             }
             await this.orders.updateStatus(storeId, orderId, ctx.userId, {

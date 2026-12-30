@@ -29,8 +29,10 @@ Your server calls `/v1` with the secret key, as for any other record.
   order and refunds what was paid online, as **Cancel order** in Saroh does.
   The key also needs the right to refund orders. Read `status` in the
   answer: if the payment provider hasn't accepted the refund yet, it stays as
-  it was, and `order.status_changed` is sent once it has. An order already
-  handed over answers `409`. The customer isn't messaged.
+  it was, and `order.status_changed` is sent once it has. If that never
+  comes, ask again with a new `Idempotency-Key`. An order already handed
+  over, or with a refund still being confirmed, answers `409`. The customer
+  isn't messaged.
 
 <Sample>{`curl ${API_URL}/v1/bookings \\
   -H "Authorization: Bearer sk_live_…" \\
