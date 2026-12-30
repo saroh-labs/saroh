@@ -1,9 +1,12 @@
 import type { Prisma } from "@saroh/database";
 
 import { queueCalendarSyncInTx } from "../calendar-sync/queue-sync";
+import { emitWebhook } from "../outbound-webhooks/emitter";
 import { BookingEventType } from "./booking-event-type";
 import { lockBookingInTx } from "./booking-hold";
+import { queueStaffAlertsInTx } from "./booking-mine";
 import { retirePayLinkInTx } from "./booking-pay-link";
+import { offerFreedPlaceInTx } from "./waitlist-queue";
 
 /*
  * A treatment's order cancelled (round-2 B9, E9, DEC-050): its visits still
@@ -48,7 +51,14 @@ export async function cancelTreatmentVisitsInTx(
         await lockBookingInTx(tx, visit.id);
         const booking = await tx.booking.findUnique({
             where: { id: visit.id },
-            select: { id: true, status: true, outcome: true, startAt: true },
+            select: {
+                id: true,
+                status: true,
+                outcome: true,
+                startAt: true,
+                serviceId: true,
+                staffId: true,
+            },
         });
         if (!booking || booking.status === "CANCELLED" || booking.outcome) {
             continue;
@@ -62,9 +72,14 @@ export async function cancelTreatmentVisitsInTx(
             },
             select: { id: true },
         });
+        await emitWebhook(tx, {
+            organizationId: input.organizationId,
+            type: "booking.cancelled",
+            id: booking.id,
+        });
         // Visit 1's invoice is the order's (E9): no one should pay it now.
         await retirePayLinkInTx(tx, booking.id);
-        await tx.bookingEvent.create({
+        const event = await tx.bookingEvent.create({
             data: {
                 bookingId: booking.id,
                 organizationId: input.organizationId,
@@ -72,8 +87,26 @@ export async function cancelTreatmentVisitsInTx(
                 actorUserId: input.actorUserId,
                 fromStartAt: booking.startAt,
             },
-            select: { id: true },
+            select: { id: true, type: true, actorUserId: true },
         });
+        // The customer hears of the order, not of each visit; the person
+        // the visit was with hears it is off their diary (#1138).
+        // Only a confirmed visit still to come was ever on it.
+        if (booking.startAt > input.now) {
+            if (booking.status === "CONFIRMED") {
+                await queueStaffAlertsInTx(tx, input.organizationId, {
+                    bookingId: booking.id,
+                    bookingStaffId: booking.staffId,
+                    event,
+                    kind: "BOOKING_CANCELLED",
+                });
+            }
+            await offerFreedPlaceInTx(tx, {
+                organizationId: input.organizationId,
+                serviceId: booking.serviceId,
+                startAt: booking.startAt,
+            });
+        }
         // A visit on someone's Google Calendar leaves it (#1047).
         await queueCalendarSyncInTx(tx, {
             organizationId: input.organizationId,

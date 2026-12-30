@@ -12,9 +12,12 @@ export const EVENT_WORDS: Record<
     { label: string; read: string }
 > = {
     "booking.created": { label: "New booking", read: "booking:read" },
+    "booking.confirmed": { label: "Booking confirmed", read: "booking:read" },
     "booking.moved": { label: "Booking moved", read: "booking:read" },
+    "booking.cancelled": { label: "Booking cancelled", read: "booking:read" },
     "order.created": { label: "New order", read: "order:read" },
     "order.paid": { label: "Order paid", read: "order:read" },
+    "order.refunded": { label: "Order refunded in full", read: "order:read" },
     "order.status_changed": {
         label: "Order status changed",
         read: "order:read",

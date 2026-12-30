@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { Body, Controller, Param, Query, Req, UseGuards } from "@nestjs/common";
 import type {
     CreateOrderBody,
@@ -25,6 +27,7 @@ import type { KeyedRequest } from "../api-keys/api-key.guard";
 import { ApiKeyGuard } from "../api-keys/api-key.guard";
 import { ModuleEnforcementGuard } from "../capabilities/module-enforcement.guard";
 import { RequireModule } from "../capabilities/require-module.decorator";
+import { OrderCancelService } from "../orders/order-cancel.service";
 import { OrdersService } from "../orders/orders.service";
 import { authorize } from "../organizations/organization-policy";
 import { orderStatus } from "./v1-enums";
@@ -51,6 +54,7 @@ const LOCATION_FIELD = "body.storefrontId";
 export class OrdersV1Controller {
     constructor(
         private readonly orders: OrdersService,
+        private readonly cancels: OrderCancelService,
         private readonly idempotency: IdempotencyService,
     ) {}
 
@@ -103,7 +107,11 @@ export class OrdersV1Controller {
         });
     }
 
-    /** Wind-down, as in the app: a closing business still finishes its orders. */
+    /**
+     * Wind-down, as in the app: a closing business still finishes its orders.
+     * Cancelling is the app's "Cancel order…" (DEC-326): what was paid online
+     * goes back, and the order reads cancelled once the provider answers.
+     */
     @ContractRoute(v1SetOrderStatus)
     @RequireModule("COMMERCE")
     @LifecycleWrite("wind-down")
@@ -119,6 +127,16 @@ export class OrdersV1Controller {
         return once(this.idempotency, req, ctx, { orderId, body }, async () => {
             const storeId = await orderStorefront(ctx.organizationId, orderId);
             if (!storeId) throw notFound("order");
+            if (body.status === "cancelled") {
+                const now = await this.order(ctx, orderId);
+                if (now.status === "cancelled") return now;
+                // A new key each time: a retry after a refused refund sends
+                // again, and one still being confirmed answers 409.
+                await this.cancels.cancel(ctx, orderId, {
+                    idempotencyKey: randomUUID(),
+                });
+                return this.order(ctx, orderId);
+            }
             await this.orders.updateStatus(storeId, orderId, ctx.userId, {
                 status: orderStatus.in(body.status),
             });

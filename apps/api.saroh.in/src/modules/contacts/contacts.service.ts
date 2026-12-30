@@ -13,6 +13,7 @@ import type { OrganizationContext } from "../../common/types/organization-contex
 import { AuditAction, auditMetadata } from "../audit/audit.service";
 import { endPlacesInTx } from "../batches/batch-offer";
 import { BookingEventType } from "../bookings/booking-event-type";
+import { offerFreedPlaceInTx } from "../bookings/waitlist-queue";
 import { queueCalendarSyncInTx } from "../calendar-sync/queue-sync";
 import { clearEmailBounce } from "../communications/email-bounce";
 import { owesRowsSql } from "../customer-workspace/owes.sql";
@@ -769,7 +770,12 @@ export class ContactsService {
                         { batchEnrollment: { contactId } },
                     ],
                 },
-                select: { id: true, startAt: true, staffId: true },
+                select: {
+                    id: true,
+                    startAt: true,
+                    staffId: true,
+                    serviceId: true,
+                },
             });
             if (paidWithPack.length > 0) {
                 await tx.booking.updateMany({
@@ -784,6 +790,16 @@ export class ContactsService {
                         bookingId: b.id,
                         staffId: b.staffId,
                         quiet: true,
+                    });
+                    await emitWebhook(tx, {
+                        organizationId: ctx.organizationId,
+                        type: "booking.cancelled",
+                        id: b.id,
+                    });
+                    await offerFreedPlaceInTx(tx, {
+                        organizationId: ctx.organizationId,
+                        serviceId: b.serviceId,
+                        startAt: b.startAt,
                     });
                 }
                 await tx.bookingEvent.createMany({

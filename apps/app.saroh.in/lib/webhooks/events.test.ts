@@ -24,6 +24,7 @@ describe("webhook events", () => {
         expect(eventsFor(may)).toEqual([
             "order.created",
             "order.paid",
+            "order.refunded",
             "order.status_changed",
         ]);
     });

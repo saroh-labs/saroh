@@ -40,6 +40,18 @@ const INVENTORY: Record<WebhookEvent, string[]> = {
     "booking.created": ["bookings/reservation.ts"],
     // A new time; a new person at the same time is not a move.
     "booking.moved": ["bookings/booking-move.ts"],
+    // A request the business says yes to, and a hold its payment confirms.
+    "booking.confirmed": [
+        "bookings/booking-hold.ts",
+        "bookings/booking-request.ts",
+    ],
+    "booking.cancelled": [
+        "bookings/booking-cancel.ts",
+        "bookings/booking-hold.ts",
+        "bookings/treatment-cancel.ts",
+        "contacts/contacts.service.ts",
+        "courses/courses.service.ts",
+    ],
     "order.created": [
         "bookings/visits.ts",
         "orders/checkout-order.ts",
@@ -51,6 +63,12 @@ const INVENTORY: Record<WebhookEvent, string[]> = {
         "bookings/booking-hold.ts",
         "orders/new-order.ts",
         "orders/orders.service.ts",
+        "webhooks/webhooks.service.ts",
+    ],
+    // Beside each `recordOrderRefundedInTx`: refunded in full.
+    "order.refunded": [
+        "orders/hand-refund.ts",
+        "orders/order-cancel.service.ts",
         "webhooks/webhooks.service.ts",
     ],
     "order.status_changed": [
@@ -105,8 +123,13 @@ const NEVER_EMITS: Record<string, string> = {
 const MAKES: Record<WebhookEvent, RegExp> = {
     "booking.created": /\bbooking\.(create|createMany)\(/,
     "booking.moved": /\bbooking\.update\(\{[^}]*\}\s*,?\s*data:[^;]*startAt/s,
+    "booking.confirmed":
+        /\bbooking\.(update|updateMany)\([^;]{0,300}data:\s*\{[^}]*\bstatus: "CONFIRMED"/s,
+    "booking.cancelled":
+        /\bbooking\.(update|updateMany)\([^;]{0,300}data:\s*\{[^}]*\bstatus: "CANCELLED"/s,
     "order.created": /\border\.(create|createMany)\(/,
     "order.paid": /await recordOrderPaidInTx\(/,
+    "order.refunded": /await recordOrderRefundedInTx\(/,
     "order.status_changed":
         /\border\.(update|updateMany)\([^;]{0,300}data:\s*\{[^}]*\bstatus:/s,
     "customer.created":
@@ -123,7 +146,7 @@ const emits = (text: string, event: WebhookEvent) =>
     ).test(text);
 
 describe("outbound webhooks: the emit inventory", () => {
-    it("lists all 9 v1 events", () => {
+    it("lists every v1 event", () => {
         expect(Object.keys(INVENTORY).sort()).toEqual(
             [...WEBHOOK_EVENTS].sort(),
         );

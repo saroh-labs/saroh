@@ -12,6 +12,21 @@ mistaken for bureaucracy and removed.
 
 ---
 
+## API — cancelling an order through `/v1` never gave the money back
+
+**Symptom**: 30 Dec 2026, found by review: an order paid online and cancelled
+with an API key read cancelled, with no refund and its visits still booked.
+Beside it, deleting a customer or a course place offered nobody the freed
+class places, and a treatment's cancel told no staff.
+**Cause**: the app's cancel grew into a service of its own; the API kept
+calling the older plain status change. The other two wrote `CANCELLED` by hand
+and skipped what the shared cancel does after it.
+**Fix**: the API calls `OrderCancelService` (DEC-326); each write that cancels
+a booking offers the place, and the treatment's alerts the person it was with.
+**Rule**: a write that cancels a booking emits `booking.cancelled`, held by
+`outbound-webhooks/emit-coverage.spec.ts`: a new one fails there, and that is
+the moment to check the waiting list and the staff alert too.
+
 ## Tests — a membership test failed only on some days of the year
 
 **Symptom**: 29 Dec 2026, a PR that changed only words failed both API

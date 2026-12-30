@@ -64,6 +64,7 @@ import { ContactsService } from "../contacts/contacts.service";
 import { CustomerAddService } from "../customer-workspace/customer-add.service";
 import type { FeatureFlagService } from "../feature-flags/feature-flags.service";
 import { FeatureFlagService as Flags } from "../feature-flags/feature-flags.service";
+import { OrderCancelService } from "../orders/order-cancel.service";
 import { OrdersService } from "../orders/orders.service";
 import { PaymentsService } from "../payments/payments.service";
 import {
@@ -168,6 +169,10 @@ beforeAll(async () => {
             },
             { provide: BookingsService, useValue: bookings },
             { provide: OrdersService, useValue: new OrdersService(stores) },
+            {
+                provide: OrderCancelService,
+                useValue: new OrderCancelService(payments),
+            },
             { provide: ContactsService, useValue: new ContactsService() },
             CustomerAddService,
             IdempotencyService,
@@ -936,6 +941,74 @@ describe("/v1 orders", () => {
             },
         );
         expect(refused.status).toBe(403);
+    });
+
+    it("cancelling one paid online refunds it, as the app does (DEC-326)", async () => {
+        const org = await business();
+        const key = await secretKey(org);
+        await payments.connectProvider(org.owner, {
+            provider: "RAZORPAY",
+            publicKey: "rzp_test_V1",
+            keyId: "rzp_test_V1",
+            keySecret: "rzp_secret",
+            webhookSecret: WEBHOOK_SECRET,
+        });
+        const product = String(
+            (await call(key, "POST", "/v1/products", loaf())).body.id,
+        );
+        const id = String(
+            (
+                await call(key, "POST", "/v1/orders", {
+                    items: [{ productId: product, quantity: 2 }],
+                    customer: { email: `${uniq("ravi")}@example.com` },
+                })
+            ).body.id,
+        );
+        const intentId = uniq("prov-v1-order");
+        await prisma.paymentIntent.create({
+            data: {
+                organizationId: org.id,
+                orderId: id,
+                provider: "RAZORPAY",
+                providerIntentId: intentId,
+                amountCents: 36_000,
+                currency: "INR",
+                status: "REQUIRES_PAYMENT",
+            },
+        });
+        const raw = Buffer.from(
+            JSON.stringify({
+                providerEventId: uniq("evt-v1-order"),
+                eventType: "payment.captured",
+                outcome: "SUCCEEDED",
+                providerIntentId: intentId,
+                providerPaymentRef: uniq("pay-v1-order"),
+            }),
+        );
+        await webhooks.handle("razorpay", org.id, raw, {
+            "x-fake-signature": createHmac("sha256", WEBHOOK_SECRET)
+                .update(raw)
+                .digest("hex"),
+        });
+
+        const cancel = () =>
+            call(key, "POST", `/v1/orders/${id}/status`, {
+                status: "cancelled",
+            });
+        const done = await cancel();
+        expect(done.status).toBe(200);
+        exactly(orderView, done.body);
+        expect(done.body.status).toBe("cancelled");
+        const refunds = () =>
+            prisma.paymentRefund.findMany({
+                where: { paymentIntent: { orderId: id } },
+                select: { amountCents: true },
+            });
+        expect(await refunds()).toEqual([{ amountCents: 36_000 }]);
+
+        // Asked again: the same answer, and no second refund.
+        expect((await cancel()).status).toBe(200);
+        expect(await refunds()).toHaveLength(1);
     });
 });
 

@@ -1121,11 +1121,68 @@ describe("a treatment's order (B9, E9)", () => {
 
     it("cancelling it cancels its visits still to come", async () => {
         const orderId = await treatment();
+        // Visit 2 is with Dr Rao, who has a login of their own.
+        const rao = await prisma.user.create({
+            data: { email: `b9-rao-${tagT}@example.com` },
+        });
+        const membership = await prisma.membership.create({
+            data: {
+                organizationId: dental.organizationId,
+                userId: rao.id,
+                role: "MEMBER",
+            },
+        });
+        const staff = await prisma.staffMember.create({
+            data: {
+                organizationId: dental.organizationId,
+                membershipId: membership.id,
+                name: "Dr Rao",
+            },
+        });
+        await prisma.booking.updateMany({
+            where: { orderId, visitNumber: 2 },
+            data: { staffId: staff.id },
+        });
+        await prisma.webhookEndpoint.create({
+            data: {
+                organizationId: dental.organizationId,
+                createdByUserId: dental.userId,
+                url: "https://hooks.example.com/kavi",
+                events: ["booking.cancelled"],
+                secretCiphertext: "x",
+                secretIv: "x",
+                secretAuthTag: "x",
+            },
+        });
         const outcome = await cancels.cancel(dental, orderId, {
             reason: "Moved away",
             idempotencyKey: key(),
         });
         expect(outcome.cancelled).toBe(true);
+        const alerts = await prisma.job.findMany({
+            where: {
+                organizationId: dental.organizationId,
+                type: "team.alert",
+                payload: { path: ["userId"], equals: rao.id },
+            },
+            select: { payload: true },
+        });
+        expect(alerts).toEqual([
+            {
+                payload: expect.objectContaining({
+                    event: "booking-mine",
+                    change: "cancelled",
+                }),
+            },
+        ]);
+        expect(
+            await prisma.webhookDelivery.count({
+                where: {
+                    organizationId: dental.organizationId,
+                    event: "booking.cancelled",
+                },
+            }),
+        ).toBe(2);
         const visits = await prisma.booking.findMany({
             where: { orderId },
             select: { status: true },
