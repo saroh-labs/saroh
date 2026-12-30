@@ -4170,3 +4170,22 @@ yearly offer price
 - **Check-in:** a class already paid for is never refused or flagged. One gym visit a day added by hand. Staff who may check people in can add a member to a class on their membership; a pack still needs `pack:sell` (DEC-039). Undoing that cancels the booking and returns the credit.
 - **Email that could not go:** a bounce belongs to the address, not the person, so correcting the address lets mail through; their own opt-out stays. A message is retried for about two and a half hours, and one no longer true by then is dropped: a bill since settled or sent again, a 2-hour reminder an hour old.
     - Added 27 Dec 2026 (owner): removing a customer's details keeps what they stopped, with the address scrambled under the server's key (`scrambleStopsInTx`): it can be matched, never read.
+
+## DEC-325 API modules: no new two-way imports, one event for many listeners, generic on the second use
+
+**Status: Accepted — 2026-12-30** · owner ("yes, add the circular import check and write the rules", 30 Dec 2026)
+
+- Context: no file is in a circular import (`check:cycles`), but 133 pairs of API modules import each other through different files, and a write that others react to queues each of them by hand.
+- Decision: today's pairs are a baseline that only shrinks, and `check:module-pairs` (prepush and CI) fails on a new one. New events are recorded once and listeners register themselves. A piece built for one kind of record is made generic when a second one needs it.
+- Not chosen: rewriting modules as plugins, or clearing the 133 pairs in one go. Old code moves when it is changed anyway.
+- Rules: `docs/patterns/backend-nestjs.md` → Between modules.
+
+## DEC-326 Cancelling an order through the API refunds it, and three more webhook events
+
+**Status: Accepted — 2026-12-30** · owner ("yes, fix the bugs and add the events, refund automatically", 30 Dec 2026) · amends the public API plan's "No direct refunds via the API" (plan 2026-11-10-001)
+
+- Context: `POST /v1/orders/:orderId/status` with `cancelled` only changed the status. Money paid online stayed with the business, and a treatment's visits stayed booked.
+- Decision: it goes through the app's own cancel (`OrderCancelService`). What was paid online goes back, the visits still to come are cancelled, and an order already handed over is refused. The key still needs `order:refund`. The answer keeps the old status until the provider accepts the refund.
+- The customer is not messaged by an API cancel, as before.
+- New events: `booking.confirmed`, `booking.cancelled` (a hold that ran out unpaid included) and `order.refunded` (in full only).
+- Left for later: events for an edited order, and for an edited, merged or deleted customer.

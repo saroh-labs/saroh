@@ -18,6 +18,7 @@
         "check:choices": "node scripts/check-choices.mjs",
         "check:db-teardown": "node scripts/check-db-teardown.mjs",
         "check:cycles": "madge --circular --extensions ts,tsx --exclude 'node_modules|\\.next|dist|\\.turbo' apps packages",
+        "check:module-pairs": "node --test scripts/check-module-pairs.test.mjs && node scripts/check-module-pairs.mjs",
         "check:icon-button-tips": "node scripts/check-icon-button-tips.mjs",
         "check:edition-branches": "node --test scripts/check-edition-branches.test.mjs && node scripts/check-edition-branches.mjs",
         "check:edge-headers": "node scripts/check-edge-headers.mjs",
