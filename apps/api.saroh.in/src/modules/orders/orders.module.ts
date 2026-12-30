@@ -71,7 +71,12 @@ import { PublicCheckoutService } from "./public-checkout.service";
         OrderStageBatchCommitHandler,
     ],
     // The kitchen: the MCP's update_order_status moves an order's step.
-    exports: [OrdersService, PublicCheckoutService, OrderKitchenService],
+    exports: [
+        OrdersService,
+        OrderCancelService,
+        PublicCheckoutService,
+        OrderKitchenService,
+    ],
 })
 export class OrdersModule implements OnModuleInit {
     constructor(

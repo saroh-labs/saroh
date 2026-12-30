@@ -12,9 +12,12 @@ import { id } from "./common";
 
 export const WEBHOOK_EVENTS = [
     "booking.created",
+    "booking.confirmed",
     "booking.moved",
+    "booking.cancelled",
     "order.created",
     "order.paid",
+    "order.refunded",
     "order.status_changed",
     "customer.created",
     "enquiry.received",

@@ -123,4 +123,23 @@ describe("claiming by lane (GC-04)", () => {
         const calendar = await queue.claimDue("worker_cal", 50, "calendar");
         expect(calendar.map((j) => j.id)).toEqual([cal.id]);
     });
+
+    it("keeps a business's webhooks and exports off the main lane, and the provider's on it", async () => {
+        const runAt = new Date(Date.now() - 1000);
+        const add = (type: string) =>
+            queue.enqueue({ type, payload: {}, runAt });
+        const hook = await add("webhooks.test-lane");
+        const zip = await add("data-export.test-lane");
+        const payment = await add("webhook.process");
+
+        const main = await queue.claimDue("worker_main2", 50, "main");
+        const ids = main.map((j) => j.id);
+        expect(ids).toContain(payment.id);
+        expect(ids).not.toContain(hook.id);
+        expect(ids).not.toContain(zip.id);
+        const hooks = await queue.claimDue("worker_hook", 50, "webhooks");
+        expect(hooks.map((j) => j.id)).toEqual([hook.id]);
+        const zips = await queue.claimDue("worker_zip", 50, "exports");
+        expect(zips.map((j) => j.id)).toEqual([zip.id]);
+    });
 });

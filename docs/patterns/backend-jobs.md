@@ -20,13 +20,14 @@
 - **Lanes** (18 Nov 2026, GC-04). The worker runs one poll loop per lane
   (`JOB_LANES` in `job-queue.port.ts`), each claiming only its own types:
   `calendar` takes `calendar.*`, `messages` takes `messages.*` (DEC-306),
-  `batches` takes `batches.*`, `main` everything else. A job that waits
+  `batches` takes `batches.*`, `webhooks` takes `webhooks.*` (deliveries to
+  a business's own server; the payment provider's `webhook.process` stays on
+  `main`), `exports` takes `data-export.*`, `main` everything else. A job that waits
   on an outside service many times per business (Google Calendar's busy
   reads, every ten minutes per person) gets its own lane, so a slow
   provider delays only itself, never a payment webhook or a customer's
-  message. A new lane is a prefix, a value in `JOB_LANES` and its arm in
-  `PrismaJobQueue.claimDue`; `runOnce()` with no lane claims any type
-  (tests).
+  message. A new lane is a value in `JOB_LANES` and its prefix in
+  `LANE_PREFIX`; `runOnce()` with no lane claims any type (tests).
 - **Long schedules.** A type whose failures are an outside service's
   outage retries on `RETRY_SCHEDULES` (minutes to hours) with its own
   `maxAttempts`, not the 5-minute backoff: `webhook.process`,

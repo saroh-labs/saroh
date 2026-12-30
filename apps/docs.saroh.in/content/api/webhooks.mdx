@@ -19,15 +19,18 @@ You can only pick an event whose records you may read. For example,
 
 ## Events
 
-| Event                  | When                                       |
-| ---------------------- | ------------------------------------------ |
-| `booking.created`      | A booking is made                          |
-| `booking.moved`        | A booking moves to another time            |
-| `order.created`        | An order is placed                         |
-| `order.paid`           | An order is paid                           |
-| `order.status_changed` | An order's status changes                  |
-| `customer.created`     | A customer is added (not by a file import) |
-| `enquiry.received`     | An enquiry comes in                        |
+| Event                  | When                                                  |
+| ---------------------- | ----------------------------------------------------- |
+| `booking.created`      | A booking is made                                     |
+| `booking.confirmed`    | A request is accepted, or a held booking is paid      |
+| `booking.moved`        | A booking moves to another time                       |
+| `booking.cancelled`    | A booking is cancelled, or a held one runs out unpaid |
+| `order.created`        | An order is placed                                    |
+| `order.paid`           | An order is paid                                      |
+| `order.refunded`       | An order is refunded in full (not a part refund)      |
+| `order.status_changed` | An order's status changes                             |
+| `customer.created`     | A customer is added (not by a file import)            |
+| `enquiry.received`     | An enquiry comes in                                   |
 
 **Send a test** sends a `ping` event, so you can check your end. You can
 send five tests a minute to each address.

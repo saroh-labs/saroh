@@ -196,6 +196,11 @@ jobs:
       - name: Circular dependency check
         run: pnpm run check:cycles
 
+      # check:cycles sees files. This sees API modules that import each
+      # other through different files; the baseline only shrinks (DEC-325).
+      - name: No new pair of API modules importing each other
+        run: pnpm run check:module-pairs
+
       # Every destination the API emits and every static in-app link must
       # resolve to a real route. Three shipped hrefs (/payments,
       # /communications, /stores) 404'd for merchants before this existed.

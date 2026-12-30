@@ -28,6 +28,7 @@ import { McpToolRegistry } from "../../mcp/tool-registry";
 import { catalogueTools } from "../../mcp/tools/catalogue.tools";
 import { dayTools } from "../../mcp/tools/day.tools";
 import { summaryTools } from "../../mcp/tools/summary.tools";
+import { OrderCancelService } from "../../orders/order-cancel.service";
 import { OrderKitchenService } from "../../orders/order-kitchen.service";
 import { OrdersService } from "../../orders/orders.service";
 import { OrganizationContextService } from "../../organizations/organization-context.service";
@@ -82,6 +83,7 @@ registry.register(
         bookingsV1: new BookingsV1Controller(bookings, idempotency),
         ordersV1: new OrdersV1Controller(
             new OrdersService(stores),
+            new OrderCancelService(),
             idempotency,
         ),
         customersV1: new CustomersV1Controller(

@@ -12,6 +12,7 @@ import { giveBusinessDetails } from "../../../test/business-details";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { BookingsService } from "../bookings/bookings.service";
 import { PublicBookingsService } from "../bookings/public-bookings.service";
+import { WAITLIST_OFFER_TYPE } from "../bookings/waitlist-queue";
 import { ContactsService } from "../contacts/contacts.service";
 import { InvoicesService } from "../invoices/invoices.service";
 import { loadSubject } from "../site-accounts/customer-notify.handler";
@@ -106,6 +107,29 @@ const bookingsOf = (enrollmentId: string) =>
     });
 
 const WEEKS = [7, 14, 21, 28, 35, 42, 49, 56];
+
+/** Someone else waiting for a place in the session `days` from now. */
+async function waiting(serviceId: string, days: number): Promise<void> {
+    await prisma.classWaitlistEntry.create({
+        data: {
+            organizationId: org.organizationId,
+            serviceId,
+            startAt: slot(days),
+            endAt: new Date(slot(days).getTime() + 3_600_000),
+            contactId: await person(),
+            position: 1,
+        },
+    });
+}
+
+const offersFor = (serviceId: string) =>
+    prisma.job.count({
+        where: {
+            organizationId: org.organizationId,
+            type: WAITLIST_OFFER_TYPE,
+            payload: { path: ["serviceId"], equals: serviceId },
+        },
+    });
 
 /** Someone booked the third session's time before the course held it. */
 async function thirdSessionFull(): Promise<void> {
@@ -324,7 +348,10 @@ describe("courses (real database)", () => {
             },
         });
 
+        await waiting(serviceId, 14);
         await courses.cancelEnrollment(org, courseId, first.id);
+        // The place it freed goes to the line for that session.
+        expect(await offersFor(serviceId)).toBe(1);
         expect(
             await prisma.booking.findUnique({ where: { id: past!.id } }),
         ).toMatchObject({ status: "CONFIRMED" });
@@ -351,8 +378,10 @@ describe("courses (real database)", () => {
 
         // Enrolled with no paper (as with Payments off), they can go.
         await prisma.invoice.deleteMany({ where: { contactId } });
+        await waiting(serviceId, 14);
         const removed = await new ContactsService().remove(org, contactId);
         expect(removed).toMatchObject({ courses: 1, bookingsCancelled: 3 });
+        expect(await offersFor(serviceId)).toBe(1);
         expect(
             await prisma.booking.count({
                 where: { id: { in: ids }, status: "CANCELLED" },

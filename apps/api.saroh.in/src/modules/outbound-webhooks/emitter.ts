@@ -27,9 +27,12 @@ export const WEBHOOK_DELIVER_ATTEMPTS = 8;
 /** What a subscriber must be able to read, as the `/v1` read of the record does. */
 export const EVENT_CAPABILITY: Record<WebhookEvent, OrgAction> = {
     "booking.created": "booking:read",
+    "booking.confirmed": "booking:read",
     "booking.moved": "booking:read",
+    "booking.cancelled": "booking:read",
     "order.created": "order:read",
     "order.paid": "order:read",
+    "order.refunded": "order:read",
     "order.status_changed": "order:read",
     "customer.created": "contact:read",
     "enquiry.received": "lead:read",

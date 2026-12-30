@@ -1,6 +1,8 @@
 import {
     ConflictException,
     ForbiddenException,
+    HttpException,
+    HttpStatus,
     Inject,
     Injectable,
     NotFoundException,
@@ -27,10 +29,13 @@ import type { DataExportCounts } from "./data-export-build";
 import {
     DATA_EXPORT_BUILD_ATTEMPTS,
     DATA_EXPORT_BUILD_TYPE,
+    DATA_EXPORT_DAILY_CAP,
     DATA_EXPORT_IN_PROGRESS,
     DATA_EXPORT_LINK_SECONDS,
     DataExportStatus,
 } from "./data-export-types";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const DATA_EXPORT_OWNER_ONLY_MESSAGE =
     "Only an owner can download the business's data.";
@@ -111,7 +116,8 @@ export class DataExportService {
 
     /**
      * Ask for an export. One at a time per business: with one being made,
-     * this answers with it (`already: true`) and starts nothing. The row and
+     * this answers with it (`already: true`) and starts nothing. Past
+     * {@link DATA_EXPORT_DAILY_CAP} in 24 hours it is a 429. The row and
      * its job are written together, under the business's advisory lock, with
      * the partial unique index behind it.
      */
@@ -131,6 +137,19 @@ export class DataExportService {
                 },
             });
             if (running) return { row: running, already: true };
+            const recent = await tx.dataExport.findMany({
+                where: {
+                    organizationId,
+                    createdAt: { gt: new Date(Date.now() - DAY_MS) },
+                },
+                orderBy: { createdAt: "desc" },
+                take: DATA_EXPORT_DAILY_CAP,
+                select: { createdAt: true },
+            });
+            // Room opens when the oldest of the last three is a day old.
+            if (recent.length === DATA_EXPORT_DAILY_CAP) {
+                throw tooManyExports(recent[recent.length - 1].createdAt);
+            }
             const row = await tx.dataExport.create({
                 data: {
                     organizationId,
@@ -241,6 +260,16 @@ export class DataExportService {
 /** `rye-bakery-saroh-data-2026-10-09.zip`: safe in a header and on disk. */
 export function dataExportFilename(slug: string, made: Date): string {
     return `${sanitizeFilename(slug)}-saroh-data-${made.toISOString().slice(0, 10)}.zip`;
+}
+
+function tooManyExports(oldest: Date): HttpException {
+    const hours = Math.ceil(
+        (oldest.getTime() + DAY_MS - Date.now()) / (60 * 60 * 1000),
+    );
+    return new HttpException(
+        `You can prepare ${DATA_EXPORT_DAILY_CAP} downloads in 24 hours. Try again in ${hours <= 1 ? "an hour" : `${hours} hours`}.`,
+        HttpStatus.TOO_MANY_REQUESTS,
+    );
 }
 
 function assertOwner(ctx: OrganizationContext): void {

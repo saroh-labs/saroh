@@ -18,7 +18,7 @@ import {
     writeDocumentLines,
 } from "../invoices/order-invoicing";
 import { mintPayToken } from "../invoices/pay-token";
-import { emitOrderWebhook } from "../outbound-webhooks/emitter";
+import { emitOrderWebhook, emitWebhook } from "../outbound-webhooks/emitter";
 import { businessPayLinkProvider } from "../payments/pay-link-provider";
 import { paysInWindow } from "../payments/stripe-checkout-style";
 import { BookingEventType, classCancelledData } from "./booking-event-type";
@@ -349,6 +349,12 @@ export async function releaseHoldInTx(
             holdExpiresAt: booking.holdExpiresAt ?? now,
         },
     });
+    // The hold was a `booking.created`, so its end is told too.
+    await emitWebhook(tx, {
+        organizationId: booking.organizationId,
+        type: "booking.cancelled",
+        id: booking.id,
+    });
     // Let go, the history reads "cancelled", and the booking's kept expiry
     // says it was a hold — by the team when it names who. Run out, it reads
     // "Lapsed" (#1137): not a customer's cancel, so no count or bell takes
@@ -613,6 +619,11 @@ export async function confirmHoldInTx(
     await tx.booking.update({
         where: { id: booking.id },
         data: { status: "CONFIRMED", holdExpiresAt: null, paidWith: "PAID" },
+    });
+    await emitWebhook(tx, {
+        organizationId: input.organizationId,
+        type: "booking.confirmed",
+        id: booking.id,
     });
     // Confirmed now, so its booking-page note waits for staff (C12).
     await suggestFromBookingNoteInTx(tx, { ...booking, status: "CONFIRMED" });

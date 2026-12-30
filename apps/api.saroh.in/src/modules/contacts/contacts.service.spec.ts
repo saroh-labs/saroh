@@ -50,6 +50,8 @@ jest.mock("@saroh/database", () => {
             googleCalendarEvent: { count: jest.fn().mockResolvedValue(1) },
             googleCalendarConnection: { count: jest.fn() },
             job: { create: jest.fn() },
+            // Whoever waits for a place this frees is offered it.
+            classWaitlistEntry: { count: jest.fn().mockResolvedValue(1) },
             customerSubscription: { count: jest.fn() },
             batchEnrollment: {
                 findMany: jest.fn().mockResolvedValue([]),
@@ -911,7 +913,9 @@ describe("ContactsService.remove", () => {
         packCount.mockResolvedValue(2);
         courseCount.mockResolvedValue(1);
         const startAt = new Date("2099-01-01T09:00:00Z");
-        bookingFindMany.mockResolvedValue([{ id: "bk_1", startAt }]);
+        bookingFindMany.mockResolvedValue([
+            { id: "bk_1", startAt, serviceId: "svc_1" },
+        ]);
 
         await expect(
             new ContactsService().remove(ctx(), "c_1"),
@@ -966,6 +970,18 @@ describe("ContactsService.remove", () => {
                 data: expect.objectContaining({
                     type: "calendar.sync",
                     payload: { bookingId: "bk_1", quiet: true },
+                }),
+            }),
+        );
+        // The freed place goes to the waiting list.
+        expect(prisma.job.create).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({
+                    type: "waitlist.offer",
+                    payload: {
+                        serviceId: "svc_1",
+                        startAt: startAt.toISOString(),
+                    },
                 }),
             }),
         );

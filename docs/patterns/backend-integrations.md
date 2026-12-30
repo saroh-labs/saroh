@@ -763,8 +763,9 @@ Saroh POSTs a business's own events to the https endpoints it saved in
 Settings › API and AI apps › Webhooks. `modules/outbound-webhooks/`.
 
 - **Events are on the outbox.** A write that makes one of the v1 events
-  (`booking.created`, `booking.moved`, `order.created`, `order.paid`,
-  `order.status_changed`, `customer.created`, `enquiry.received`) calls
+  (`booking.created`, `booking.confirmed`, `booking.moved`,
+  `booking.cancelled`, `order.created`, `order.paid`, `order.refunded` (in
+  full only), `order.status_changed`, `customer.created`, `enquiry.received`) calls
   `emitWebhook(tx, …)` (or `emitOrderWebhook`) on its own transaction,
   beside the create or the transition. It writes one `WebhookDelivery` and
   one `webhooks.deliver` job per endpoint that is on and subscribed, so a

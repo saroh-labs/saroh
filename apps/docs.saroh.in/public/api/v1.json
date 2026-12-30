@@ -8759,7 +8759,7 @@
     },
     "/orders/{orderId}/status": {
       "post": {
-        "summary": "Change an order's status",
+        "summary": "Change an order's status; cancelling refunds it",
         "tags": [
           "Orders"
         ],

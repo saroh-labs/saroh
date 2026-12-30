@@ -158,9 +158,10 @@ export const v1SetOrderStatus = defineRoute({
     path: "/orders/:orderId/status",
     surface: "v1",
     tag: "Orders",
-    summary: "Change an order's status",
+    summary: "Change an order's status; cancelling refunds it",
     request: { params: orderParams, body: orderStatusBody },
     responses: { 200: orderView },
-    // Cancelling also needs `order:refund`, checked on the request.
+    // Cancelling refunds what was paid online (DEC-326): it also needs
+    // `order:refund`, checked on the request.
     capability: "order:edit",
 });
