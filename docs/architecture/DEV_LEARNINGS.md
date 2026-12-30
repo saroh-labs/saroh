@@ -12,6 +12,18 @@ mistaken for bureaucracy and removed.
 
 ---
 
+## Tests — a new constructor argument broke three specs nobody re-ran
+
+**Symptom**: 30 Dec 2026, CI's integration jobs failed in the AI connector's
+and Ask AI's order tests; the quick gate and the hand-picked specs had passed.
+**Cause**: `OrdersV1Controller` gained an argument. Those specs build it by
+hand (`new OrdersV1Controller(…)`) in other modules, and the API's typecheck
+leaves specs out, so nothing said the arguments had shifted.
+**Fix**: the three specs pass the new service.
+**Rule**: after changing a constructor, search all of `src` for `new <Class>(`
+and run what builds it, or let `pnpm prepush --int` pick the specs: it follows
+imports, a hand-picked list doesn't.
+
 ## API — cancelling an order through `/v1` never gave the money back
 
 **Symptom**: 30 Dec 2026, found by review: an order paid online and cancelled
