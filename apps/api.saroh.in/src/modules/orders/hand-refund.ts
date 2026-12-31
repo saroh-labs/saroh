@@ -23,6 +23,7 @@ import {
     creditPartOfOrder,
     creditRestOfOrder,
 } from "../invoices/order-invoicing";
+import { emitOrderWebhook } from "../outbound-webhooks/emitter";
 import { leftToRefundCents, refundedByHandNote } from "./hand-payments";
 import { capGoodwill } from "./order-refunds";
 import { orderMoneyIntents } from "./treatment-ledger";
@@ -169,6 +170,7 @@ export async function recordHandRefundInTx(
         await creditRestOfOrder(tx, orderId, "Refunded", input.userId);
         // Off Insights' orders figure again (#867).
         await recordOrderRefundedInTx(tx, orderId);
+        await emitOrderWebhook(tx, "order.refunded", orderId);
     } else {
         await creditPartOfOrder(
             tx,

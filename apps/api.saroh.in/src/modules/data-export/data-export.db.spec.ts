@@ -272,6 +272,44 @@ describe("Download your data (DEC-120)", () => {
         ).toBe(2);
     });
 
+    it("refuses a fourth in 24 hours, failed ones counted, and writes nothing", async () => {
+        const { org, owner, ctx } = await business();
+        const made = (status: string, hoursAgo: number) =>
+            prisma.dataExport.create({
+                data: {
+                    organizationId: org.id,
+                    requestedByUserId: owner.id,
+                    status,
+                    createdAt: new Date(Date.now() - hoursAgo * 3_600_000),
+                },
+            });
+        await made("EXPIRED", 25);
+        await made("READY", 20.5);
+        await made("FAILED", 2);
+        // Two in the last day: a third is made.
+        const third = await service.request(ctx("OWNER"));
+        expect(third.already).toBe(false);
+        // While it is being made, asking still answers with it.
+        expect((await service.request(ctx("OWNER"))).already).toBe(true);
+        await handler.build(await buildJob(org.id));
+
+        await expect(service.request(ctx("OWNER"))).rejects.toMatchObject({
+            status: 429,
+            message:
+                "You can prepare 3 downloads in 24 hours. Try again in 4 hours.",
+        });
+        expect(
+            await prisma.dataExport.count({
+                where: { organizationId: org.id },
+            }),
+        ).toBe(4);
+        expect(
+            await prisma.job.count({
+                where: { organizationId: org.id, type: DATA_EXPORT_BUILD_TYPE },
+            }),
+        ).toBe(1);
+    });
+
     it("is the owner's only: an admin is refused the list, the ask and the link", async () => {
         const { ctx } = await business();
         const made = await service.request(ctx("OWNER"));

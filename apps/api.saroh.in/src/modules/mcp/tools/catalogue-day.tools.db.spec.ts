@@ -21,6 +21,7 @@ import { BookingsService } from "../../bookings/bookings.service";
 import { ContactsService } from "../../contacts/contacts.service";
 import { CustomerAddService } from "../../customer-workspace/customer-add.service";
 import type { FeatureFlagService } from "../../feature-flags/feature-flags.service";
+import { OrderCancelService } from "../../orders/order-cancel.service";
 import { OrderKitchenService } from "../../orders/order-kitchen.service";
 import { OrdersService } from "../../orders/orders.service";
 import type { OrgAction } from "../../organizations/organization-actions";
@@ -77,6 +78,7 @@ registry.register(
         bookingsV1: new BookingsV1Controller(bookings, idempotency),
         ordersV1: new OrdersV1Controller(
             new OrdersService(stores),
+            new OrderCancelService(),
             idempotency,
         ),
         customersV1: new CustomersV1Controller(

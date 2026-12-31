@@ -999,6 +999,7 @@ bg_step deploy-env pnpm run check:deploy-env
 bg_step blocks pnpm run check:blocks
 bg_step site-motion pnpm run check:site-motion
 bg_step cycles pnpm run check:cycles
+bg_step module-pairs pnpm run check:module-pairs
 bg_step private-terms-test pnpm run check:private-terms
 # The same miss as route-lists (below), on the workspace's side: replay-marks reads every screen
 # from disk, so `vitest --changed` never picks it for a changed screen. Two

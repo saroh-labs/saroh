@@ -20,6 +20,7 @@ import {
 import { assertPlanIncludesModule } from "../billing/module-plan";
 import { BookingEventType } from "../bookings/booking-event-type";
 import { BookingsService } from "../bookings/bookings.service";
+import { offerFreedPlaceInTx } from "../bookings/waitlist-queue";
 import { assertBusinessDetails } from "../invoices/business-details";
 import {
     bpsToRate,
@@ -48,6 +49,7 @@ import {
 import { contactName } from "../invoices/serialize";
 import { toCents } from "../invoices/totals";
 import { allows, authorize } from "../organizations/organization-policy";
+import { emitWebhook } from "../outbound-webhooks/emitter";
 import { queueCourseNotice } from "../site-accounts/notices/course";
 import { assertCurrencyAllowed } from "../stores/currency";
 import type {
@@ -1033,7 +1035,7 @@ export async function cancelFutureBookingsInTx(
             status: "CONFIRMED",
             startAt: { gt: input.now },
         },
-        select: { id: true, startAt: true },
+        select: { id: true, startAt: true, serviceId: true },
     });
     if (future.length === 0) return 0;
     await tx.booking.updateMany({
@@ -1049,6 +1051,20 @@ export async function cancelFutureBookingsInTx(
             fromStartAt: b.startAt,
         })),
     });
+    for (const b of future) {
+        await emitWebhook(tx, {
+            organizationId: input.organizationId,
+            type: "booking.cancelled",
+            id: b.id,
+        });
+        // The offer job counts what is free, so a seat an open course
+        // still holds is never offered.
+        await offerFreedPlaceInTx(tx, {
+            organizationId: input.organizationId,
+            serviceId: b.serviceId,
+            startAt: b.startAt,
+        });
+    }
     return future.length;
 }
 

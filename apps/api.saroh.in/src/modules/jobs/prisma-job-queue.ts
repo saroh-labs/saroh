@@ -3,12 +3,7 @@ import { Prisma, prisma } from "@saroh/database";
 
 import { env } from "../../env";
 import type { EnqueueJobInput, JobLane, JobQueue } from "./job-queue.port";
-import {
-    BATCHES_LANE_PREFIX,
-    CALENDAR_LANE_PREFIX,
-    MESSAGES_LANE_PREFIX,
-    retryDelay,
-} from "./job-queue.port";
+import { LANE_PREFIX, retryDelay } from "./job-queue.port";
 
 /**
  * Postgres-backed {@link JobQueue} (S3-003).
@@ -67,19 +62,17 @@ export class PrismaJobQueue implements JobQueue {
         lane?: JobLane,
     ): Promise<Job[]> {
         const visibilitySecs = this.visibilityMs / 1000;
-        const calendar = `${CALENDAR_LANE_PREFIX}%`;
-        const messages = `${MESSAGES_LANE_PREFIX}%`;
-        const batches = `${BATCHES_LANE_PREFIX}%`;
-        const inLane =
-            lane === "calendar"
-                ? Prisma.sql`AND type LIKE ${calendar}`
-                : lane === "messages"
-                  ? Prisma.sql`AND type LIKE ${messages}`
-                  : lane === "batches"
-                    ? Prisma.sql`AND type LIKE ${batches}`
-                    : lane === "main"
-                      ? Prisma.sql`AND type NOT LIKE ${calendar} AND type NOT LIKE ${messages} AND type NOT LIKE ${batches}`
-                      : Prisma.empty;
+        const inLane = !lane
+            ? Prisma.empty
+            : lane === "main"
+              ? Prisma.join(
+                    Object.values(LANE_PREFIX).map(
+                        (prefix) =>
+                            Prisma.sql`AND type NOT LIKE ${`${prefix}%`}`,
+                    ),
+                    " ",
+                )
+              : Prisma.sql`AND type LIKE ${`${LANE_PREFIX[lane]}%`}`;
         // `now() AT TIME ZONE 'UTC'`, never bare `now()`: Prisma stores these
         // columns as `timestamp without time zone` holding UTC, and comparing
         // one with `now()` reads it in the SESSION's zone. On a database set

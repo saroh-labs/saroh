@@ -769,6 +769,65 @@ describe("cancel as a full refund (B9, real database)", () => {
         ).toBe(1);
     });
 
+    it("waits for a refund still settling, so one that then fails can be sent again", async () => {
+        const id = await order();
+        const first = await payments.initiateRefund(owner, id, {
+            idempotencyKey: key(),
+        });
+        const cancel = () =>
+            cancels.cancel(
+                owner,
+                id,
+                { idempotencyKey: key() },
+                { fromApi: true },
+            );
+        await expect(cancel()).rejects.toThrow("still being confirmed");
+        expect(await orderRow(id)).toMatchObject({ paymentStatus: "PAID" });
+
+        const row = await prisma.paymentRefund.findUniqueOrThrow({
+            where: { id: first.refundId },
+            select: {
+                providerRefundId: true,
+                paymentIntent: { select: { providerIntentId: true } },
+            },
+        });
+        await webhook({
+            eventType: "refund.failed",
+            outcome: "REFUND_FAILED",
+            providerIntentId: row.paymentIntent.providerIntentId,
+            providerRefundId: row.providerRefundId,
+            refundReference: first.refundId,
+        });
+        expect(await cancel()).toMatchObject({
+            cancelled: true,
+            refund: { amountCents: 48000 },
+        });
+    });
+
+    it("one already refunded in full: the app refuses it, the API frees its stock and moves no money", async () => {
+        const before = await promised();
+        const id = await order({ paid: false });
+        await orders.updateStatus(storeId, id, ownerId, {
+            paymentStatus: "PAID",
+        });
+        await orders.updateStatus(storeId, id, ownerId, {
+            paymentStatus: "REFUNDED",
+        });
+        expect(await promised()).toBe(before + 2);
+        await expect(
+            cancels.cancel(owner, id, { idempotencyKey: key() }),
+        ).rejects.toThrow("It's already refunded in full.");
+        expect(
+            await cancels.cancel(
+                owner,
+                id,
+                { idempotencyKey: key() },
+                { fromApi: true },
+            ),
+        ).toMatchObject({ cancelled: true, refund: null, byHand: null });
+        expect(await promised()).toBe(before);
+    });
+
     it("an unpaid order is cancelled at once, its stock back on the shelf", async () => {
         const before = await promised();
         const id = await order({ paid: false });
@@ -1121,11 +1180,68 @@ describe("a treatment's order (B9, E9)", () => {
 
     it("cancelling it cancels its visits still to come", async () => {
         const orderId = await treatment();
+        // Visit 2 is with Dr Rao, who has a login of their own.
+        const rao = await prisma.user.create({
+            data: { email: `b9-rao-${tagT}@example.com` },
+        });
+        const membership = await prisma.membership.create({
+            data: {
+                organizationId: dental.organizationId,
+                userId: rao.id,
+                role: "MEMBER",
+            },
+        });
+        const staff = await prisma.staffMember.create({
+            data: {
+                organizationId: dental.organizationId,
+                membershipId: membership.id,
+                name: "Dr Rao",
+            },
+        });
+        await prisma.booking.updateMany({
+            where: { orderId, visitNumber: 2 },
+            data: { staffId: staff.id },
+        });
+        await prisma.webhookEndpoint.create({
+            data: {
+                organizationId: dental.organizationId,
+                createdByUserId: dental.userId,
+                url: "https://hooks.example.com/kavi",
+                events: ["booking.cancelled"],
+                secretCiphertext: "x",
+                secretIv: "x",
+                secretAuthTag: "x",
+            },
+        });
         const outcome = await cancels.cancel(dental, orderId, {
             reason: "Moved away",
             idempotencyKey: key(),
         });
         expect(outcome.cancelled).toBe(true);
+        const alerts = await prisma.job.findMany({
+            where: {
+                organizationId: dental.organizationId,
+                type: "team.alert",
+                payload: { path: ["userId"], equals: rao.id },
+            },
+            select: { payload: true },
+        });
+        expect(alerts).toEqual([
+            {
+                payload: expect.objectContaining({
+                    event: "booking-mine",
+                    change: "cancelled",
+                }),
+            },
+        ]);
+        expect(
+            await prisma.webhookDelivery.count({
+                where: {
+                    organizationId: dental.organizationId,
+                    event: "booking.cancelled",
+                },
+            }),
+        ).toBe(2);
         const visits = await prisma.booking.findMany({
             where: { orderId },
             select: { status: true },

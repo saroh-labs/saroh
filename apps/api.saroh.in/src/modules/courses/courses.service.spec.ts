@@ -46,6 +46,8 @@ jest.mock("@saroh/database", () => {
         // The student's notice (U17): the COURSE switch, and its job.
         customerNoticeSetting: { findUnique: jest.fn() },
         job: { create: jest.fn() },
+        classWaitlistEntry: { count: jest.fn().mockResolvedValue(0) },
+        webhookEndpoint: { findMany: jest.fn().mockResolvedValue([]) },
         organization: { findUnique: jest.fn().mockResolvedValue(null) },
     };
     // Making a course is one transaction with its first price history

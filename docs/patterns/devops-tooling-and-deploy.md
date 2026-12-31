@@ -68,7 +68,8 @@
 | `check:routes`        | Every emitted destination and static link resolves to a route                                                                                                                   |
 | `check:blocks`        | G2 and G6: merchant sites stay merchant-coloured; one renderer                                                                                                                  |
 | `check:site-motion`   | Site blocks move for 200 ms or less: no loop, no overshoot, nothing on scroll (DEC-172); delays are not durations                                                               |
-| `check:cycles`        | No circular imports across workspaces                                                                                                                                           |
+| `check:cycles`        | No file in a circular import, across workspaces                                                                                                                                 |
+| `check:module-pairs`  | No new pair of API modules importing each other at runtime; `scripts/module-pairs-baseline.json` only shrinks (DEC-325)                                                         |
 | `check:deploy-env`    | Every Worker's environment marker is set and its deploy build passes next.config's required-variables check                                                                     |
 | `check:media-headers` | `media.saroh.in` and `media.saroh.io` answer with the sandbox CSP and `nosniff` (live; deploy-api `media-headers` job, not prepush)                                             |
 | `check:query-keys`    | React Query keys come from `domainKey` in `lib/<domain>/queries.ts`; fetchers are `defineRead`'s (the org from the key); no server QueryClient in a client file (DEC-259)       |

@@ -1482,7 +1482,9 @@ options, items, more }` and a sentence with the count, the first
   hears last finishes it once. Its stock comes back as each refund is
   confirmed (above), never on the cancel. Unpaid or paid by hand, it is
   cancelled at once and its stock released there. A treatment's visits
-  still to come are cancelled with it (`bookings/treatment-cancel.ts`).
+  still to come are cancelled with it (`bookings/treatment-cancel.ts`), and
+  the person each was with is alerted. `/v1` cancels through the same
+  service, refund included (DEC-326).
   Refused from the handover on, and once a visit was attended.
 - **Changing how an order is fulfilled (B9)** re-prices only its delivery
   charge, typed by staff, under the order's lock. On an order paid online

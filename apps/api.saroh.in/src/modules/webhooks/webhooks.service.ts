@@ -1870,7 +1870,10 @@ export class WebhooksService {
             await recordOrderPaidInTx(tx, orderId);
             await emitOrderWebhook(tx, "order.paid", orderId);
         }
-        if (target === "REFUNDED") await recordOrderRefundedInTx(tx, orderId);
+        if (target === "REFUNDED") {
+            await recordOrderRefundedInTx(tx, orderId);
+            await emitOrderWebhook(tx, "order.refunded", orderId);
+        }
         return true;
     }
 }

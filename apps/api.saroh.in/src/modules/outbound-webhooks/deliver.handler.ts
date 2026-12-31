@@ -53,9 +53,12 @@ const RECORDS: Record<
     }
 > = {
     "booking.created": { read: bookingById, path: "/bookings/" },
+    "booking.confirmed": { read: bookingById, path: "/bookings/" },
     "booking.moved": { read: bookingById, path: "/bookings/" },
+    "booking.cancelled": { read: bookingById, path: "/bookings/" },
     "order.created": { read: orderById, path: "/commerce/orders/" },
     "order.paid": { read: orderById, path: "/commerce/orders/" },
+    "order.refunded": { read: orderById, path: "/commerce/orders/" },
     "order.status_changed": { read: orderById, path: "/commerce/orders/" },
     "customer.created": { read: customerById, path: "/customers/" },
     "enquiry.received": { read: enquiryById, path: "/leads/" },

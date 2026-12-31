@@ -61,6 +61,31 @@ src/
   authorization, organization and capability boundaries, role permissions,
   sensitive data, audit, abuse, CSRF and rate limiting (PRODUCT_STRATEGY §29).
 
+## Between modules (DEC-325)
+
+- **Current** — **No new pair of modules that import each other.**
+  `check:module-pairs` fails on one that isn't in
+  `scripts/module-pairs-baseline.json`; `import type` doesn't count. Keep one
+  direction: move what both need into the lower module or `common/`, or have
+  one tell the other by an event (next rule). Gap: 133 pairs were there on
+  30 Dec 2026. When one goes, run
+  `node scripts/check-module-pairs.mjs --update`; never use it to let a new
+  pair in.
+- **Adopted** — **A feature says what happened once; who listens is not its
+  business.** For a new event, or an old one gaining a listener, the producer
+  records it on its own transaction, and each listener's module registers
+  itself in `onModuleInit`, as job handlers do with `JobHandlerRegistry`. Each
+  listener still gets its own job (`backend-jobs.md`). `emitWebhook` is the
+  shape for webhooks. Gap: there is no registry for listeners inside the API
+  yet, so the first change that needs one adds it; until then a booking
+  (`bookings/reservation.ts`) and an enquiry queue each listener by hand.
+  Move old code only when you are changing it anyway.
+- **Adopted** — **A piece becomes generic on its second use, not its first.**
+  Website notes and approvals (`SiteComment`, `SiteApproval`) belong to a site.
+  When an order, a booking or anything else needs the same, extend that piece
+  to take the new record; don't build a second one, and don't make it generic
+  before then.
+
 ## DTOs and validation — **Current**
 
 - `class-validator` and `class-transformer`, with trimming and normalising

@@ -4,6 +4,12 @@ export const DATA_EXPORT_BUILD_TYPE = "data-export.build";
 /** Deletes a zip 7 days after it was ready (`data-export.handler.ts`). */
 export const DATA_EXPORT_EXPIRE_TYPE = "data-export.expire";
 
+/**
+ * How many a business may ask for in any 24 hours, failed ones included, so
+ * a build that always fails can't be asked for in a loop.
+ */
+export const DATA_EXPORT_DAILY_CAP = 3;
+
 /** How long a finished export is kept (owner, 9 Oct, DEC-120). */
 export const DATA_EXPORT_KEPT_DAYS = 7;
 

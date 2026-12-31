@@ -108,4 +108,12 @@ describe("laneOf", () => {
         expect(laneOf("batches.book")).toBe("batches");
         expect(laneOf("batches.offer")).toBe("batches");
     });
+
+    it("runs a business's own webhooks and data exports apart from payments", () => {
+        expect(laneOf("webhooks.deliver")).toBe("webhooks");
+        expect(laneOf("data-export.build")).toBe("exports");
+        expect(laneOf("data-export.expire")).toBe("exports");
+        // The payment provider's word to us is not a merchant's webhook.
+        expect(laneOf("webhook.process")).toBe("main");
+    });
 });

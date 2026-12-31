@@ -9,6 +9,7 @@ import { DateTime } from "luxon";
 
 import { queueCalendarSyncInTx } from "../calendar-sync/queue-sync";
 import { suggestFromBookingNoteInTx } from "../customer-workspace/attention-suggest";
+import { emitWebhook } from "../outbound-webhooks/emitter";
 import { BookingEventType } from "./booking-event-type";
 import { lockBookingInTx } from "./booking-hold";
 import { syncVisitInTx } from "./booking-outcome";
@@ -107,6 +108,11 @@ export async function confirmRequest(
         const confirmed = await tx.booking.update({
             where: { id: booking.id },
             data: { status: "CONFIRMED" },
+        });
+        await emitWebhook(tx, {
+            organizationId: actor.organizationId,
+            type: "booking.confirmed",
+            id: booking.id,
         });
         const event = await tx.bookingEvent.create({
             data: {

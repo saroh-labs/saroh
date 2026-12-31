@@ -8,6 +8,7 @@ import {
     completeCancelInTx,
     onlineRefundableInTx,
 } from "../orders/order-cancel";
+import { emitWebhook } from "../outbound-webhooks/emitter";
 import {
     bookingPaymentInTx,
     lockBookingIntentsInTx,
@@ -293,6 +294,11 @@ export async function cancelFoundBooking(
                 cancelledAt: now,
                 cancelledLate: late,
             },
+        });
+        await emitWebhook(tx, {
+            organizationId,
+            type: "booking.cancelled",
+            id: booking.id,
         });
         // A class paid for with a pack goes back to it (ADR-007) —
         // unless it was cancelled too late to (U3).

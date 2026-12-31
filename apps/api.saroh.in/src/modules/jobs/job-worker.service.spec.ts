@@ -298,30 +298,37 @@ describe("JobWorkerService.runOnce", () => {
 });
 
 describe("lanes (GC-04)", () => {
-    it("runs a payment webhook while a slow calendar job holds its own lane", async () => {
-        const queue = new FakeJobQueue();
-        const registry = new JobHandlerRegistry();
-        let release: () => void = () => undefined;
-        const slow = new Promise<void>((resolve) => {
-            release = resolve;
-        });
-        registry.register("calendar.busy", () => slow);
-        const webhook = jest.fn().mockResolvedValue(undefined);
-        registry.register("webhook.process", webhook);
-        await queue.enqueue({ type: "calendar.busy", payload: {} });
-        await queue.enqueue({ type: "webhook.process", payload: {} });
-        const worker = makeWorker(queue, registry);
+    it.each([
+        ["calendar", "calendar.busy"],
+        ["webhooks", "webhooks.deliver"],
+        ["exports", "data-export.build"],
+    ] as const)(
+        "runs a payment webhook while a slow job holds the %s lane",
+        async (lane, type) => {
+            const queue = new FakeJobQueue();
+            const registry = new JobHandlerRegistry();
+            let release: () => void = () => undefined;
+            const slow = new Promise<void>((resolve) => {
+                release = resolve;
+            });
+            registry.register(type, () => slow);
+            const webhook = jest.fn().mockResolvedValue(undefined);
+            registry.register("webhook.process", webhook);
+            await queue.enqueue({ type, payload: {} });
+            await queue.enqueue({ type: "webhook.process", payload: {} });
+            const worker = makeWorker(queue, registry);
 
-        const calendarTick = worker.runOnce("calendar");
-        const mainProcessed = await worker.runOnce("main");
+            const slowTick = worker.runOnce(lane);
+            const mainProcessed = await worker.runOnce("main");
 
-        expect(mainProcessed).toBe(1);
-        expect(webhook).toHaveBeenCalledTimes(1);
-        expect(queue.jobs[0].status).toBe("PROCESSING");
-        release();
-        await calendarTick;
-        expect(queue.jobs[0].status).toBe("DONE");
-    });
+            expect(mainProcessed).toBe(1);
+            expect(webhook).toHaveBeenCalledTimes(1);
+            expect(queue.jobs[0].status).toBe("PROCESSING");
+            release();
+            await slowTick;
+            expect(queue.jobs[0].status).toBe("DONE");
+        },
+    );
 
     it("claims only its own lane's types", async () => {
         const queue = new FakeJobQueue();
