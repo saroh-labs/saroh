@@ -951,7 +951,7 @@ export const CAPTURED: Record<
         alt: "The Order sync address at Northwind Supply (demo shop): its signing secret, Send a test, and a test message Delivered under Latest messages",
         width: 896,
         height: 2000,
-        mark: { x: 0.7031, y: 0.5953, w: 0.2567, h: 0.044 },
+        mark: { x: 0.7031, y: 0.633, w: 0.2567, h: 0.044 },
     },
     "help-ask-ai-1": {
         src: "/shots/help/help-ask-ai-1.webp",
